@@ -4663,6 +4663,30 @@ Por favor, use valores entre 1 y %1.</translation>
         <translation>Error al importar opciones del archivo.</translation>
     </message>
     <message>
+        <source>Import...</source>
+        <translation>Importar...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportar...</translation>
+    </message>
+    <message>
+        <source>Select file for import</source>
+        <translation>Seleccione archivo a importar</translation>
+    </message>
+    <message>
+        <source>Options imported from file.</source>
+        <translation>Opciones importadas desde el archivo.</translation>
+    </message>
+    <message>
+        <source>Options exported to file.</source>
+        <translation>Opciones exportadas al archivo.</translation>
+    </message>
+    <message>
+        <source>Failed to write options to file.</source>
+        <translation>Error al escribir las opciones en el archivo.</translation>
+    </message>
+    <message>
         <source>Select file for export</source>
         <translation>Seleccione archivo a exportar</translation>
     </message>

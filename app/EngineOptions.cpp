@@ -877,7 +877,7 @@ void saveSubstitutionFilters(const SubstitutionFiltersList &list)
 	mgr->FlushOptions();
 }
 
-void reloadFiltersForTest()
+void reloadFilters()
 {
 	if (COptionsMgr *mgr = GetOptionsMgr())
 		loadFilters(mgr);

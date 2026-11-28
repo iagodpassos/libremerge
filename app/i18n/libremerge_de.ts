@@ -4662,6 +4662,30 @@ Bitte benutzen Sie Werte von 1 - %1.</translation>
         <translation>Konnte die Einstellungen nicht aus der Datei importieren.</translation>
     </message>
     <message>
+        <source>Import...</source>
+        <translation>Importieren...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportieren...</translation>
+    </message>
+    <message>
+        <source>Select file for import</source>
+        <translation>Datei zum Importieren auswählen</translation>
+    </message>
+    <message>
+        <source>Options imported from file.</source>
+        <translation>Einstellungen aus der Datei importiert.</translation>
+    </message>
+    <message>
+        <source>Options exported to file.</source>
+        <translation>Einstellungen in die Datei exportiert.</translation>
+    </message>
+    <message>
+        <source>Failed to write options to file.</source>
+        <translation>Konnte die Einstellungen nicht in die Datei exportieren.</translation>
+    </message>
+    <message>
         <source>Select file for export</source>
         <translation>Datei zum Exportieren auswählen</translation>
     </message>

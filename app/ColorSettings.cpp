@@ -3,6 +3,7 @@
 
 #include "ColorSettings.h"
 #include "EngineOptions.h"
+#include "MemoryOptions.h"
 
 #include "Theme.h"
 
@@ -140,87 +141,15 @@ QColor paletteColor(int index, bool system = false)
 }
 
 /** A scheme file being written (OnSaveCurrentScheme's CIniOptionsMgr):
-    options in memory, the ones saved into it written out in the order
-    they were, as "[WinMerge]" lines of key=value. */
-class SchemeFileOptions : public COptionsMgr
+    the options saved into it written out in the order they were, as
+    "[WinMerge]" lines of key=value. */
+class SchemeFileOptions : public MemoryOptions
 {
 public:
-	using COptionsMgr::InitOption;
-	using COptionsMgr::SaveOption;
-
-	int InitOption(const String &name, const varprop::VariantValue &defaultValue) override
-	{
-		return AddOption(name, defaultValue);
-	}
-	int InitOption(const String &name, const String &defaultValue) override
-	{
-		varprop::VariantValue value;
-		value.SetString(defaultValue);
-		return AddOption(name, value);
-	}
-	int InitOption(const String &name, const tchar_t *defaultValue) override
-	{
-		return InitOption(name, String(defaultValue));
-	}
-	int InitOption(const String &name, int defaultValue, bool) override
-	{
-		varprop::VariantValue value;
-		value.SetInt(defaultValue);
-		return AddOption(name, value);
-	}
-	int InitOption(const String &name, bool defaultValue) override
-	{
-		varprop::VariantValue value;
-		value.SetBool(defaultValue);
-		return AddOption(name, value);
-	}
-	int SaveOption(const String &name) override
-	{
-		if (std::find(m_saved.begin(), m_saved.end(), name) == m_saved.end())
-			m_saved.push_back(name);
-		return COption::OPT_OK;
-	}
-	int SaveOption(const String &name, const varprop::VariantValue &value) override
-	{
-		const int result = Set(name, value);
-		return result == COption::OPT_OK ? SaveOption(name) : result;
-	}
-	int SaveOption(const String &name, const String &value) override
-	{
-		varprop::VariantValue variant;
-		variant.SetString(value);
-		return SaveOption(name, variant);
-	}
-	int SaveOption(const String &name, const tchar_t *value) override
-	{
-		return SaveOption(name, String(value));
-	}
-	int SaveOption(const String &name, int value) override
-	{
-		varprop::VariantValue variant;
-		variant.SetInt(value);
-		return SaveOption(name, variant);
-	}
-	int SaveOption(const String &name, bool value) override
-	{
-		varprop::VariantValue variant;
-		variant.SetBool(value);
-		return SaveOption(name, variant);
-	}
-	int FlushOptions() override { return COption::OPT_OK; }
-	std::map<String, String> ReadStoredSection(const String &) override { return {}; }
-	void SetSerializing(bool) override {}
-
-	/** The "[WinMerge]" values of a scheme's file (ReadIniFile). */
-	static std::map<String, String> read(const QString &path)
-	{
-		return ReadIniFile(path.toStdString(), _T("WinMerge"));
-	}
-
 	QByteArray text() const
 	{
 		QByteArray text("[WinMerge]\n");
-		for (const String &name : m_saved)
+		for (const String &name : saved())
 		{
 			const varprop::VariantValue value = Get(name);
 			String line = name + _T("=");
@@ -235,9 +164,6 @@ public:
 		}
 		return text;
 	}
-
-private:
-	std::vector<String> m_saved;
 };
 } // namespace
 

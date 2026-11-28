@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 namespace lm
@@ -16,6 +17,12 @@ QVariant setting(const QString &key, const QVariant &defaultValue = QVariant());
     option (OptionsDef.h), or the end of one when only one ends so, set
     for this run. False when it names none of them. */
 bool useSetting(const QString &name, const QString &value);
+
+/** WinMerge's names of those settings. */
+QStringList settingNames();
+/** Save one of them by WinMerge's name of the option; it also replaces
+    what the command line set for it. */
+void saveSetting(const QString &name, const QVariant &value);
 
 /** What the command line set goes once the Options are saved: they were
     shown with it and saved it. */

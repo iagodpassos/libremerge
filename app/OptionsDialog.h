@@ -35,9 +35,11 @@ class WildcardDropList;
  * under it (General; Compare > General, Folder, Table, Binary, Image;
  * Message Boxes; Editor > General, Compare/Merge, Syntax; Colors > Color
  * Schemes, Differences, Syntax, Text, Markers, Folder Compare, System;
- * Backup Files; Codepage), and the
+ * Archive Support; Project; System; Backup Files; Codepage), and the
  * selected page on the right with its own Defaults button. Every option
- * sits on the page and at the position WinMerge gives it.
+ * sits on the page and at the position WinMerge gives it. Import and
+ * Export, below the tree, read and write them all in a file
+ * (OptionsFile.h).
  */
 class OptionsDialog : public QDialog
 {
@@ -144,6 +146,9 @@ public:
 	/** Whether a color was changed or a scheme imported while the dialog
 	    was open: the views take the colors again once it is accepted. */
 	bool colorsChanged() const { return m_colorsChanged || m_colorsImported; }
+	/** Whether the options were imported, or saved by an export, while the
+	    dialog was open: they are in effect however it closes. */
+	bool optionsWritten() const { return m_optionsWritten; }
 	/** Whether Cancel still closes the dialog (a scheme imported leaves
 	    only OK, for tests). */
 	bool cancelEnabledForTest() const;
@@ -203,6 +208,8 @@ private:
 	void selectCategory(QTreeWidgetItem *item);
 	void load();
 	void save();
+	void importOptions();
+	void exportOptions();
 	void restoreDefaults(int page);
 
 	QTreeWidget *m_categories;
@@ -274,6 +281,7 @@ private:
 	QPushButton *m_btnSaveScheme = nullptr;
 	QPushButton *m_btnDeleteScheme = nullptr;
 	bool m_colorsImported = false;
+	bool m_optionsWritten = false;
 	QPushButton *m_defaultsButton = nullptr;
 	QPushButton *m_cancelButton = nullptr;
 	// Colors > Differences, Folder Compare: each button with its option

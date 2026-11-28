@@ -81,6 +81,11 @@ QString askSaveAsPath(QWidget *parent, const QString &title,
 	const QString &start = QString(), const QString &filter = QString());
 /** For tests: answer the Save As dialog with this instead. */
 void setSaveAsPathForTest(std::function<QString(const QString &start)> answer);
+/** The Open dialog for one file; empty when cancelled. */
+QString askOpenPath(QWidget *parent, const QString &title,
+	const QString &start = QString(), const QString &filter = QString());
+/** For tests: answer the Open dialog with this instead. */
+void setOpenPathForTest(std::function<QString(const QString &start)> answer);
 
 /** CMergeApp::OpenFileToExternalEditor: the file opens in the editor of
     Options > System, its %VAR% variables expanded, $linenum the line and

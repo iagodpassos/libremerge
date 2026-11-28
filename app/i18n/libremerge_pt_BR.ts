@@ -4159,6 +4159,30 @@ Checando identidade binária...</translation>
         <translation>Falha na importação de opções do arquivo.</translation>
     </message>
     <message>
+        <source>Import...</source>
+        <translation>Importar...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exportar...</translation>
+    </message>
+    <message>
+        <source>Select file for import</source>
+        <translation>Selecione o arquivo para importar</translation>
+    </message>
+    <message>
+        <source>Options imported from file.</source>
+        <translation>Opções importadas do arquivo.</translation>
+    </message>
+    <message>
+        <source>Options exported to file.</source>
+        <translation>Opções exportadas para o arquivo.</translation>
+    </message>
+    <message>
+        <source>Failed to write options to file.</source>
+        <translation>Falha na gravação de opções em arquivo.</translation>
+    </message>
+    <message>
         <source>Select file for export</source>
         <translation>Selecione o arquivo para exportar</translation>
     </message>

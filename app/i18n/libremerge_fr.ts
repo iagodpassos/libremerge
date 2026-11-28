@@ -4655,6 +4655,30 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>Échec lors de l&apos;importation des préférences à partir du fichier.</translation>
     </message>
     <message>
+        <source>Import...</source>
+        <translation>Importer...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exporter...</translation>
+    </message>
+    <message>
+        <source>Select file for import</source>
+        <translation>Sélectionner le fichier pour importation</translation>
+    </message>
+    <message>
+        <source>Options imported from file.</source>
+        <translation>Préférences importées depuis le fichier.</translation>
+    </message>
+    <message>
+        <source>Options exported to file.</source>
+        <translation>Préférences exportées vers le fichier.</translation>
+    </message>
+    <message>
+        <source>Failed to write options to file.</source>
+        <translation>Échec lors de l&apos;écriture des préférences dans le fichier.</translation>
+    </message>
+    <message>
         <source>Select file for export</source>
         <translation>Sélectionner le fichier pour exportation</translation>
     </message>

@@ -4967,6 +4967,30 @@ Useu valors entre 1 i %1.</translation>
         <translation>No s&apos;ha pogut importar les opcions del fitxer.</translation>
     </message>
     <message>
+        <source>Import...</source>
+        <translation>Importa...</translation>
+    </message>
+    <message>
+        <source>Export...</source>
+        <translation>Exporta...</translation>
+    </message>
+    <message>
+        <source>Select file for import</source>
+        <translation>Trieu el fitxer a importar</translation>
+    </message>
+    <message>
+        <source>Options imported from file.</source>
+        <translation>S&apos;ha importat les opcions des del fitxer.</translation>
+    </message>
+    <message>
+        <source>Options exported to file.</source>
+        <translation>S&apos;ha exportat les opcions al fitxer.</translation>
+    </message>
+    <message>
+        <source>Failed to write options to file.</source>
+        <translation>No s&apos;ha pogut escriure les opcions al fitxer.</translation>
+    </message>
+    <message>
         <source>Select file for export</source>
         <translation>Trieu el fitxer a exportar</translation>
     </message>

@@ -2257,7 +2257,9 @@ void MainWindow::showOptions()
 	const bool accepted = dialog.exec() == QDialog::Accepted;
 	// the auto-reload mode decides what is watched
 	updateFileWatches();
-	if (accepted)
+	// options imported, or saved by an export, are in effect even when
+	// Cancel closed the dialog
+	if (accepted || dialog.optionsWritten())
 	{
 		// CMainFrame::OnOptions: the parsers in the highlight mode's order,
 		// the default codepage, the word break characters, then every

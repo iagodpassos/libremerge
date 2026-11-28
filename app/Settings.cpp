@@ -84,6 +84,26 @@ bool useSetting(const QString &name, const QString &value)
 	return true;
 }
 
+QStringList settingNames()
+{
+	QStringList names;
+	for (const Mapped &mapped : kMapped)
+		names.append(QLatin1String(mapped.winMerge));
+	return names;
+}
+
+void saveSetting(const QString &name, const QVariant &value)
+{
+	for (const Mapped &mapped : kMapped)
+		if (QLatin1String(mapped.winMerge) == name)
+		{
+			const QString key = QLatin1String(mapped.key);
+			QSettings().setValue(key, value);
+			commandLineSettings().remove(key);
+			return;
+		}
+}
+
 void forgetCommandLineSettings()
 {
 	commandLineSettings().clear();

@@ -12,6 +12,7 @@
 #include "HexDialogs.h"
 #include "ItemCheckStyle.h"
 #include "MessageBoxes.h"
+#include "OptionsFile.h"
 #include "Settings.h"
 #include "SubeditList.h"
 #include "TableFiles.h"
@@ -299,7 +300,20 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 	});
 	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 	m_cancelButton = buttons->button(QDialogButtonBox::Cancel);
-	layout->addWidget(buttons);
+	// Import and Export on the left, as upstream's; Enter stays OK's
+	auto *importButton = new QPushButton(tr("Import..."), this);
+	importButton->setObjectName(QStringLiteral("importOptions"));
+	importButton->setAutoDefault(false);
+	connect(importButton, &QPushButton::clicked, this, &OptionsDialog::importOptions);
+	auto *exportButton = new QPushButton(tr("Export..."), this);
+	exportButton->setObjectName(QStringLiteral("exportOptions"));
+	exportButton->setAutoDefault(false);
+	connect(exportButton, &QPushButton::clicked, this, &OptionsDialog::exportOptions);
+	auto *buttonRow = new QHBoxLayout;
+	buttonRow->addWidget(importButton);
+	buttonRow->addWidget(exportButton);
+	buttonRow->addWidget(buttons, 1);
+	layout->addLayout(buttonRow);
 
 	load();
 	resize(640, 460);
@@ -2119,6 +2133,45 @@ void OptionsDialog::save()
 	}
 	// the page showed what the command line set, and saved it
 	lm::forgetCommandLineSettings();
+}
+
+/** OnImportButton: the options of a file, saved at once, and every page
+    read again. Cancel still closes the dialog, as upstream's, and leaves
+    them imported: the main window takes them then too (upstream's waits
+    for something else to refresh it). */
+void OptionsDialog::importOptions()
+{
+	const QString path = lm::askOpenPath(this, tr("Select file for import"), QString(),
+		tr("Options files (*.ini);;All Files (*)"));
+	if (path.isEmpty())
+		return;
+	if (!lm::importOptions(path))
+	{
+		lm::showWarning(this, tr("Failed to import options from file."));
+		return;
+	}
+	m_optionsWritten = true;
+	m_colorsImported = true;
+	load();
+	lm::showInformation(this, tr("Options imported from file."));
+}
+
+/** OnExportButton: the pages saved first, as OK would (SaveOptions), then
+    every option in a file. */
+void OptionsDialog::exportOptions()
+{
+	QString path = lm::askSaveAsPath(this, tr("Select file for export"), QString(),
+		tr("Options files (*.ini);;All Files (*)"));
+	if (path.isEmpty())
+		return;
+	if (QFileInfo(path).suffix().isEmpty())
+		path += QStringLiteral(".ini");
+	save();
+	m_optionsWritten = true;
+	if (lm::exportOptions(path))
+		lm::showInformation(this, tr("Options exported to file."));
+	else
+		lm::showWarning(this, tr("Failed to write options to file."));
 }
 
 void OptionsDialog::showTableSettings(const lm::TableSettings &table)

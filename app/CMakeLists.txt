@@ -28,6 +28,7 @@ qt_add_executable(LibreMerge
   HexDialogs.cpp
   FilepathEdit.cpp
   OptionsDialog.cpp
+  OptionsFile.cpp
   SubeditList.cpp
   WildcardDropList.cpp
   FiltersDialog.cpp

@@ -245,6 +245,7 @@ FileChange fileChangedOnDisk(const QString &path, const FileStamp &stamp)
 namespace
 {
 std::function<QString(const QString &)> s_saveAsAnswer;
+std::function<QString(const QString &)> s_openAnswer;
 }
 
 QString askSaveAsPath(QWidget *parent, const QString &title, const QString &start,
@@ -258,6 +259,19 @@ QString askSaveAsPath(QWidget *parent, const QString &title, const QString &star
 void setSaveAsPathForTest(std::function<QString(const QString &)> answer)
 {
 	s_saveAsAnswer = std::move(answer);
+}
+
+QString askOpenPath(QWidget *parent, const QString &title, const QString &start,
+	const QString &filter)
+{
+	if (s_openAnswer)
+		return s_openAnswer(start);
+	return QFileDialog::getOpenFileName(parent, title, start, filter);
+}
+
+void setOpenPathForTest(std::function<QString(const QString &)> answer)
+{
+	s_openAnswer = std::move(answer);
 }
 
 namespace

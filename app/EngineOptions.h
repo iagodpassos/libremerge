@@ -108,9 +108,10 @@ void copyLineFilters(LineFiltersList *into);
 void copySubstitutionFilters(SubstitutionFiltersList *into);
 void saveLineFilters(bool enabled, const LineFiltersList &list);
 void saveSubstitutionFilters(const SubstitutionFiltersList &list);
-/** Read the filters from the saved settings again, the old
-    "LineFilters/List" layout included (for tests). */
-void reloadFiltersForTest();
+/** Read the line and the substitution filters from the saved settings
+    again, the old "LineFilters/List" layout included: after an import of
+    options, and for tests. */
+void reloadFilters();
 
 /** How a folder comparison decides two files are equal: a COMPARE_TYPE
     from CMP_CONTENT (Full Contents) to CMP_EXISTENCE, WinMerge's
