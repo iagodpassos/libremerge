@@ -322,7 +322,13 @@ private:
 	QRadioButton *m_radCustomTempFolder = nullptr;
 	QLineEdit *m_editTempFolder = nullptr;
 	// Backup Files
-	QCheckBox *m_chkBackup;
+	QCheckBox *m_chkBackupFolderCmp = nullptr;
+	QCheckBox *m_chkBackupFileCmp = nullptr;
+	QRadioButton *m_radBackupOriginalFolder = nullptr;
+	QRadioButton *m_radBackupGlobalFolder = nullptr;
+	QLineEdit *m_editBackupFolder = nullptr;
+	QCheckBox *m_chkBackupAddBak = nullptr;
+	QCheckBox *m_chkBackupAddTime = nullptr;
 	// Codepage
 	QRadioButton *m_radCodepage[3] = {};
 	QComboBox *m_cmbCustomCodepage = nullptr;

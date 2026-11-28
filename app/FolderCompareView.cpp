@@ -9,6 +9,7 @@
 #include "FileFilters.h"
 #include "FileOps.h"
 #include "Icons.h"
+#include "MessageBoxes.h"
 #include "Theme.h"
 #include "SyntaxColors.h"
 #include <windows.h> // ports: COLOR_*
@@ -1708,6 +1709,21 @@ void FolderCompareView::copySelected(int sourceSide, int targetSide)
 void FolderCompareView::copyRows(const QList<QTreeWidgetItem *> &rows,
 	int sourceSide, int targetSide)
 {
+	// FileActionScript::CreateOperationsScripts: before anything is
+	// copied, each file to be written over is backed up, when Options >
+	// Backup Files asks for it in folder comparisons (a folder's files are
+	// not); a backup that fails and is not gone past copies nothing
+	for (QTreeWidgetItem *row : rows)
+	{
+		if (QFileInfo(sidePath(row, sourceSide)).isDir())
+			continue;
+		if (!lm::createBackup(this, true, intendedSidePath(row, targetSide)))
+		{
+			lm::showError(this, tr("Error backing up file"));
+			return;
+		}
+	}
+
 	int failures = 0;
 	for (QTreeWidgetItem *row : rows)
 	{

@@ -5268,20 +5268,13 @@ FileCompareView::SaveResult FileCompareView::saveSide(int side, QString *error)
 	const QString target = m_saveAsPath.isEmpty() ? s.path : m_saveAsPath;
 	const QDateTime originalTime = lm::timeToPreserve(target);
 
-	// like WinMerge (OPT_BACKUP_FILECMP, on by default): keep the
-	// original as <name>.bak next to it before overwriting
-	if (lm::setting(QStringLiteral("Backup/FileCompare"), true).toBool()
-		&& QFile::exists(target))
+	// DoSave's CreateBackup, as Options > Backup Files says: a backup
+	// that fails and is not gone past leaves the file as it is
+	if (!lm::createBackup(this, false, target))
 	{
-		const QString backupPath = target + QStringLiteral(".bak");
-		QFile::remove(backupPath);
-		if (!QFile::copy(target, backupPath))
-		{
-			if (error != nullptr)
-				*error = tr("could not create the backup file %1")
-					.arg(backupPath);
-			return SaveResult::Failed;
-		}
+		if (error != nullptr)
+			*error = tr("save canceled");
+		return SaveResult::Failed;
 	}
 
 	UniStdioFile file;

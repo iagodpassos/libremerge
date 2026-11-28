@@ -19,6 +19,7 @@ const QString kFilesSame = QStringLiteral("FilesSame");         // IDS_FILESSAME
 const QString kFileToItself = QStringLiteral("FileToItself");   // IDS_FILE_TO_ITSELF
 const QString kNumReplaced = QStringLiteral("NumReplaced");     // IDS_NUM_REPLACED
 const QString kFileChangedRescan = QStringLiteral("FileChangedRescan"); // IDS_FILECHANGED_RESCAN
+const QString kBackupFailedPrompt = QStringLiteral("BackupFailedPrompt"); // IDS_BACKUP_FAILED_PROMPT
 const QString kSuggestIgnoreEol = QStringLiteral("SuggestIgnoreEol"); // IDS_SUGGEST_IGNOREEOL
 const QString kConfirmCopyAllDiffs = QStringLiteral("ConfirmCopyAllDiffs"); // IDS_CONFIRM_COPY_ALL_DIFFS
 
@@ -71,6 +72,12 @@ QString fileChangedRescanText()
 {
 	return QCoreApplication::translate("MessageBoxes",
 		"Another application updated\n%1\nsince last scan.\n\nReload?");
+}
+
+QString backupFailedText()
+{
+	return QCoreApplication::translate("MessageBoxes",
+		"Unable to backup original file:\n%1\n\nContinue anyway?");
 }
 
 /** A Yes/No warning box. With a key it carries WinMerge's "Don't ask this
@@ -210,6 +217,7 @@ QList<HideableMessage> hideableMessages()
 		{ kFileToItself, fileToItselfText(), { AnswerOk } },
 		{ kNumReplaced, numReplacedText(), { AnswerOk } },
 		{ kFileChangedRescan, fileChangedRescanText(), { AnswerYes, AnswerNo } },
+		{ kBackupFailedPrompt, backupFailedText(), { AnswerYes, AnswerNo } },
 		{ kSuggestIgnoreEol, suggestIgnoreEolText(), { AnswerYes, AnswerNo } },
 		{ kConfirmCopyAllDiffs, confirmCopyAllDiffsText(), { AnswerYes, AnswerNo } },
 	};
@@ -382,6 +390,11 @@ bool unattended()
 void reportUnattended(const QString &text, bool question)
 {
 	fprintf(stderr, "%s%s\n", qPrintable(text), question ? ": Cancel" : "");
+}
+
+bool askContinueWithoutBackup(QWidget *parent, const QString &file)
+{
+	return askYesNo(parent, backupFailedText().arg(file), kBackupFailedPrompt);
 }
 
 bool askCreatePairFolder(QWidget *parent, const QString &path)

@@ -55,6 +55,7 @@
 #include "SyntaxColors.h"
 #include "TextDefinition.h"
 #include "charsets.h"
+#include "paths.h"
 
 namespace
 {
@@ -70,7 +71,6 @@ const QString kPreserveFileTime = QStringLiteral("General/PreserveFileTime");
 const QString kCloseSelector = QStringLiteral("General/CloseSelectorOnCompare");
 const QString kAutoComplete = QStringLiteral("General/AutoCompleteSource");
 const QString kAutoReload = QStringLiteral("General/AutoReloadModifiedFiles");
-const QString kBackup = QStringLiteral("Backup/FileCompare");
 const QString kLanguage = QStringLiteral("Appearance/Language");
 // PropEditor's MAX_TABSIZE
 const int kMaxTabSize = 64;
@@ -1692,23 +1692,53 @@ QWidget *OptionsDialog::buildSystemPage()
 	return page;
 }
 
-/** WinMerge's Backup Files page (PropBackups): the file compare switch;
-    folder, name and the folder compare switch are not offered yet. */
+/** WinMerge's Backup Files page (PropBackups): in which comparisons a
+    file written over is backed up first, in which folder, and how the
+    backup is named. */
 QWidget *OptionsDialog::buildBackupPage()
 {
 	auto *page = new QWidget(this);
 	auto *box = new QVBoxLayout(page);
+	// the controls under each label, indented as upstream's
+	const auto indented = [box](QWidget *control, int indent = 16) {
+		auto *row = new QHBoxLayout;
+		row->addSpacing(indent);
+		row->addWidget(control, 1);
+		box->addLayout(row);
+		return row;
+	};
+	const auto named = [](QWidget *control, const char *name) {
+		control->setObjectName(QLatin1String(name));
+		return control;
+	};
 
 	box->addWidget(new QLabel(tr("Create backup files for:"), page));
-	auto *backupRow = new QHBoxLayout;
-	backupRow->addSpacing(16);
-	m_chkBackup = new QCheckBox(tr("File compare"), page);
-	backupRow->addWidget(m_chkBackup, 1);
-	box->addLayout(backupRow);
+	m_chkBackupFolderCmp = new QCheckBox(tr("&Folder compare"), page);
+	indented(named(m_chkBackupFolderCmp, "backupFolderCompare"));
+	m_chkBackupFileCmp = new QCheckBox(tr("Fil&e compare"), page);
+	indented(named(m_chkBackupFileCmp, "backupFileCompare"));
 
-	box->addSpacing(8);
-	box->addWidget(noteLabel(tr("The backup is written next to the original "
-		"file, with the .bak extension."), page));
+	box->addWidget(new QLabel(tr("Create backup files in:"), page));
+	m_radBackupOriginalFolder = new QRadioButton(tr("&Original file's folder"), page);
+	indented(named(m_radBackupOriginalFolder, "backupOriginalFolder"));
+	m_radBackupGlobalFolder = new QRadioButton(tr("&Global backup folder:"), page);
+	indented(named(m_radBackupGlobalFolder, "backupGlobalFolder"));
+	m_editBackupFolder = new QLineEdit(page);
+	QHBoxLayout *folderRow = indented(named(m_editBackupFolder, "backupFolder"), 36);
+	auto *browse = new QPushButton(tr("Browse..."), page);
+	folderRow->addWidget(browse);
+	connect(browse, &QPushButton::clicked, this, [this]() {
+		const QString path = QFileDialog::getExistingDirectory(this, QString(),
+			m_editBackupFolder->text());
+		if (!path.isEmpty())
+			m_editBackupFolder->setText(QDir::toNativeSeparators(path));
+	});
+
+	box->addWidget(new QLabel(tr("Backup filename:"), page));
+	m_chkBackupAddBak = new QCheckBox(tr("&Append .bak extension"), page);
+	indented(named(m_chkBackupAddBak, "backupAddBak"));
+	m_chkBackupAddTime = new QCheckBox(tr("A&ppend timestamp"), page);
+	indented(named(m_chkBackupAddTime, "backupAddTime"));
 
 	box->addStretch(1);
 	return page;
@@ -1847,7 +1877,6 @@ void OptionsDialog::load()
 	const int langIndex =
 		m_cmbLanguage->findData(settings.value(kLanguage).toString());
 	m_cmbLanguage->setCurrentIndex(qMax(0, langIndex));
-	m_chkBackup->setChecked(lm::setting(kBackup, true).toBool());
 
 	if (COptionsMgr *mgr = GetOptionsMgr())
 	{
@@ -1899,6 +1928,14 @@ void OptionsDialog::load()
 		(mgr->GetBool(OPT_USE_SYSTEM_TEMP_PATH) ? m_radSystemTempFolder : m_radCustomTempFolder)
 			->setChecked(true);
 		m_editTempFolder->setText(QString::fromStdString(mgr->GetString(OPT_CUSTOM_TEMP_PATH)));
+		// Backup Files (PropBackups' bindings)
+		m_chkBackupFolderCmp->setChecked(mgr->GetBool(OPT_BACKUP_FOLDERCMP));
+		m_chkBackupFileCmp->setChecked(mgr->GetBool(OPT_BACKUP_FILECMP));
+		(mgr->GetInt(OPT_BACKUP_LOCATION) == 1 ? m_radBackupGlobalFolder
+			: m_radBackupOriginalFolder)->setChecked(true);
+		m_editBackupFolder->setText(QString::fromStdString(mgr->GetString(OPT_BACKUP_GLOBALFOLDER)));
+		m_chkBackupAddBak->setChecked(mgr->GetBool(OPT_BACKUP_ADD_BAK));
+		m_chkBackupAddTime->setChecked(mgr->GetBool(OPT_BACKUP_ADD_TIME));
 		const int mode = mgr->GetInt(OPT_CP_DEFAULT_MODE);
 		m_radCodepage[mode >= 0 && mode < 3 ? mode : 0]->setChecked(true);
 		m_cmbCustomCodepage->setEnabled(m_radCodepage[2]->isChecked());
@@ -1944,7 +1981,6 @@ void OptionsDialog::save()
 	const int colorMode = m_cmbColorMode->currentIndex();
 	lm::Theme::instance()->setMode(colorMode == 0 ? lm::ThemeMode::Light
 		: colorMode == 1 ? lm::ThemeMode::Dark : lm::ThemeMode::System);
-	settings.setValue(kBackup, m_chkBackup->isChecked());
 
 	if (COptionsMgr *mgr = GetOptionsMgr())
 	{
@@ -2020,6 +2056,17 @@ void OptionsDialog::save()
 		mgr->SaveOption(OPT_FILTER_USERPATH, m_editFilterFolder->text().trimmed().toStdString());
 		mgr->SaveOption(OPT_USE_SYSTEM_TEMP_PATH, m_radSystemTempFolder->isChecked());
 		mgr->SaveOption(OPT_CUSTOM_TEMP_PATH, m_editTempFolder->text().trimmed().toStdString());
+		// Backup Files: the global folder trimmed, and past a drive's root
+		// ending in a slash (PropBackups' writeconv)
+		mgr->SaveOption(OPT_BACKUP_FOLDERCMP, m_chkBackupFolderCmp->isChecked());
+		mgr->SaveOption(OPT_BACKUP_FILECMP, m_chkBackupFileCmp->isChecked());
+		mgr->SaveOption(OPT_BACKUP_LOCATION, m_radBackupGlobalFolder->isChecked() ? 1 : 0);
+		String backupFolder = m_editBackupFolder->text().trimmed().toStdString();
+		if (backupFolder.length() > 3)
+			backupFolder = paths::AddTrailingSlash(backupFolder);
+		mgr->SaveOption(OPT_BACKUP_GLOBALFOLDER, backupFolder);
+		mgr->SaveOption(OPT_BACKUP_ADD_BAK, m_chkBackupAddBak->isChecked());
+		mgr->SaveOption(OPT_BACKUP_ADD_TIME, m_chkBackupAddTime->isChecked());
 		int mode = 0;
 		for (int i = 0; i < 3; ++i)
 			if (m_radCodepage[i]->isChecked())
@@ -2203,7 +2250,16 @@ void OptionsDialog::restoreDefaults(int page)
 		}
 		break;
 	case BackupPage:
-		m_chkBackup->setChecked(true);
+		if (COptionsMgr *mgr = GetOptionsMgr())
+		{
+			m_chkBackupFolderCmp->setChecked(mgr->GetDefault<bool>(OPT_BACKUP_FOLDERCMP));
+			m_chkBackupFileCmp->setChecked(mgr->GetDefault<bool>(OPT_BACKUP_FILECMP));
+			(mgr->GetDefault<int>(OPT_BACKUP_LOCATION) == 1 ? m_radBackupGlobalFolder
+				: m_radBackupOriginalFolder)->setChecked(true);
+			m_editBackupFolder->setText(QString::fromStdString(mgr->GetDefault<String>(OPT_BACKUP_GLOBALFOLDER)));
+			m_chkBackupAddBak->setChecked(mgr->GetDefault<bool>(OPT_BACKUP_ADD_BAK));
+			m_chkBackupAddTime->setChecked(mgr->GetDefault<bool>(OPT_BACKUP_ADD_TIME));
+		}
 		break;
 	case CodepagePage:
 		if (COptionsMgr *mgr = GetOptionsMgr())

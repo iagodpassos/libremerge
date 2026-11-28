@@ -711,13 +711,15 @@ bool ImageCompareView::savePane(int pane, QString *error)
 		}
 	}
 
-	// optional .bak backup, same setting the text compare honors
-	if (lm::setting(QStringLiteral("Backup/FileCompare"), true).toBool()
-		&& QFile::exists(target))
+	// CImgMergeFrame::DoFileSave's CreateBackup, as Options > Backup
+	// Files says. Upstream saves even when the answer to its question
+	// after a failed backup is No; here No leaves the file as it is, as
+	// in the other comparisons
+	if (!lm::createBackup(this, false, target))
 	{
-		const QString bak = target + QStringLiteral(".bak");
-		QFile::remove(bak);
-		QFile::copy(target, bak);
+		if (error != nullptr)
+			*error = tr("Saving cancelled.");
+		return false;
 	}
 
 	if (!m_buffer->SaveImageAs(pane, target.toStdWString().c_str()))

@@ -231,6 +231,20 @@ void migrateLineFilters()
 	settings.setValue(toKey(OPT_LINEFILTER_ENABLED), true);
 }
 
+/** LibreMerge up to 1.6 kept the file comparisons' backup switch, the
+    only one of the Backup Files page it had, as "Backup/FileCompare".
+    WinMerge's Backup/EnableFile takes it over, once. */
+void migrateBackupSwitch()
+{
+	QSettings settings;
+	const QString oldKey = QStringLiteral("Backup/FileCompare");
+	if (!settings.contains(oldKey))
+		return;
+	if (!settings.contains(toKey(OPT_BACKUP_FILECMP)))
+		settings.setValue(toKey(OPT_BACKUP_FILECMP), settings.value(oldKey).toBool());
+	settings.remove(oldKey);
+}
+
 void loadFilters(COptionsMgr *options)
 {
 	migrateLineFilters();
@@ -373,6 +387,16 @@ void installEngineOptions()
 	options.InitOption(OPT_FILTER_USERPATH, String());
 	options.InitOption(OPT_USE_SYSTEM_TEMP_PATH, true);
 	options.InitOption(OPT_CUSTOM_TEMP_PATH, String());
+	// the Backup Files page: backups of what a file comparison saves over
+	// and none of what a folder comparison copies over, in the file's own
+	// folder, named with .bak (OptionsInit)
+	migrateBackupSwitch();
+	options.InitOption(OPT_BACKUP_FOLDERCMP, false);
+	options.InitOption(OPT_BACKUP_FILECMP, true);
+	options.InitOption(OPT_BACKUP_LOCATION, 0, 0, 1);
+	options.InitOption(OPT_BACKUP_GLOBALFOLDER, String());
+	options.InitOption(OPT_BACKUP_ADD_BAK, true);
+	options.InitOption(OPT_BACKUP_ADD_TIME, false);
 
 	// WinMerge's Editor page: the highlighting, and the parsers it takes
 	options.InitOption(OPT_SYNTAX_HIGHLIGHT, true);
@@ -622,6 +646,11 @@ bool useRecycleBin()
 {
 	COptionsMgr *mgr = GetOptionsMgr();
 	return mgr == nullptr || mgr->GetBool(OPT_USE_RECYCLE_BIN);
+}
+
+void migrateBackupSwitchForTest()
+{
+	migrateBackupSwitch();
 }
 
 QString defaultExternalEditor()

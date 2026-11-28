@@ -619,17 +619,11 @@ bool HexCompareView::savePane(int pane, QString *error)
 	// goes on with it once written (m_strSaveAsPath)
 	const QString path = m_saveAsPath.isEmpty() ? m_paths[pane] : m_saveAsPath;
 	const QDateTime originalTime = lm::timeToPreserve(path);
-	if (lm::setting(QStringLiteral("Backup/FileCompare"), true).toBool()
-		&& QFile::exists(path))
+	if (!lm::createBackup(this, false, path))
 	{
-		const QString backupPath = path + QStringLiteral(".bak");
-		QFile::remove(backupPath);
-		if (!QFile::copy(path, backupPath))
-		{
-			if (error != nullptr)
-				*error = tr("could not create the backup file %1").arg(backupPath);
-			return false;
-		}
+		if (error != nullptr)
+			*error = tr("save canceled");
+		return false;
 	}
 	QSaveFile file(path);
 	if (!file.open(QIODevice::WriteOnly) || file.write(view->data()) != view->length()

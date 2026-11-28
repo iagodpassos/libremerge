@@ -502,11 +502,6 @@ Esborreu el filtre de visualització o ajusteu-ne la configuració per a mostrar
         <translation>desament cancel·lat</translation>
     </message>
     <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no s&apos;ha pogut crear la còpia de seguretat %1</translation>
-    </message>
-    <message>
         <source>cannot write %1</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>no es pot escriure %1</translation>
@@ -2059,6 +2054,10 @@ Potser el fitxer és només de lectura?</translation>
             <numerusform>No s&apos;han pogut copiar %n elements.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Error backing up file</source>
+        <translation>Hi ha hagut un error en crear una còpia de seguretat del fitxer</translation>
+    </message>
     <message numerus="yes">
         <source>Move %n item(s) to the Trash?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
@@ -2289,11 +2288,6 @@ Potser el fitxer és només de lectura?</translation>
         <source>save canceled</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>desament cancel·lat</translation>
-    </message>
-    <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no s&apos;ha pogut crear la còpia de seguretat %1</translation>
     </message>
     <message>
         <source>cannot write %1</source>
@@ -4240,6 +4234,16 @@ des que el LibreMerge el va escanejar per últim cop.
 Voleu recarregar el fitxer?</translation>
     </message>
     <message>
+        <source>Unable to backup original file:
+%1
+
+Continue anyway?</source>
+        <translation>No es pot desar una còpia de seguretat del fitxer original:
+%1
+
+Voleu continuar de totes maneres?</translation>
+    </message>
+    <message>
         <source>Another application updated
 %1
 since LibreMerge loaded it.
@@ -5464,14 +5468,40 @@ $linenum: Línia de la posició actual del cursor</translation>
         <translation>Crea els fitxers de còpia de seguretat en:</translation>
     </message>
     <message>
-        <source>File compare</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Fil&amp;e compare&quot;.</translatorcomment>
-        <translation>Comparació de fitxers</translation>
+        <source>&amp;Folder compare</source>
+        <translation>Comparació de &amp;carpetes</translation>
     </message>
     <message>
-        <source>The backup is written next to the original file, with the .bak extension.</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>La còpia de seguretat es desa al costat del fitxer original, amb l&apos;extensió .bak.</translation>
+        <source>Fil&amp;e compare</source>
+        <translation>Comparació de &amp;fitxers</translation>
+    </message>
+    <message>
+        <source>Create backup files in:</source>
+        <translation>Crea els fitxers de còpia de seguretat a:</translation>
+    </message>
+    <message>
+        <source>&amp;Original file&apos;s folder</source>
+        <translation>Carpeta del fitxer &amp;original</translation>
+    </message>
+    <message>
+        <source>&amp;Global backup folder:</source>
+        <translation>Carpeta de còpia de seguretat &amp;global:</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Nave&amp;ga...</translation>
+    </message>
+    <message>
+        <source>Backup filename:</source>
+        <translation>Nom de fitxer de còpia de seguretat:</translation>
+    </message>
+    <message>
+        <source>&amp;Append .bak extension</source>
+        <translation>&amp;Afegeix l&apos;extensió .bak</translation>
+    </message>
+    <message>
+        <source>A&amp;ppend timestamp</source>
+        <translation>A&amp;fegeix una marca horària</translation>
     </message>
     <message>
         <source>Default Codepage</source>
@@ -6125,11 +6155,6 @@ Esborreu el filtre de visualització o ajusteu-ne la configuració per a mostrar
         <source>save canceled</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>desament cancel·lat</translation>
-    </message>
-    <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no s&apos;ha pogut crear la còpia de seguretat %1</translation>
     </message>
     <message>
         <source>cannot write %1</source>

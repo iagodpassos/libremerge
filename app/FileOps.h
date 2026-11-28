@@ -22,6 +22,25 @@ bool moveToTrash(const QString &path);
 /** Send the requests to the portal outside a sandbox too (for tests). */
 void setTrashPortalForTest(bool on);
 
+/** What became of a backup (FileSaveHelper::BackupResult). */
+struct BackupResult
+{
+	bool attempted = false; ///< the options asked for one, and the file is there
+	bool success = true;
+	QString backupPath;     ///< where it went, or would have gone
+};
+/** FileSaveHelper::CreateBackup: a copy of a file before a file
+    comparison saves over it (folder false) or a folder comparison copies
+    over it (folder true), when Options > Backup Files asks for one there:
+    in the file's own folder or the global backup folder (made when
+    missing), its name with the time (-YYYYMMDDhhmmss) and .bak, each
+    when asked. */
+BackupResult makeBackup(bool folder, const QString &path);
+/** CMergeApp::CreateBackup: makeBackup, and when the backup fails, the
+    question whether to go on without it, which "Don't ask this question
+    again" can answer from then on. False when the answer is No. */
+bool createBackup(QWidget *parent, bool folder, const QString &path);
+
 /** The modification time a file had before a save, when the "Preserve
     file time" option (WinMerge's OPT_PRESERVE_FILETIMES) is on; an
     invalid time otherwise, or when the file does not exist yet. */

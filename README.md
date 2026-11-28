@@ -122,7 +122,7 @@ git config --global difftool.libremerge.cmd \
 
 To use it, run `git mergetool` after a conflict: resolve it in the middle pane, save, and close the window. Two notes on the extra files you may see afterwards:
 
-- LibreMerge writes a `.bak` copy next to the file it saves, which is WinMerge's default behavior. Turn it off under Options > Backup Files if you prefer.
+- LibreMerge writes a `.bak` copy next to the file it saves, which is WinMerge's default behavior. Under Options > Backup Files you can turn it off, or keep the backups in a folder of their own.
 - `git mergetool` itself keeps a `.orig` file unless you set `git config --global mergetool.keepBackup false`.
 
 WinMerge's switches work in these commands too: for the merge tool, `-e -u -wl -wr -fm -dl Local -dm Merged -dr Remote` in front of the paths makes Esc close the window, keeps the files out of the recent comparisons, opens the outer panes read-only with the focus on the middle one, and names the three panes.

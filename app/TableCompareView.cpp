@@ -3572,18 +3572,12 @@ bool TableCompareView::saveModified(QString *error)
 		// side goes on with it once written (DoSave's m_strSaveAsPath)
 		const QString target = m_saveAsPath.isEmpty() ? s.path : m_saveAsPath;
 		const QDateTime originalTime = lm::timeToPreserve(target);
-		if (lm::setting(QStringLiteral("Backup/FileCompare"), true).toBool()
-			&& QFile::exists(target))
+		// DoSave's CreateBackup, as Options > Backup Files says
+		if (!lm::createBackup(this, false, target))
 		{
-			const QString backupPath = target + QStringLiteral(".bak");
-			QFile::remove(backupPath);
-			if (!QFile::copy(target, backupPath))
-			{
-				if (error != nullptr)
-					*error = tr("could not create the backup file %1")
-						.arg(backupPath);
-				return false;
-			}
+			if (error != nullptr)
+				*error = tr("save canceled");
+			return false;
 		}
 
 		UniStdioFile file;

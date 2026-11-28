@@ -75,6 +75,7 @@ run_one selftest-editor-tabs
 run_one selftest-auto-indent
 run_one selftest-window-placement
 run_one selftest-trash-portal
+run_one selftest-backup
 run_one selftest-eol
 run_one selftest-command-line
 run_one selftest-subfolders

@@ -11,8 +11,8 @@ namespace
 {
 
 /** WinMerge's names of the options of the Options pages LibreMerge
-    keeps under keys of its own: General, Backup Files, and the patterns
-    and settings of Compare > Table, Binary and Image. */
+    keeps under keys of its own: General, and the patterns and settings
+    of Compare > Table, Binary and Image. */
 struct Mapped
 {
 	const char *winMerge;
@@ -29,7 +29,6 @@ const Mapped kMapped[] = {
 	{ "Settings/CloseWithOK", "General/CloseSelectorOnCompare" },
 	{ "Settings/AutoCompleteSource", "General/AutoCompleteSource" },
 	{ "Settings/AutoReloadModifiedFiles", "General/AutoReloadModifiedFiles" },
-	{ "Backup/EnableFile", "Backup/FileCompare" },
 	{ "Settings/CSVFilePatterns", "TableCompare/CSVFilePatterns" },
 	{ "Settings/CSVDelimiterCharacter", "TableCompare/CSVDelimiterCharacter" },
 	{ "Settings/TSVFilePatterns", "TableCompare/TSVFilePatterns" },

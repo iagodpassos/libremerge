@@ -75,6 +75,10 @@ bool askWarning(QWidget *parent, const QString &text);
     compared file since it was loaded, reload it? "Don't ask this question
     again" keeps the answer, so Yes reloads silently from then on. */
 bool askReloadChangedFile(QWidget *parent, const QString &path);
+/** CMergeApp::CreateBackup's question when a backup failed
+    (IDS_BACKUP_FAILED_PROMPT): go on without it? "Don't ask this question
+    again" keeps the answer. */
+bool askContinueWithoutBackup(QWidget *parent, const QString &file);
 /** CreateFoldersPair's question when a folder of a comparison without
     its subfolders is on one side only: create the matching one on the
     other side and open the two? "Don't ask this question again" keeps the

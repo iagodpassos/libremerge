@@ -118,6 +118,88 @@ bool copyRecursively(const QString &src, const QString &dst)
 	return QFile::copy(src, dst);
 }
 
+BackupResult makeBackup(bool folder, const QString &path)
+{
+	BackupResult result;
+	COptionsMgr *mgr = GetOptionsMgr();
+	if (mgr == nullptr
+		|| !mgr->GetBool(folder ? OPT_BACKUP_FOLDERCMP : OPT_BACKUP_FILECMP))
+		return result;
+	// nothing to keep of a file that is not there yet
+	const QFileInfo source(path);
+	if (!source.isFile())
+		return result;
+	result.attempted = true;
+	result.success = false;
+
+	// paths::SplitFilename's parts: the folder, the name up to its last
+	// dot and what follows that dot (Qt's, as a name here may hold the
+	// colon or the backslash upstream splits at)
+	QString folderPath = source.absolutePath();
+	QString name = source.completeBaseName();
+	QString ext = source.suffix();
+
+	// the global backup folder, made when missing; an empty one is the
+	// file's own folder
+	const int location = mgr->GetInt(OPT_BACKUP_LOCATION);
+	if (location == 1)
+	{
+		const String global = mgr->GetString(OPT_BACKUP_GLOBALFOLDER);
+		if (!global.empty())
+		{
+			// paths::GetLongPath: its %VAR% expanded, fully qualified
+			folderPath = QDir::cleanPath(QDir(QString::fromStdString(
+				env::ExpandEnvironmentVariables(global))).absolutePath());
+			if (!QDir().mkpath(folderPath))
+				return result;
+		}
+	}
+	else if (location != 0)
+		return result;
+
+	if (mgr->GetBool(OPT_BACKUP_ADD_BAK))
+	{
+		// no dot of its own when the file has no extension
+		if (!ext.isEmpty())
+			ext += QLatin1Char('.');
+		ext += QStringLiteral("bak");
+	}
+	if (mgr->GetBool(OPT_BACKUP_ADD_TIME))
+		name += QLatin1Char('-')
+			+ QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMddHHmmss"));
+	if (!ext.isEmpty())
+		name += QLatin1Char('.') + ext;
+	result.backupPath = QDir(folderPath).filePath(name);
+
+	// CopyFile over a backup already there, never over the file itself
+	// (neither .bak nor the time, in the file's own folder): it fails as
+	// upstream's does, the file untouched
+	const QFileInfo backup(result.backupPath);
+	if (backup.exists() && backup.canonicalFilePath() == source.canonicalFilePath())
+		return result;
+	if (backup.exists() && !QFile::remove(result.backupPath))
+		return result;
+	if (!QFile::copy(path, result.backupPath))
+		return result;
+	// and as CopyFile does, the copy keeps the file's modification time
+	QFile copied(result.backupPath);
+	if (copied.open(QIODevice::Append))
+		copied.setFileTime(source.lastModified(), QFileDevice::FileModificationTime);
+	result.success = true;
+	return result;
+}
+
+bool createBackup(QWidget *parent, bool folder, const QString &path)
+{
+	const BackupResult result = makeBackup(folder, path);
+	if (result.success || !result.attempted)
+		return true;
+	QString file = path;
+	if (!result.backupPath.isEmpty())
+		file += QStringLiteral("\n(→ ") + result.backupPath + QLatin1Char(')');
+	return askContinueWithoutBackup(parent, file);
+}
+
 QDateTime timeToPreserve(const QString &path)
 {
 	const QFileInfo info(path);

@@ -486,11 +486,6 @@ Desactive el filtro de visualización o ajuste la configuración del filtro para
         <translation>guardado cancelado</translation>
     </message>
     <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no se ha podido crear la copia de seguridad %1</translation>
-    </message>
-    <message>
         <source>cannot write %1</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>no se puede escribir %1</translation>
@@ -1873,6 +1868,10 @@ El archivo puede ser de solo lectura.</translation>
             <numerusform>No se han podido copiar %n elementos.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Error backing up file</source>
+        <translation>Error al hacer una copia de seguridad del archivo</translation>
+    </message>
     <message numerus="yes">
         <source>Move %n item(s) to the Trash?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
@@ -2103,11 +2102,6 @@ El archivo puede ser de solo lectura.</translation>
         <source>save canceled</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>guardado cancelado</translation>
-    </message>
-    <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no se ha podido crear la copia de seguridad %1</translation>
     </message>
     <message>
         <source>cannot write %1</source>
@@ -3962,6 +3956,16 @@ desde el último análisis.
 ¿Desea recargarlo?</translation>
     </message>
     <message>
+        <source>Unable to backup original file:
+%1
+
+Continue anyway?</source>
+        <translation>No se ha podido hacer una copia de seguridad del archivo original:
+%1
+
+¿Continuar de todas formas?</translation>
+    </message>
+    <message>
         <source>Another application updated
 %1
 since LibreMerge loaded it.
@@ -5149,14 +5153,40 @@ $linenum: número de línea de la posición actual del cursor</translation>
         <translation>Crear copias de seguridad de:</translation>
     </message>
     <message>
-        <source>File compare</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Fil&amp;e compare&quot;.</translatorcomment>
-        <translation>Comparación de archivos</translation>
+        <source>&amp;Folder compare</source>
+        <translation>Comparación de &amp;carpetas</translation>
     </message>
     <message>
-        <source>The backup is written next to the original file, with the .bak extension.</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>La copia de seguridad se guarda junto al archivo original, con la extensión .bak.</translation>
+        <source>Fil&amp;e compare</source>
+        <translation>Comparación d&amp;e archivos</translation>
+    </message>
+    <message>
+        <source>Create backup files in:</source>
+        <translation>Crear copias de seguridad en:</translation>
+    </message>
+    <message>
+        <source>&amp;Original file&apos;s folder</source>
+        <translation>Carpeta del archivo &amp;original</translation>
+    </message>
+    <message>
+        <source>&amp;Global backup folder:</source>
+        <translation>Carpeta &amp;global para las copias de seguridad:</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Examinar...</translation>
+    </message>
+    <message>
+        <source>Backup filename:</source>
+        <translation>Nombre del archivo de la copia de seguridad:</translation>
+    </message>
+    <message>
+        <source>&amp;Append .bak extension</source>
+        <translation>&amp;Añadir extensión .bak</translation>
+    </message>
+    <message>
+        <source>A&amp;ppend timestamp</source>
+        <translation>Añadir &amp;fecha y hora</translation>
     </message>
     <message>
         <source>Default Codepage</source>
@@ -5795,11 +5825,6 @@ Desactive el filtro de visualización o ajuste la configuración del filtro para
         <source>save canceled</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>guardado cancelado</translation>
-    </message>
-    <message>
-        <source>could not create the backup file %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
-        <translation>no se ha podido crear la copia de seguridad %1</translation>
     </message>
     <message>
         <source>cannot write %1</source>
