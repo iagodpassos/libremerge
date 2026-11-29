@@ -357,8 +357,16 @@ void FilepathEdit::endEditing()
 {
 	m_editing = false;
 	m_pathEditing = false;
-	// the line edit deletes the completer it parents
-	setCompleter(nullptr);
+	// Enter and Esc with the list of completions open come from the
+	// completer itself, which goes on after the field took them: it is
+	// deleted later, not at once as the line edit does to one it parents
+	// (issue #28)
+	if (QCompleter *used = completer())
+	{
+		used->setParent(nullptr);
+		setCompleter(nullptr);
+		used->deleteLater();
+	}
 	setReadOnly(true);
 	applyColors();
 }

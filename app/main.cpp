@@ -14250,6 +14250,56 @@ int main(int argc, char *argv[])
 					&& rescans == 1 && view.diffCount() == 1
 					&& NewComparisonView::savedHistory().value(0) == third,
 				"text: the files open again, the new one in its pane, the other caption kept, into the recent paths");
+
+			// a pasted path opens the list of completions, and the keys
+			// then come from the completer, which goes on after them: it
+			// must still be there (issue #28)
+			const auto pasteForList = [](FilepathEdit *bar, const QString &path) {
+				QGuiApplication::clipboard()->setText(path);
+				QKeyEvent paste(QEvent::KeyPress, Qt::Key_V, Qt::ControlModifier);
+				QApplication::sendEvent(bar, &paste);
+				// the file system is read in another thread
+				const auto listed = [bar]() {
+					return bar->completer() != nullptr && bar->completer()->popup()->isVisible();
+				};
+				QElapsedTimer timer;
+				timer.start();
+				while (!listed() && bar->isEditing() && timer.elapsed() < 10000)
+				{
+					QApplication::processEvents(QEventLoop::AllEvents, 20);
+					QThread::msleep(5);
+				}
+				return listed() && bar->text() == path;
+			};
+			// the line the load above goes to first: it takes the focus
+			QApplication::processEvents();
+			editPath->trigger();
+			QPointer<QCompleter> completer = bar0->completer();
+			check(completer != nullptr && pasteForList(bar0, left),
+				"text: a pasted path opens the list of completions");
+			if (completer == nullptr)
+				return 1;
+			press(completer->popup(), Qt::Key_Escape);
+			const bool keptOnEsc = completer != nullptr;
+			QApplication::processEvents();
+			QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+			check(keptOnEsc && completer == nullptr && !bar0->isEditing()
+					&& bar0->completer() == nullptr && view.paths().at(0) == third,
+				"text: Esc with the list open leaves the path, the completer deleted only afterwards");
+			editPath->trigger();
+			completer = bar0->completer();
+			check(completer != nullptr && pasteForList(bar0, left),
+				"text: the list opens again for the next path");
+			if (completer == nullptr)
+				return 1;
+			press(completer->popup(), Qt::Key_Return);
+			const bool keptOnEnter = completer != nullptr;
+			QApplication::processEvents();
+			QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+			check(keptOnEnter && completer == nullptr && !bar0->isEditing()
+					&& bar0->completer() == nullptr && view.paths().at(0) == left
+					&& bar0->originalText() == left,
+				"text: Enter with the list open loads the file, the completer deleted only afterwards");
 		}
 
 		// --- the table comparison ---
