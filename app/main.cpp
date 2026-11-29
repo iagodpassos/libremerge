@@ -49,6 +49,7 @@
 #include <QToolBar>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QStringListModel>
 #include <QTableView>
 #include <QTabWidget>
 #include <QTreeWidget>
@@ -14253,23 +14254,17 @@ int main(int argc, char *argv[])
 
 			// a pasted path opens the list of completions, and the keys
 			// then come from the completer, which goes on after them: it
-			// must still be there (issue #28)
+			// must still be there (issue #28). The list has that path
+			// alone here: the file system is read in another thread, and
+			// older versions of Qt do not read a pasted path's folder
+			// (QTBUG-148220)
 			const auto pasteForList = [](FilepathEdit *bar, const QString &path) {
+				QCompleter *completer = bar->completer();
+				completer->setModel(new QStringListModel(QStringList{ path }, completer));
 				QGuiApplication::clipboard()->setText(path);
 				QKeyEvent paste(QEvent::KeyPress, Qt::Key_V, Qt::ControlModifier);
 				QApplication::sendEvent(bar, &paste);
-				// the file system is read in another thread
-				const auto listed = [bar]() {
-					return bar->completer() != nullptr && bar->completer()->popup()->isVisible();
-				};
-				QElapsedTimer timer;
-				timer.start();
-				while (!listed() && bar->isEditing() && timer.elapsed() < 10000)
-				{
-					QApplication::processEvents(QEventLoop::AllEvents, 20);
-					QThread::msleep(5);
-				}
-				return listed() && bar->text() == path;
+				return completer->popup()->isVisible() && bar->text() == path;
 			};
 			// the line the load above goes to first: it takes the focus
 			QApplication::processEvents();
