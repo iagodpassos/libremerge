@@ -77,6 +77,9 @@ public:
 	void setSavePrompt(std::function<bool()> prompt) { m_savePrompt = std::move(prompt); }
 	/** Ctrl+L: edit the active side's path in its bar. */
 	void editActivePanePath();
+	/** MoveOnLoad's SetActivePane: the active pane takes the focus as the
+	    comparison opens. */
+	void focusActivePane();
 	FilepathEdit *headerForTest(int side) const { return m_headers[side]; }
 	bool saveModified(QString *error);
 

@@ -290,6 +290,9 @@ public:
 	/** CMergeDoc::RefreshOptions: the comparison takes the options as
 	    they are, a Yes to the question about line endings going. */
 	void refreshDiffOptions() { m_ignoreEol = false; }
+	/** MoveOnLoad's SetActivePane: the active pane takes the focus as the
+	    comparison opens. */
+	void focusActivePane();
 	/** CMergeDoc::MoveOnLoad as the command line asks for it: the pane
 	    that takes the focus, and the line and the character (from 0) the
 	    cursor goes to; -1 leaves either as opening put it. */

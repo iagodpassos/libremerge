@@ -71,8 +71,12 @@ public:
 	void setSavePrompt(std::function<bool()> prompt) { m_savePrompt = std::move(prompt); }
 	/** Ctrl+L: edit the active pane's path in its bar. */
 	void editActivePanePath();
+	/** MoveOnLoad's SetActivePane: the active pane takes the focus as the
+	    comparison opens. */
+	void focusActivePane();
 	FilepathEdit *headerForTest(int pane) const { return m_headers[pane]; }
 	int activePaneForTest() const { return m_activePane; }
+	QWidget *paneForTest(int pane) const;
 	/** A pane's image size and page count, as the buffer has them (for
 	    tests). */
 	QSize imageSizeForTest(int pane) const;

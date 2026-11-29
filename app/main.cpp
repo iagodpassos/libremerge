@@ -14399,6 +14399,67 @@ int main(int argc, char *argv[])
 			FilepathEdit::setMenuPresenterForTest(nullptr);
 		}
 
+		// --- in the window ---
+		{
+			// upstream's MoveOnLoad activates a pane of what it opens, and
+			// Ctrl+L, as the comparison's other keys, needs the focus in
+			// there (issue #28)
+			const auto file = [&dir](const char *name) { return dir.filePath(QLatin1String(name)); };
+			write(file("left.bin"), QByteArray("left\0bytes", 10));
+			write(file("right.bin"), QByteArray("right\0bytes", 11));
+			write(file("one.txt"), "one\n");
+			write(file("two.txt"), "two\n");
+			write(file("one.csv"), "id,name\n1,apple\n");
+			write(file("two.csv"), "id,name\n1,cherry\n");
+			struct Opening
+			{
+				const char *what;
+				std::function<void(MainWindow &)> open;
+			};
+			const QList<Opening> openings{
+				{ "an empty comparison", [](MainWindow &window) { window.openBlankComparison(); } },
+				{ "a text comparison", [&file](MainWindow &window) {
+					window.openFileComparison(file("one.txt"), file("two.txt")); } },
+				{ "a table comparison", [&file](MainWindow &window) {
+					window.openTableComparison(file("one.csv"), file("two.csv")); } },
+				{ "an image comparison", [&file](MainWindow &window) {
+					window.openImageComparison({ file("left.png"), file("right.png") }); } },
+				{ "a binary comparison", [&file](MainWindow &window) {
+					window.openHexComparison({ file("left.bin"), file("right.bin") }); } },
+			};
+			const auto firstPane = [](QWidget *page) -> QWidget * {
+				if (auto *text = qobject_cast<FileCompareView *>(page))
+					return text->paneForTest(0);
+				if (auto *table = qobject_cast<TableCompareView *>(page))
+					return table->tableForTest(0);
+				if (auto *image = qobject_cast<ImageCompareView *>(page))
+					return image->paneForTest(0);
+				if (auto *hex = qobject_cast<HexCompareView *>(page))
+					return hex->paneForTest(0);
+				return nullptr;
+			};
+			for (const bool fromSelector : { false, true })
+				for (const Opening &opening : openings)
+				{
+					MainWindow window;
+					window.resize(900, 600);
+					window.show();
+					if (fromSelector)
+						window.openSelector();
+					QApplication::processEvents();
+					opening.open(window);
+					QApplication::processEvents();
+					auto *tabs = window.findChild<QTabWidget *>();
+					QWidget *pane = firstPane(tabs != nullptr ? tabs->currentWidget() : nullptr);
+					QWidget *focused = window.focusWidget();
+					const QByteArray what = QByteArray(opening.what)
+						+ (fromSelector ? " opened from the selection" : " opened")
+						+ ": the focus in its first pane";
+					printf("  focus: %s\n", focused != nullptr ? focused->metaObject()->className() : "none");
+					check(pane != nullptr && focused == pane, what.constData());
+				}
+		}
+
 		NewComparisonView::clearSavedHistory();
 		lm::setMessageSinkForTest([](const QString &) {});
 		printf("ok: %d\n", ok);

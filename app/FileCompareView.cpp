@@ -2660,6 +2660,11 @@ void FileCompareView::setFileExtension(const QString &extension)
 	recompare();
 }
 
+void FileCompareView::focusActivePane()
+{
+	m_panes[m_activePane]->setFocus();
+}
+
 void FileCompareView::moveOnLoad(int pane, int line, int character)
 {
 	if (pane < 0 || pane >= m_paneCount)

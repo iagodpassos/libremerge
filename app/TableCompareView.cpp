@@ -1977,6 +1977,11 @@ int TableCompareView::activeSide() const
 	return qMin(m_activeSide, m_paneCount - 1);
 }
 
+void TableCompareView::focusActivePane()
+{
+	m_tables[activeSide()]->setFocus();
+}
+
 void TableCompareView::setActiveSide(int side)
 {
 	m_activeSide = side;

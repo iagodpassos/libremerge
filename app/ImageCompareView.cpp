@@ -950,6 +950,11 @@ QSize ImageCompareView::imageSizeForTest(int pane) const
 	return QSize(m_buffer->GetImageWidth(pane), m_buffer->GetImageHeight(pane));
 }
 
+QWidget *ImageCompareView::paneForTest(int pane) const
+{
+	return m_panes[pane];
+}
+
 int ImageCompareView::pageCountForTest(int pane) const
 {
 	return m_buffer->GetPageCount(pane);
@@ -1159,6 +1164,11 @@ void ImageCompareView::scrollAllTo(int x, int y, bool force)
 	m_syncingScroll = false;
 	if (m_diffMap != nullptr)
 		m_diffMap->update();
+}
+
+void ImageCompareView::focusActivePane()
+{
+	m_panes[m_activePane]->setFocus();
 }
 
 void ImageCompareView::setActivePane(int pane)
