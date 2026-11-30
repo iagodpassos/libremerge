@@ -8,6 +8,10 @@ LibreMerge vendors the comparison engine of **WinMerge**.
   - `engine/Src/DiffList.{cpp,h}` at `2f609e631` (2026-11-03): significant and ignored difference counts (#3649) and the difference of a significant index (#3754)
   - `engine/Src/TreeSitterParser.{cpp,h}` at `29ede74ed` (2026-10-23): overlapping highlight captures resolved as intervals (#3718), merged into the port
   - `engine/Externals/winimerge/src/WinIMergeLib/ImgMergeBuffer.hpp` at winimerge `10e78f722` (the commit WinMerge pins since `616ab15b7`, 2026-10-25): undo of a paste (#41) and the destination canvas extended to copy a whole difference (#42); upstream's file now ends its lines in LF
+  - `engine/Src/codepage_detect.cpp` at `e91679d1b` (2026-11-27): the encoding an XML or HTML file declares, taken only when it fits the bytes (#3800)
+  - `engine/Src/Common/charsets.c` at `806a599a6` (2026-11-27): codepage 1200 named UTF-16LE (#3801)
+  - `engine/Src/DiffWrapper.cpp` at `ac32a4086` (2026-11-29): three binary files whose middle one alone differs
+  - `tests/DiffWrapper/DiffWrapper_test.cpp` at `ab671e9ec` (2026-11-23), with the fix it tests (#3794) carried over to `engine/ports/file_transform_posix.cpp`
 - **License of vendored code:** GPL-2.0-or-later (original SPDX headers preserved in every file). `Externals/xdiff` is LGPL-2.1 (from git's LibXDiff fork). `Src/diffutils` is GPLv2+ (© Free Software Foundation).
 - **LibreMerge as a whole:** GPL-3.0-or-later (a valid downstream license of GPL-2.0-or-later + compatible with Qt 6 / LGPLv3).
 

@@ -17940,6 +17940,27 @@ int main(int argc, char *argv[])
 				"Unicode: UTF-16 saved as UTF-16, emoji too");
 		}
 
+		// a declared encoding that does not fit the bytes is not taken
+		// (WinMerge #3800): such a file read as UTF-16, all its text wrong
+		const QByteArray xmlBytes = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\n<a>caf\xc3\xa9</a>\n";
+		const QByteArray htmlBytes = "<html><head><meta http-equiv=\"Content-Type\" "
+			"content=\"text/html; charset=utf-16\"></head>\n<body>caf\xc3\xa9</body></html>\n";
+		for (const auto &[name, bytes] : { std::pair(QStringLiteral("declared.xml"), xmlBytes),
+				std::pair(QStringLiteral("declared.html"), htmlBytes) })
+		{
+			const QString declared = dir.filePath(name);
+			write(declared, bytes);
+			FileCompareView view;
+			if (!view.compare(declared, utf8Wide, &error))
+				return 2;
+			const bool read8 = view.realLinesForTest(0).join(QLatin1Char('\n'))
+					.startsWith(QString::fromUtf8(bytes).trimmed())
+				&& view.encodingTextForTest(0).startsWith(QStringLiteral("UTF-8"));
+			view.typeAtForTest(0, 0, QStringLiteral("x"));
+			check(read8 && view.saveSideAt(0, &error) && read(declared) == "x" + bytes,
+				qPrintable(QStringLiteral("%1: UTF-8 that declares UTF-16 reads and saves as UTF-8").arg(name)));
+		}
+
 		// -cp: the default codepage for the run, the comparison exiting 0
 		// with it (the codepage difference ignored) and 1 without it
 		using Cmd = lm::CommandLine;
@@ -18275,7 +18296,7 @@ int main(int argc, char *argv[])
 			printf("  encodings: %s | %s\n", qPrintable(view.encodingTextForTest(0)),
 				qPrintable(view.encodingTextForTest(1)));
 			check(view.encodingTextForTest(0).startsWith(QStringLiteral("UTF-8 BOM"))
-					&& view.encodingTextForTest(1).startsWith(QStringLiteral("ISO-10646-UCS-2 BOM")),
+					&& view.encodingTextForTest(1).startsWith(QStringLiteral("UTF-16LE BOM")),
 				"status bar: the encodings as the engine's table names them");
 		}
 		write(right, "a\nx\n");

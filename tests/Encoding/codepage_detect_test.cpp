@@ -91,4 +91,73 @@ namespace
 	}
 
 
+	// LibreMerge: the declared encoding only when it fits the bytes
+	// (WinMerge #3800, which came with no test)
+	std::string Utf16(const std::string& text, bool bigEndian)
+	{
+		std::string bytes;
+		for (char ch : text)
+		{
+			if (bigEndian)
+				bytes += '\0';
+			bytes += ch;
+			if (!bigEndian)
+				bytes += '\0';
+		}
+		return bytes;
+	}
+
+	FileTextEncoding GuessText(const String& ext, const std::string& bytes)
+	{
+		return codepage_detect::Guess(ext, bytes.data(), bytes.size(), 1);
+	}
+
+	// in UTF-8, with a character outside ASCII: a file of ASCII alone reads
+	// in the default codepage
+	const char kUtf8Text[] = "\xc3\xa7";
+
+	std::string XmlDeclaring(const std::string& encoding, const std::string& text)
+	{
+		return "<?xml version=\"1.0\" encoding=\"" + encoding + "\"?>\n<a>" + text + "</a>\n";
+	}
+
+	std::string HtmlDeclaring(const std::string& charset, const std::string& text)
+	{
+		return "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset="
+			+ charset + "\"></head><body>" + text + "</body></html>\n";
+	}
+
+	TEST_F(CodepageDetectTest, DeclaredUtf16OfABytewiseFileIsNotTaken)
+	{
+		for (const char *name : { "UTF-16", "UTF-16LE", "UTF-16BE", "ISO-10646-UCS-2" })
+		{
+			EXPECT_EQ(65001, GuessText(_T(".xml"), XmlDeclaring(name, kUtf8Text)).m_codepage) << name;
+			EXPECT_EQ(65001, GuessText(_T(".html"), HtmlDeclaring(name, kUtf8Text)).m_codepage) << name;
+			EXPECT_EQ(1252, GuessText(_T(".xml"), XmlDeclaring(name, "x")).m_codepage) << name;
+			EXPECT_EQ(1252, GuessText(_T(".html"), HtmlDeclaring(name, "x")).m_codepage) << name;
+		}
+	}
+
+	TEST_F(CodepageDetectTest, DeclaredEncodingWithNoCodepageIsNotTaken)
+	{
+		EXPECT_EQ(65001, GuessText(_T(".xml"), XmlDeclaring("UTF-32", kUtf8Text)).m_codepage);
+		EXPECT_EQ(65001, GuessText(_T(".html"), HtmlDeclaring("UTF-32", kUtf8Text)).m_codepage);
+	}
+
+	TEST_F(CodepageDetectTest, Utf16XmlWithNoBomTakesItsByteOrderFromTheBytes)
+	{
+		for (const char *name : { "UTF-16", "UTF-8" })
+		{
+			EXPECT_EQ(1200, GuessText(_T(".xml"), Utf16(XmlDeclaring(name, "x"), false)).m_codepage) << name;
+			EXPECT_EQ(1201, GuessText(_T(".xml"), Utf16(XmlDeclaring(name, "x"), true)).m_codepage) << name;
+		}
+	}
+
+	TEST_F(CodepageDetectTest, DeclaredEncodingThatFitsIsStillTaken)
+	{
+		EXPECT_EQ(28591, GuessText(_T(".xml"), XmlDeclaring("ISO-8859-1", "\xe7")).m_codepage);
+		EXPECT_EQ(28591, GuessText(_T(".html"), HtmlDeclaring("ISO-8859-1", "\xe7")).m_codepage);
+		EXPECT_EQ(65001, GuessText(_T(".xml"), XmlDeclaring("unknown-name", kUtf8Text)).m_codepage);
+	}
+
 }  // namespace

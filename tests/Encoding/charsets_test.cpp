@@ -54,6 +54,9 @@ namespace
 	{
 		EXPECT_STREQ("UTF-8", GetEncodingNameFromId(GetEncodingIdFromCodePage(65001)));
 		EXPECT_STREQ("UTF-8", GetEncodingNameFromCodePage(65001));
+		// LibreMerge: the name of a UTF-16 file (WinMerge #3801)
+		EXPECT_STREQ("UTF-16LE", GetEncodingNameFromCodePage(1200));
+		EXPECT_STREQ("UTF-16BE", GetEncodingNameFromCodePage(1201));
 		EXPECT_EQ(0, GetEncodingNameFromId(GetEncodingIdFromCodePage(99999)));
 		EXPECT_EQ(NULL, GetEncodingNameFromCodePage(99999));
 	}

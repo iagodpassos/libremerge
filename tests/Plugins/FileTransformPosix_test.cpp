@@ -429,6 +429,20 @@ TEST(FileTransformPosix, PrediffingWritesANewFileUnlessItMayOverwrite)
 	ScratchFile::remove(path);
 }
 
+TEST(FileTransformPosix, TheLastLineWithNoEolStays)
+{
+	// WinMerge #3794: outside UTF-8 the reader says "no more lines" along
+	// with the last one, which was left out
+	EXPECT_EQ("x\n}a", prediffed(_T("le:trim(Line)"), 0, " x \n }a"));
+	const int codepage = ucr::getDefaultCodepage();
+	ucr::setDefaultCodepage(1252);
+	const std::string last = prediffed(_T("le:trim(Line)"), 0, "\xe7\n}a");
+	const std::string ended = prediffed(_T("le:trim(Line)"), 0, "\xe7\n}a\n");
+	ucr::setDefaultCodepage(codepage);
+	EXPECT_NE(std::string::npos, last.find("}a")) << last;
+	EXPECT_EQ(ended, last + "\n");
+}
+
 TEST(FileTransformPosix, PluginsAreRefused)
 {
 	bool ok = true;
