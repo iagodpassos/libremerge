@@ -177,6 +177,10 @@ says so in a comment:
   `CMergeApp::LoadAndOpenProjectFile`) leaves "Ignore Missing Trailing
   EOL" and "Ignore Line Breaks" out of both, so what the menu or the
   project said of them never reached the comparison.
+- Copy Filename, in the menu of the path bar over the panes, takes what
+  follows the last slash of the pane's path. Upstream
+  (`CFilepathEdit::OnContextMenuSelected`) looks for a backslash first,
+  which is part of a name here: of `a\b.txt` it would copy `b.txt`.
 - A custom temp folder (Options > System) that is left empty, or cannot
   be made, leaves the system's in use. Upstream (`CMergeApp::SetupTempPath`)
   joins this run's folder to the empty path, a folder relative to

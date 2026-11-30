@@ -275,17 +275,26 @@ void FilepathEdit::showMenu(const QPoint &globalPos)
 	QMenu menu(this);
 	QAction *copyAction = menu.addAction(tr("Copy"), this, [this]() { copy(); });
 	copyAction->setEnabled(hasSelectedText());
+	// the text shown may be a caption: the copies go by the path, when there
+	// is one. Upstream looks for a backslash in it first, which is part of a
+	// name here
 	menu.addAction(tr("&Copy Full Path"), this, [this]() {
-		QApplication::clipboard()->setText(captionWithoutMark());
+		QApplication::clipboard()->setText(m_path.isEmpty() ? captionWithoutMark() : m_path);
 	});
 	QAction *copyName = menu.addAction(tr("Copy &Filename"), this, [this]() {
+		if (!m_path.isEmpty())
+		{
+			QApplication::clipboard()->setText(m_path.mid(m_path.lastIndexOf(QLatin1Char('/')) + 1));
+			return;
+		}
 		qsizetype slash = m_originalText.lastIndexOf(QLatin1Char('\\'));
 		if (slash < 0)
 			slash = m_originalText.lastIndexOf(QLatin1Char('/'));
 		QApplication::clipboard()->setText(m_originalText.mid(slash + 1));
 	});
 	// no file name in a folder's path
-	copyName->setEnabled(!endsWithSlash(m_originalText));
+	copyName->setEnabled(m_path.isEmpty() ? !endsWithSlash(m_originalText)
+		: !m_path.endsWith(QLatin1Char('/')));
 	QAction *caption = menu.addAction(tr("&Edit Caption"), this, &FilepathEdit::editCaption);
 	caption->setShortcut(QKeySequence(Qt::Key_F2));
 	caption->setShortcutContext(Qt::WidgetShortcut);

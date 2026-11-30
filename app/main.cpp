@@ -14629,6 +14629,40 @@ int main(int argc, char *argv[])
 				&& view.tabTitle().startsWith(QStringLiteral("Version A")),
 			"Enter takes the new caption, for the bar and the tab");
 
+		// the copies go by the path, whatever caption is shown (WinMerge
+		// #3791 and #3795)
+		const auto copied = [&](FilepathEdit *from, const QString &item) {
+			QGuiApplication::clipboard()->clear();
+			pick = item;
+			from->showMenu(QPoint());
+			pick.clear();
+			return QGuiApplication::clipboard()->text();
+		};
+		const QString copyPath = FilepathEdit::tr("&Copy Full Path");
+		const QString copyFilename = FilepathEdit::tr("Copy &Filename");
+		check(copied(bar, copyPath) == left && copied(bar, copyFilename) == QStringLiteral("left.bin"),
+			"with a caption, the copies are still the path's");
+		{
+			FilepathEdit other;
+			other.setRecentItemsProvider([]() { return QStringList(); });
+			other.setOriginalText(QStringLiteral("* Before/"));
+			other.setPath(QStringLiteral("/one\\two/three\\four.txt"));
+			const QString name = copied(&other, copyFilename);
+			check(enabled.at(2) && name == QStringLiteral("three\\four.txt")
+					&& copied(&other, copyPath) == QStringLiteral("/one\\two/three\\four.txt"),
+				"a caption that ends in a slash leaves Copy Filename on; a backslash is part of the name");
+			other.setPath(QStringLiteral("/one/two/"));
+			other.setOriginalText(QStringLiteral("Before"));
+			copied(&other, QString());
+			check(!enabled.at(2), "a folder's path turns Copy Filename off, whatever the caption");
+			// with no path, as an untitled pane, the text shown
+			other.setPath(QString());
+			other.setOriginalText(QStringLiteral("* Untitled"));
+			check(copied(&other, copyPath) == QStringLiteral("Untitled"), "with no path, the text shown");
+			other.setOriginalText(QString());
+			check(copied(&other, copyPath).isEmpty(), "with no text either, nothing");
+		}
+
 		// --- the path, edited in the bar (Ctrl+L or Alt+D) ---
 		QAction *editPathAction = nullptr;
 		for (QAction *action : view.actions())
