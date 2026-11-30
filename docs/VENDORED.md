@@ -3,15 +3,7 @@
 LibreMerge vendors the comparison engine of **WinMerge**.
 
 - **Origin repository:** https://github.com/WinMerge/winmerge
-- **Commit:** `94a7a3fc5efee0f8b45d08a354299453509467b5` (master, 2026-10-17)
-- **Files taken from later commits** (each as upstream has it there, the local changes below kept):
-  - `engine/Src/DiffList.{cpp,h}` at `2f609e631` (2026-11-03): significant and ignored difference counts (#3649) and the difference of a significant index (#3754)
-  - `engine/Src/TreeSitterParser.{cpp,h}` at `29ede74ed` (2026-10-23): overlapping highlight captures resolved as intervals (#3718), merged into the port
-  - `engine/Externals/winimerge/src/WinIMergeLib/ImgMergeBuffer.hpp` at winimerge `10e78f722` (the commit WinMerge pins since `616ab15b7`, 2026-10-25): undo of a paste (#41) and the destination canvas extended to copy a whole difference (#42); upstream's file now ends its lines in LF
-  - `engine/Src/codepage_detect.cpp` at `e91679d1b` (2026-11-27): the encoding an XML or HTML file declares, taken only when it fits the bytes (#3800)
-  - `engine/Src/Common/charsets.c` at `806a599a6` (2026-11-27): codepage 1200 named UTF-16LE (#3801)
-  - `engine/Src/DiffWrapper.cpp` at `ac32a4086` (2026-11-29): three binary files whose middle one alone differs
-  - `tests/DiffWrapper/DiffWrapper_test.cpp` at `ab671e9ec` (2026-11-23), with the fix it tests (#3794) carried over to `engine/ports/file_transform_posix.cpp`
+- **Commit:** `f2f5ef1e8475a44f572550e348ef8a1f9b8f368d` (master, 2026-11-30)
 - **License of vendored code:** GPL-2.0-or-later (original SPDX headers preserved in every file). `Externals/xdiff` is LGPL-2.1 (from git's LibXDiff fork). `Src/diffutils` is GPLv2+ (© Free Software Foundation).
 - **LibreMerge as a whole:** GPL-3.0-or-later (a valid downstream license of GPL-2.0-or-later + compatible with Qt 6 / LGPLv3).
 
@@ -27,9 +19,10 @@ LibreMerge vendors the comparison engine of **WinMerge**.
 | `engine/Src/Common/` | `Src/Common/` | Portable utilities: `unicoder`, `UnicodeString`, `UniFile`, `paths`, `OptionsMgr`/`IniOptionsMgr`, `charsets`, `TempFile` support |
 | `tests/` | `Testing/GoogleTest/` | Upstream unit tests for the engine + `TestData/` |
 | `engine/Externals/crystaledit/editlib/` | `Externals/crystaledit/editlib/` | The editor's language definitions (`TextDefinition`), its built-in parsers and `SyntaxColors` (the editor's colors and their defaults) |
+| `tests/SyntaxParsers/CobolParser_test.cpp` | `Externals/crystaledit/test/cobolTests.cpp` | The COBOL parser's test, moved from Visual Studio's framework to GoogleTest |
 | `ColorSchemes/` | `ColorSchemes/` | WinMerge's seven color schemes (Options > Colors > Color Schemes), byte for byte; `VS Dark.ini` is rkodey's [winmerge-visual-studio-dark](https://github.com/rkodey/winmerge-visual-studio-dark), as WinMerge ships it |
 | `engine/Externals/tree-sitter/` | `Externals/tree-sitter/` | [Tree-sitter](https://github.com/tree-sitter/tree-sitter)'s runtime, 0.25.10, as WinMerge vendors it (`lib.c` builds it) — MIT, its Unicode headers under ICU's license |
-| `engine/Externals/winimerge/src/WinIMergeLib/` | [WinMerge/winimerge](https://github.com/WinMerge/winimerge) `src/WinIMergeLib/` @ `da639cdf` (the commit WinMerge pins) | Image-compare core: `ImgDiffBuffer.hpp` (block diff, overlay, blink, wipe), `ImgMergeBuffer.hpp` (copy diff, undo, save), `Diff.hpp` (embedded xdiff for insertion/deletion alignment) — GPL-2.0-or-later |
+| `engine/Externals/winimerge/src/WinIMergeLib/` | [WinMerge/winimerge](https://github.com/WinMerge/winimerge) `src/WinIMergeLib/` @ `10e78f722` (the commit WinMerge pins) | Image-compare core: `ImgDiffBuffer.hpp` (block diff, overlay, blink, wipe), `ImgMergeBuffer.hpp` (copy diff, undo, save), `Diff.hpp` (embedded xdiff for insertion/deletion alignment) — GPL-2.0-or-later |
 
 The WinIMerge image wrapper (`image.hpp`, FreeImagePlus-based) and
 `ImgConverter.hpp` (WIC/Direct2D/GDI+, Windows-only) are **not** vendored;

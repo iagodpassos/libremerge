@@ -9892,6 +9892,15 @@ int main(int argc, char *argv[])
 						&& view.syntaxLabelForTest(0) == SyntaxHighlighter::typeName(LangServices::SRC_C)
 						&& view.diffCount() == 0,
 					"a .xyz file opens as C/C++, its comments told apart");
+				// WinMerge's COBOL (#3787)
+				FileCompareView cobol;
+				if (!cobol.compare({ write("left.cbl", "MOVE A TO B.\n*> one\nSTOP RUN.\n"),
+						write("right.cbl", "MOVE A TO B.\n*> two\nSTOP RUN.\n") }, &error))
+					return 2;
+				check(cobol.syntaxType(0) == LangServices::SRC_COBOL
+						&& cobol.syntaxLabelForTest(0) == QStringLiteral("COBOL")
+						&& cobol.diffCount() == 0,
+					"a .cbl file opens as COBOL, its comments told apart");
 				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, comments);
 			}
 

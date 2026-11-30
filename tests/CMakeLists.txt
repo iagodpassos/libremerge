@@ -25,6 +25,7 @@ set(TEST_SOURCES
   StringDiffs/stringdiffs_test_bugs.cpp
   StringDiffs/stringdiffs_test_bytelevel.cpp
   SubstitutionList/SubstitutionList_test.cpp
+  SyntaxParsers/CobolParser_test.cpp
   TimeSizeCompare/TimeSizeCompare_test.cpp
   UnicodeString/UnicodeString_test.cpp
   diffutils/util_test.cpp

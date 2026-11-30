@@ -120,6 +120,7 @@ QString SyntaxHighlighter::typeName(int type)
 		{ LangServices::SRC_BASIC, "Basic" },
 		{ LangServices::SRC_BATCH, "Batch" },
 		{ LangServices::SRC_C, "C/C++" },
+		{ LangServices::SRC_COBOL, "COBOL" },
 		{ LangServices::SRC_CSHARP, "C#" },
 		{ LangServices::SRC_CSS, "CSS" },
 		{ LangServices::SRC_DCL, "DCL" },
