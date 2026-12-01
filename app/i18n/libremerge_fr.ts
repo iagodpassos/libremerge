@@ -420,17 +420,14 @@
     </message>
     <message>
         <source>Plain Text</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
         <translation>Texte brut</translation>
     </message>
     <message>
         <source>Auto Syntax</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
         <translation>Syntaxe automatique</translation>
     </message>
     <message>
         <source>Apply to this pane only</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
         <translation>Appliquer à ce volet uniquement</translation>
     </message>
     <message>

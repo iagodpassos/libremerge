@@ -411,18 +411,15 @@
     </message>
     <message>
         <source>Plain Text</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
-        <translation>Normaler Text</translation>
+        <translation>Nur Text</translation>
     </message>
     <message>
         <source>Auto Syntax</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
-        <translation>Automatische Syntax</translation>
+        <translation>Automatische Syntaxerkennung</translation>
     </message>
     <message>
         <source>Apply to this pane only</source>
-        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
-        <translation>Nur auf diesen Bereich anwenden</translation>
+        <translation>Nur auf diesen Fensterbereich anwenden</translation>
     </message>
     <message>
         <source>No differences found to select</source>
