@@ -48,11 +48,21 @@ dd if=/dev/zero of=/tmp/validate.AppImage bs=1 count=3 seek=8 conv=notrunc statu
 chmod +x /tmp/validate.AppImage
 (cd /tmp && ./validate.AppImage --appimage-extract > /dev/null)
 export QT_QPA_PLATFORM=offscreen
+# the distribution's Qt PDF image plugin, installed once the AppImage is
+# built: the selftests check that the AppImage opens PDF files through it
+apt-get install -y -qq --no-install-recommends qt6-image-formats-plugin-pdf > /dev/null
 # the data folder a desktop session's home always has: Qt 6.12's
 # moveToTrash creates the Trash folder in it, not the folder itself, and
 # the copies that overwrite go through the trash
 mkdir -p "$HOME/.local/share"
 bash /src/packaging/run_selftests.sh /tmp/squashfs-root/AppRun 2>&1 | grep -v "^ok: " || true
+/tmp/squashfs-root/AppRun --selftest-image-svg > /tmp/pdf.log 2>&1 || true
+if ! grep -q "^PDF: through the distribution's image plugin, " /tmp/pdf.log \
+    || ! grep -q "^two PDF files compare page by page: ok$" /tmp/pdf.log; then
+  echo "ERROR: the AppImage opens no PDF through Debian's Qt PDF image plugin" >&2
+  cat /tmp/pdf.log >&2
+  exit 1
+fi
 /tmp/squashfs-root/AppRun --version
 for mode in "" --legacy; do
   dbus-run-session -- python3 /src/packaging/fake_portal.py $mode -- \

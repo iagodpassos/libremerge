@@ -235,6 +235,13 @@ if(UNIX AND NOT APPLE)
   target_sources(LibreMerge PRIVATE PortalAppearance.cpp)
   target_link_libraries(LibreMerge PRIVATE Qt6::DBus)
   target_compile_definitions(LibreMerge PRIVATE LM_HAVE_PORTAL)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # PDF files through the distribution's Qt PDF image plugin, where the
+    # Qt the application runs on has none (the AppImage's)
+    target_sources(LibreMerge PRIVATE SystemPdfPlugin.cpp)
+    target_link_libraries(LibreMerge PRIVATE ${CMAKE_DL_LIBS})
+    target_compile_definitions(LibreMerge PRIVATE LM_SYSTEM_PDF_PLUGIN)
+  endif()
 
   include(GNUInstallDirs)
   set_target_properties(LibreMerge PROPERTIES OUTPUT_NAME libremerge)

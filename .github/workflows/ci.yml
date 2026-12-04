@@ -43,6 +43,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build qt6-base-dev qt6-image-formats-plugins libqt6svg6 \
+            qt6-image-formats-plugin-pdf \
             libgl1-mesa-dev libxkbcommon-dev libpoco-dev libboost-dev libicu-dev \
             re2c lemon libarchive-dev
       - name: Configure
@@ -94,10 +95,13 @@ jobs:
           sudo apt-get install -y ninja-build libpoco-dev libboost-dev \
             libicu-dev re2c lemon libgl1-mesa-dev libegl1 libxkbcommon0 \
             libxkbcommon-x11-0 libxcb-cursor0 libarchive-dev \
-            appstream dbus python3-dbus python3-gi
+            appstream dbus python3-dbus python3-gi \
+            qt6-image-formats-plugin-pdf
       # the Qt version the AppImage ships; the AppImage's own Qt is built
       # on Debian 12 (packaging/linux/build_qt.sh), Qt's official binaries
-      # need the glibc 2.38 this runner has
+      # need the glibc 2.38 this runner has. Like the AppImage's, it has
+      # no PDF module: PDF files open through the distribution's Qt PDF
+      # image plugin, installed above (app/SystemPdfPlugin.cpp)
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -114,6 +118,13 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: App selftests (offscreen)
         run: ./packaging/run_selftests.sh build/app/libremerge
+      - name: PDF through the distribution's plugin
+        # this Qt reads no PDF by itself; with Ubuntu's plugin installed
+        # above, the PDF files compare all the same
+        run: |
+          QT_QPA_PLATFORM=offscreen build/app/libremerge --selftest-image-svg | tee pdf.log
+          grep -q "^PDF: through the distribution's image plugin, " pdf.log
+          grep -q "^two PDF files compare page by page: ok$" pdf.log
       - name: Desktop portal color scheme
         # System theme follows GNOME/KDE's dark setting, read and watched
         # through the portal (current ReadOne and the older Read). The

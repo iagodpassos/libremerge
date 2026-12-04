@@ -19,6 +19,7 @@ pkgbase = libremerge
 	depends = icu
 	depends = libarchive
 	depends = hicolor-icon-theme
+	optdepends = qt6-webengine: compare PDF files as images
 	noextract = tree-sitter-fsharp-aefd0c8741bdf3aeb827a228aa4a996a6536697e.tar.gz
 	noextract = tree-sitter-ini-f0285fe577ad298ad79f8633e643ad60646e3027.tar.gz
 	noextract = tree-sitter-markdown-f969cd3ae3f9fbd4e43205431d0ae286014c05b5.tar.gz

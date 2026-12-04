@@ -136,6 +136,9 @@
 #include <QDBusConnectionInterface>
 #include <QDBusVariant>
 #endif
+#ifdef LM_SYSTEM_PDF_PLUGIN
+#include "SystemPdfPlugin.h"
+#endif
 #ifdef Q_OS_MACOS
 #include "MacServices.h"
 #endif
@@ -507,6 +510,11 @@ int main(int argc, char *argv[])
 		~TempFolderCleanup() { lm::cleanupTempPath(); }
 	} tempFolderCleanup;
 	lm::SetImageCompareHook(&compareImageFiles);
+#ifdef LM_SYSTEM_PDF_PLUGIN
+	// PDF files through the distribution's Qt PDF image plugin, where the
+	// Qt running here has none (the AppImage's)
+	lm::useSystemPdfImagePlugin();
+#endif
 	// the line expressions of a prediffer read a file as a table by the
 	// Compare > Table options, as upstream's MakeTablePropertiesByFileName
 	lm::SetTablePropertiesHook(&lm::engineTablePropertiesByFileName);
@@ -16154,6 +16162,14 @@ int main(int argc, char *argv[])
 				"the scaling is kept for the next comparison");
 			again.setVectorImageZoomRatio(1.0f);
 		}
+#ifdef LM_SYSTEM_PDF_PLUGIN
+		// a Qt with no PDF plugin of its own (the AppImage's) takes the
+		// distribution's, where it is installed and loads; the CI and the
+		// AppImage's build look for this line
+		if (!lm::systemPdfImagePlugin().isEmpty())
+			printf("PDF: through the distribution's image plugin, %s\n",
+				qPrintable(lm::systemPdfImagePlugin()));
+#endif
 		// a PDF's pages are the image's, where Qt reads PDF
 		if (QImageReader::supportedImageFormats().contains("pdf"))
 		{

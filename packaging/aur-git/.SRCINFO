@@ -20,6 +20,7 @@ pkgbase = libremerge-git
 	depends = icu
 	depends = libarchive
 	depends = hicolor-icon-theme
+	optdepends = qt6-webengine: compare PDF files as images
 	provides = libremerge
 	conflicts = libremerge
 	source = libremerge::git+https://github.com/iagodpassos/libremerge.git#branch=main

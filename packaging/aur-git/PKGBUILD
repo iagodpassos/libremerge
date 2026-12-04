@@ -10,6 +10,7 @@ arch=('x86_64' 'aarch64')
 url="https://github.com/iagodpassos/libremerge"
 license=('GPL-3.0-or-later')
 depends=('qt6-base' 'qt6-wayland' 'qt6-imageformats' 'poco' 'icu' 'libarchive' 'hicolor-icon-theme')
+optdepends=('qt6-webengine: compare PDF files as images')
 makedepends=('git' 'cmake' 'ninja' 'boost' 're2c' 'lemon')
 checkdepends=('gtest')
 provides=("$_pkgname")
