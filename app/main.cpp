@@ -105,6 +105,7 @@
 #include "FolderCompareView.h"
 #include <archive.h>
 #include <archive_entry.h>
+#include <sys/stat.h>
 #include <QDir>
 #include "AboutDialog.h"
 #include "CommandLine.h"
@@ -708,6 +709,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestArchiveOpt(QStringLiteral("selftest-archive"),
 		QStringLiteral("Build a zip and a tar.gz, extract both and folder-compare them (for testing)"));
 	parser.addOption(selftestArchiveOpt);
+	QCommandLineOption selftestArchiveHardlinkOpt(QStringLiteral("selftest-archive-hardlink"),
+		QStringLiteral("Extract a tar whose hard links point out of the folder (for testing)"));
+	parser.addOption(selftestArchiveHardlinkOpt);
 	QCommandLineOption selftestFolder3Opt(QStringLiteral("selftest-folder3"),
 		QStringLiteral("Build three folder trees and verify the 3-way comparison (for testing)"));
 	parser.addOption(selftestFolder3Opt);
@@ -12431,6 +12435,82 @@ int main(int argc, char *argv[])
 			result.different, result.identical, result.unique);
 		return (result.different == 1 && result.identical == 2
 			&& result.unique == 2) ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestArchiveHardlinkOpt))
+	{
+		// a tar's hard links may only name entries of the archive: one
+		// to an absolute path or out through ".." must not link (and
+		// write) to a file outside the folder it extracts to
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("    %-58s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const QString victim = dir.filePath(QStringLiteral("victim.txt"));
+		{
+			QFile f(victim);
+			if (!f.open(QIODevice::WriteOnly))
+				return 2;
+			f.write("original\n");
+		}
+		const QString tarPath = dir.filePath(QStringLiteral("links.tar"));
+		struct archive *a = archive_write_new();
+		archive_write_set_format_pax_restricted(a);
+		bool built = archive_write_open_filename(a,
+			QFile::encodeName(tarPath).constData()) == ARCHIVE_OK;
+		const auto add = [&](const char *name, const QByteArray &link,
+			const QByteArray &data)
+		{
+			struct archive_entry *entry = archive_entry_new();
+			archive_entry_set_pathname(entry, name);
+			archive_entry_set_filetype(entry, AE_IFREG);
+			archive_entry_set_perm(entry, 0644);
+			if (!link.isEmpty())
+				archive_entry_set_hardlink(entry, link.constData());
+			archive_entry_set_size(entry, data.size());
+			built = built && archive_write_header(a, entry) == ARCHIVE_OK
+				&& (data.isEmpty() || archive_write_data(a, data.constData(),
+					static_cast<size_t>(data.size())) >= 0);
+			archive_entry_free(entry);
+		};
+		add("a.txt", {}, "hello\n");
+		add("inside", "a.txt", {});
+		add("absolute", QFile::encodeName(victim), "changed\n");
+		add("sub/dotdot", "../../victim.txt", "changed\n");
+		built = archive_write_close(a) == ARCHIVE_OK && built;
+		archive_write_free(a);
+		if (!built)
+		{
+			fprintf(stderr, "building the fixture failed\n");
+			return 2;
+		}
+		const QString outDir = dir.filePath(QStringLiteral("out"));
+		QDir().mkpath(outDir);
+		QString error;
+		// relative link targets used to resolve against the working
+		// directory: put the victim right above it
+		const QString oldCwd = QDir::currentPath();
+		QDir::setCurrent(outDir);
+		lm::extractArchive(tarPath, outDir, &error);
+		QDir::setCurrent(oldCwd);
+		QFile in(victim);
+		in.open(QIODevice::ReadOnly);
+		struct stat st {};
+		::stat(QFile::encodeName(victim).constData(), &st);
+		check(in.readAll() == "original\n", "the file outside keeps its content");
+		check(st.st_nlink == 1, "nothing extracted links to it");
+		check(!QFileInfo::exists(outDir + QStringLiteral("/absolute"))
+			&& !QFileInfo::exists(outDir + QStringLiteral("/sub/dotdot")),
+			"the links out are left out");
+		QFile inside(outDir + QStringLiteral("/inside"));
+		check(inside.open(QIODevice::ReadOnly) && inside.readAll() == "hello\n",
+			"a link to an entry of the archive still extracts");
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestOpenEnterOpt))
