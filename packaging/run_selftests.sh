@@ -77,6 +77,7 @@ run_one selftest-window-placement
 run_one selftest-trash-portal
 run_one selftest-backup
 run_one selftest-options-file
+run_one selftest-shell-integration
 run_one selftest-eol
 run_one selftest-command-line
 run_one selftest-subfolders

@@ -4167,6 +4167,26 @@ Checando identidade binária...</translation>
         <translation>Exportar...</translation>
     </message>
     <message>
+        <source>The Flatpak&apos;s sandbox reaches neither the file manager nor the launcher: install LibreMerge otherwise to have its menus.</source>
+        <translation>A sandbox do Flatpak não alcança o gerenciador de arquivos nem o lançador: instale o LibreMerge de outra forma para ter os seus menus.</translation>
+    </message>
+    <message>
+        <source>E&amp;nable advanced menu</source>
+        <translation>&amp;Habilitar o menu avançado</translation>
+    </message>
+    <message>
+        <source>Enable &amp;Compare As menu</source>
+        <translation>Habilitar o menu &amp;Comparar Como</translation>
+    </message>
+    <message>
+        <source>Unregister Shell Extension for Current User On&amp;ly</source>
+        <translation>Desregistrar a Extensão do Shell Só para o Usuário Atua&amp;l</translation>
+    </message>
+    <message>
+        <source>Clear all recent items</source>
+        <translation>Limpar todos os itens recentes</translation>
+    </message>
+    <message>
         <source>Select file for import</source>
         <translation>Selecione o arquivo para importar</translation>
     </message>
@@ -4827,6 +4847,35 @@ $linenum: Número da linha atual do cursor</translation>
         <translation>O valor do tamanho da tabulação está fora do intervalo. Por favor, use 1 - %1.</translation>
     </message>
     <message>
+        <source>Shell Integration</source>
+        <translation>Integração com o Shell</translation>
+    </message>
+    <message>
+        <source>Finder</source>
+        <translatorcomment>LibreMerge&apos;s own text: the name of macOS&apos; file manager, in WinMerge the Explorer.</translatorcomment>
+        <translation>Finder</translation>
+    </message>
+    <message>
+        <source>Dock Menu</source>
+        <translation>Menu do Dock</translation>
+    </message>
+    <message>
+        <source>File Manager</source>
+        <translation>Gerenciador de Arquivos</translation>
+    </message>
+    <message>
+        <source>Launcher Menu</source>
+        <translation>Menu do Lançador</translation>
+    </message>
+    <message>
+        <source>&amp;Add to context menu</source>
+        <translation>&amp;Adicionar ao menu de contexto</translation>
+    </message>
+    <message>
+        <source>Register Shell Extension for Current User &amp;Only</source>
+        <translation>Registrar a Extensão do Shell Só para o Usuário &amp;Atual</translation>
+    </message>
+    <message>
         <source>Ignore numbers</source>
         <translation>Ignorar números</translation>
     </message>
@@ -5032,6 +5081,41 @@ de2	para2
 %1</source>
         <translation>Falha ao criar o arquivo:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>ShellIntegration</name>
+    <message>
+        <source>New Text Compare</source>
+        <translation>Nova Comparação de Textos</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opções</translation>
+    </message>
+    <message>
+        <source>&amp;Compare</source>
+        <translation>&amp;Comparar</translation>
+    </message>
+    <message>
+        <source>Compare &amp;As</source>
+        <translation>Compar&amp;ar Como</translation>
+    </message>
+    <message>
+        <source>Re-select &amp;Left</source>
+        <translation>Resselecionar à &amp;Esquerda</translation>
+    </message>
+    <message>
+        <source>Select &amp;Left</source>
+        <translation>Selecionar à &amp;Esquerda</translation>
+    </message>
+    <message>
+        <source>Compare&amp;...</source>
+        <translation>Compara&amp;r...</translation>
+    </message>
+    <message>
+        <source>Select &amp;Middle</source>
+        <translation>Selecionar no &amp;Meio</translation>
     </message>
 </context>
 <context>

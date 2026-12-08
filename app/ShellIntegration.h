@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <functional>
+#include <optional>
+#include <QList>
+#include <QString>
+#include <QStringList>
+
+#include "CommandLine.h"
+
+/**
+ * WinMerge's shell integration (PropShell, ShellExtension's
+ * WinMergeContextMenu, CMergeApp::CreateUserTasks): the file manager's
+ * context menu, simple or advanced, that remembers the left and middle
+ * items picked; the tasks of the application's icon menu (the jump list
+ * upstream: the Dock menu on macOS, the launcher's actions on Linux); and
+ * the recent items cleared at once. The values keep WinMerge's names
+ * (ContextMenuEnabled, UserTasksFlags, FirstSelection, SecondSelection),
+ * outside the options, as upstream keeps them outside its options manager.
+ */
+namespace lm
+{
+
+/** ContextMenuEnabled's bits (CONTEXT_F_*). */
+enum ContextMenuFlag : unsigned
+{
+	ContextMenuOn = 0x01,        ///< the menu is shown
+	ContextMenuAdvanced = 0x02,  ///< Select Left, Compare... and the rest
+	ContextMenuCompareAs = 0x04, ///< the advanced menu's Compare As
+};
+/** ContextMenuEnabled, none of the bits until it is saved. */
+unsigned contextMenuFlags();
+void setContextMenuFlags(unsigned flags);
+
+/** UserTasksFlags' bits (MergeCmdLineInfo::UserTaskFlags). */
+enum UserTaskFlag : unsigned
+{
+	NewTextCompareTask = 0x0001,
+	NewTableCompareTask = 0x0002,
+	NewBinaryCompareTask = 0x0004,
+	NewImageCompareTask = 0x0008,
+	NewWebpageCompareTask = 0x0010,
+	NewFolderCompareTask = 0x0020,
+	ClipboardCompareTask = 0x1000,
+	ShowOptionsDialogTask = 0x8000,
+};
+/** A task of the application's icon menu: its text and the command line
+    that does it. */
+struct UserTask
+{
+	unsigned flag;
+	QString text;
+	QStringList arguments;
+};
+/** The tasks LibreMerge can do, in upstream's order: a new text
+    comparison and the options. Upstream's new table, binary, image, web
+    page and folder comparisons and its clipboard comparison are left out:
+    LibreMerge opens none of them empty. */
+QList<UserTask> availableUserTasks();
+/** CreateUserTasks: those of them the flags ask for. */
+QList<UserTask> userTasks(unsigned flags);
+/** UserTasksFlags, none of the bits until it is saved. */
+unsigned userTasksFlags();
+/** Save them and put the tasks in place (JumpList::AddUserTasks). */
+void setUserTasksFlags(unsigned flags);
+/** What puts the tasks in place: the Dock menu, the launcher's actions. */
+void setUserTasksApplier(std::function<void(const QList<UserTask> &)> apply);
+
+/** The advanced menu's state (WinMergeContextMenu's MENU_*). */
+enum class ShellMenuState
+{
+	Hidden,
+	Simple,
+	OneSelectionNoPrevious,  ///< one item, none picked before
+	OneSelectionPrevious,    ///< one item, the left one picked before
+	OneSelectionTwoPrevious, ///< one item, the left and middle ones picked
+	TwoSelections,
+	ThreeSelections,
+};
+/** A command of the menu (WinMergeContextMenu's CMD_*). */
+enum class ShellCommand
+{
+	Compare,
+	CompareEllipsis,
+	CompareAs,
+	SelectLeft,
+	SelectMiddle,
+	ReselectLeft,
+};
+struct ShellMenuItem
+{
+	ShellCommand command;
+	QString text; ///< with its accelerator
+	bool enabled; ///< false past three items
+};
+/** FirstSelection (0) and SecondSelection (1), empty when not picked. */
+QString shellSelection(int index);
+/** UpdateMenuState: the menu for that many items selected. */
+ShellMenuState shellMenuState(unsigned flags, int itemCount,
+	const QString &first, const QString &second);
+/** GetMenuItemList: its items; Compare As only for a file, the first
+    item selected deciding as upstream. */
+QList<ShellMenuItem> shellMenuItems(ShellMenuState state, unsigned flags,
+	int itemCount, bool firstIsFolder);
+/** InvokeCommand on the items selected: a selection remembers or
+    forgets the items picked and returns nothing; a comparison returns
+    the items to compare, the ones picked before first, and forgets them. */
+QStringList invokeShellCommand(ShellCommand command, const QStringList &items);
+/** FormatCmdLine: LibreMerge's arguments for comparing those items, the
+    subfolders as Options > Compare > Folder includes them unless the
+    modifier was held. Where upstream would leave both out when the
+    modifier turns them off, -r- says so. */
+QStringList shellCompareArguments(ShellCommand command, const QStringList &items,
+	bool alterSubfolders);
+
+/** CMergeApp::ShowCompareAsMenu: the window the paths compare in, picked
+    from the selection screen's Compare As menu (upstream's Archive
+    taken, which upstream drops), opened at the mouse; none when the menu
+    closes with nothing picked. */
+std::optional<CommandLine::WindowType> chooseCompareAsWindow();
+/** Whether that menu opens at the mouse: not on Wayland, where a program
+    knows nothing of the mouse outside its windows and opens no menu
+    without one of them. The selection screen opens there instead, with
+    the paths and its Compare As menu. */
+bool compareAsMenuAtMouse();
+
+/** Whether this LibreMerge can put its menu in the file manager: not
+    from a Flatpak sandbox, which cannot reach the file manager's files. */
+bool shellExtensionAvailable();
+/** IsShellExtensionRegistered: the menu is in place for this user. */
+bool shellExtensionRegistered();
+/** RegisterShellExtension for the current user: put the menu in place,
+    or take it away. */
+bool registerShellExtension(bool unregister, QString *error = nullptr);
+/** For tests: what is registered, and what Register and Unregister do,
+    instead of the file manager's; an empty function brings it back. */
+void setShellExtensionForTest(std::function<bool()> registered,
+	std::function<bool(bool unregister)> registerIt);
+
+/** OnClearAllRecentItems: the recent comparisons and the histories of the
+    paths and of the file filter. */
+void clearAllRecentItems();
+
+} // namespace lm

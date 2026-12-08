@@ -270,14 +270,21 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 			if (equals >= 0)
 				cmd.options.append({ setting.left(equals), setting.mid(equals + 1) });
 		}
-		// one instance and its groups, the Explorer's menu and the jump
-		// list are Windows' own: a separate LibreMerge opens each time,
-		// which is what a caller waiting for it (-sw) gets as well
+		// one instance and its groups are Windows' own: a separate
+		// LibreMerge opens each time, which is what a caller waiting for
+		// it (-sw) gets as well
 		else if (param == QStringLiteral("s") || param == QStringLiteral("s-")
-			|| param == QStringLiteral("sw") || param == QStringLiteral("show-compare-as-menu"))
+			|| param == QStringLiteral("sw"))
 			hasColonValue = false;
-		else if (param == QStringLiteral("g") || param == QStringLiteral("set-usertasks-to-jumplist"))
+		else if (param == QStringLiteral("g"))
 			value();
+		else if (param == QStringLiteral("show-compare-as-menu"))
+		{
+			cmd.showCompareAsMenu = true;
+			hasColonValue = false;
+		}
+		else if (param == QStringLiteral("set-usertasks-to-jumplist"))
+			cmd.userTasksFlags = value().toUInt(); // ttoi's 0 for what is no number
 		else if (param == QStringLiteral("o"))
 		{
 			const QString path = value();
@@ -379,6 +386,12 @@ QString CommandLine::usage()
 		"                  the state of the window\n"
 		"  -show-dialog options|about\n"
 		"                  show that dialog only\n"
+		"  -show-compare-as-menu\n"
+		"                  pick the window the paths compare in from a menu\n"
+		"  -set-usertasks-to-jumplist flags\n"
+		"                  the tasks of the application's icon menu (the Dock\n"
+		"                  menu, the launcher's actions), as Options > Shell\n"
+		"                  Integration saves them\n"
 		"  -?, --help      show this\n"
 		"  --version       show the version\n"
 		"\n"

@@ -97,7 +97,8 @@ no license), kept in `engine/Externals/tree-sitter-grammars/custom_queries`.
 
 LibreMerge mirrors WinMerge's interface, so its translations take
 WinMerge's wording wherever WinMerge has the text. They come from the
-catalogs of the same commit, `Translations/WinMerge/*.po`, GPL like the
+catalogs of the same commit, `Translations/WinMerge/*.po` and, for the
+file manager's menu, `Translations/ShellExtension/*.po`, GPL like the
 rest:
 
 | Local file | Upstream catalog | Upstream maintainer and translators |
@@ -115,8 +116,9 @@ comment, which Qt Linguist shows next to it:
 
 - `After WinMerge's "…".` marks WinMerge's translation of that text,
   fitted to a LibreMerge label that differs from it in the accelerator,
-  the ending or the shortcut, or naming LibreMerge where WinMerge's
-  translators named their application; a few accelerators moved to a
+  the ending or the shortcut, naming LibreMerge where WinMerge's
+  translators named their application, or leaving out Windows and its
+  Explorer where they named them; a few accelerators moved to a
   letter that is free in the LibreMerge menu or dialog the label sits
   in;
 - `LibreMerge's own text: not in WinMerge's catalog.` marks a text
@@ -131,10 +133,10 @@ comment, which Qt Linguist shows next to it:
 
 | Catalog | WinMerge's, unchanged | Fitted | LibreMerge's own | Left in English upstream | Changed in review |
 |---|---|---|---|---|---|
-| German | 823 | 211 | 256 | 0 | 3 |
-| Spanish | 808 | 221 | 254 | 10 | 0 |
-| Catalan | 481 | 216 | 256 | 340 | 0 |
-| French | 821 | 234 | 238 | 0 | 0 |
+| German | 838 | 211 | 261 | 0 | 3 |
+| Spanish | 819 | 225 | 259 | 10 | 0 |
+| Catalan | 495 | 216 | 261 | 341 | 0 |
+| French | 833 | 237 | 243 | 0 | 0 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says

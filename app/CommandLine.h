@@ -54,6 +54,12 @@ struct CommandLine
 	bool selfCompare = false;
 	bool newCompare = false;
 	bool gotoFirstDiff = false; ///< --goto-first-diff, kept
+	/** The shell menu's Compare As: the window the paths open in is
+	    picked from a menu first (-show-compare-as-menu). */
+	bool showCompareAsMenu = false;
+	/** The tasks of the application's icon menu, upstream's jump list
+	    (-set-usertasks-to-jumplist). */
+	std::optional<unsigned> userTasksFlags;
 	/** No message boxes (each one answered Cancel, its text on the
 	    terminal) and closing once the comparison is done. */
 	bool nonInteractive = false;

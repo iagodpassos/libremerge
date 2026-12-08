@@ -58,6 +58,7 @@ qt_add_executable(LibreMerge
   ProjectFile.cpp
   StarPrompt.cpp
   DesktopIntegration.cpp
+  ShellIntegration.cpp
   FileOps.cpp
   GoToDialog.cpp
   FindText.cpp

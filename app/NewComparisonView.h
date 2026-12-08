@@ -117,6 +117,22 @@ public:
 	QMenu *compareAsMenuForTest() const { return m_compareAsMenu; }
 	QToolButton *compareAsButtonForTest() const { return m_compareAsButton; }
 
+	/** A window of the Compare button's arrow (IDR_POPUP_COMPARE): its
+	    text, the name of its item and the window it compares in. */
+	struct CompareAsChoice
+	{
+		QString text;
+		QString name;
+		lm::CommandLine::WindowType type;
+	};
+	/** Those windows, as the arrow and the shell menu's Compare As
+	    (CMergeApp::ShowCompareAsMenu) offer them; upstream's Webpage left
+	    out, LibreMerge compares no web pages. */
+	static QList<CompareAsChoice> compareAsChoices();
+	/** Drop the arrow's menu, as a click on the arrow does: the shell
+	    menu's Compare As where the menu cannot open at the mouse. */
+	void popUpCompareAsMenu();
+
 	/** COpenDoc::RefreshOptions (COpenView::OnUpdate): the compare options
 	    of the Options button's arrow take the saved values again, as the
 	    Options dialog is accepted. */

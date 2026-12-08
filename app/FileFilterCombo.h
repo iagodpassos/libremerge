@@ -34,6 +34,7 @@ public:
 	/** The saved list this field goes by, "Files/Ext" unless told
 	    otherwise. */
 	void setHistoryKey(const QString &key) { m_historyKey = key; }
+	QString historyKey() const { return m_historyKey; }
 	/** The shared history: read it into the list, and save the field's
 	    text as its latest entry. */
 	void loadHistory();

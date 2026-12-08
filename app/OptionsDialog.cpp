@@ -14,6 +14,7 @@
 #include "MessageBoxes.h"
 #include "OptionsFile.h"
 #include "Settings.h"
+#include "ShellIntegration.h"
 #include "SubeditList.h"
 #include "TableFiles.h"
 #include "Theme.h"
@@ -36,12 +37,14 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include <QSettings>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
@@ -249,6 +252,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 	addCategory(nullptr, tr("System"), SystemPage);
 	addCategory(nullptr, tr("Backup Files"), BackupPage);
 	addCategory(nullptr, tr("Codepage"), CodepagePage);
+	addCategory(nullptr, tr("Shell Integration"), ShellPage);
 	m_categories->expandAll();
 	body->addWidget(m_categories);
 
@@ -276,6 +280,7 @@ OptionsDialog::OptionsDialog(QWidget *parent)
 	m_pages->addWidget(buildSystemPage());
 	m_pages->addWidget(buildBackupPage());
 	m_pages->addWidget(buildCodepagePage());
+	m_pages->addWidget(buildShellPage());
 	pageArea->addWidget(m_pages, 1);
 	// every WinMerge page has its own Defaults button, resetting only it
 	auto *defaultsRow = new QHBoxLayout;
@@ -329,9 +334,11 @@ void OptionsDialog::selectCategory(QTreeWidgetItem *item)
 	while (pageItem->childCount() > 0)
 		pageItem = pageItem->child(0);
 	m_pages->setCurrentIndex(pageItem->data(0, Qt::UserRole).toInt());
-	// of the Colors pages, only System has a Defaults button upstream
+	// of the Colors pages, only System has a Defaults button upstream,
+	// and Shell Integration has none
 	const int current = m_pages->currentIndex();
-	m_defaultsButton->setVisible(current < ColorSchemesPage || current >= SysColorsPage);
+	m_defaultsButton->setVisible((current < ColorSchemesPage || current >= SysColorsPage)
+		&& current != ShellPage);
 	QString path = pageItem->text(0);
 	for (QTreeWidgetItem *parent = pageItem->parent(); parent != nullptr;
 		parent = parent->parent())
@@ -1864,6 +1871,117 @@ void OptionsDialog::showAutodetectType(int type)
 		m_cmbAutodetectType->setCurrentIndex(index);
 }
 
+/** WinMerge's Shell Integration page (PropShell): the file manager's menu
+    (upstream's Explorer group) put in place or taken away for the current
+    user, simple, advanced or with Compare As; the tasks of the
+    application's icon menu (upstream's Jump List) and the recent items
+    cleared. Upstream's buttons for every user and for Windows 11 are
+    Windows' own. */
+QWidget *OptionsDialog::buildShellPage()
+{
+	auto *page = new QWidget(this);
+	auto *box = new QVBoxLayout(page);
+	const auto named = [](QWidget *control, const char *name) {
+		control->setObjectName(QLatin1String(name));
+		return control;
+	};
+	if (!lm::shellExtensionAvailable())
+		box->addWidget(named(noteLabel(tr("The Flatpak's sandbox reaches neither the "
+			"file manager nor the launcher: install LibreMerge otherwise to have "
+			"its menus."), page), "shellUnavailable"));
+
+#ifdef Q_OS_MACOS
+	auto *explorer = new QGroupBox(tr("Finder"), page);
+#else
+	auto *explorer = new QGroupBox(tr("File Manager"), page);
+#endif
+	auto *explorerLayout = new QVBoxLayout(explorer);
+	m_chkContextAdded = new QCheckBox(tr("&Add to context menu"), explorer);
+	m_chkContextAdvanced = new QCheckBox(tr("E&nable advanced menu"), explorer);
+	m_chkContextCompareAs = new QCheckBox(tr("Enable &Compare As menu"), explorer);
+	explorerLayout->addWidget(named(m_chkContextAdded, "contextAdded"));
+	explorerLayout->addWidget(named(m_chkContextAdvanced, "contextAdvanced"));
+	explorerLayout->addWidget(named(m_chkContextCompareAs, "contextCompareAs"));
+	m_btnRegisterShell = new QPushButton(
+		tr("Register Shell Extension for Current User &Only"), explorer);
+	m_btnUnregisterShell = new QPushButton(
+		tr("Unregister Shell Extension for Current User On&ly"), explorer);
+	explorerLayout->addWidget(named(m_btnRegisterShell, "registerShell"));
+	explorerLayout->addWidget(named(m_btnUnregisterShell, "unregisterShell"));
+	box->addWidget(explorer);
+	// OnAddToExplorer and OnAddToExplorerAdvanced: a box unchecked
+	// unchecks the ones under it
+	connect(m_chkContextAdded, &QCheckBox::toggled, this, [this](bool on) {
+		if (!on)
+			m_chkContextAdvanced->setChecked(false);
+		updateShellButtons();
+	});
+	connect(m_chkContextAdvanced, &QCheckBox::toggled, this, [this](bool on) {
+		if (!on)
+			m_chkContextCompareAs->setChecked(false);
+		updateShellButtons();
+	});
+	const auto registerIt = [this](bool unregister) {
+		QString error;
+		if (!lm::registerShellExtension(unregister, &error) && !error.isEmpty())
+			lm::showError(this, error);
+		updateShellButtons();
+	};
+	connect(m_btnRegisterShell, &QPushButton::clicked, this,
+		[registerIt]() { registerIt(false); });
+	connect(m_btnUnregisterShell, &QPushButton::clicked, this,
+		[registerIt]() { registerIt(true); });
+
+#ifdef Q_OS_MACOS
+	auto *jumpList = new QGroupBox(tr("Dock Menu"), page);
+#else
+	auto *jumpList = new QGroupBox(tr("Launcher Menu"), page);
+#endif
+	auto *jumpListLayout = new QVBoxLayout(jumpList);
+	m_userTasks = new QListWidget(jumpList);
+	m_userTasks->setObjectName(QStringLiteral("userTasks"));
+	for (const lm::UserTask &task : lm::availableUserTasks())
+	{
+		auto *item = new QListWidgetItem(task.text, m_userTasks);
+		item->setData(Qt::UserRole, task.flag);
+		item->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
+		item->setCheckState(Qt::Unchecked);
+	}
+	// as tall as its items, as upstream's list
+	m_userTasks->setFixedHeight(m_userTasks->sizeHintForRow(0) * m_userTasks->count()
+		+ 2 * m_userTasks->frameWidth() + 4);
+	m_userTasks->setEnabled(lm::shellExtensionAvailable());
+	jumpListLayout->addWidget(m_userTasks);
+	auto *clearRecent = new QPushButton(tr("Clear all recent items"), jumpList);
+	jumpListLayout->addWidget(named(clearRecent, "clearAllRecentItems"));
+	// OnClearAllRecentItems: at once, with no question
+	connect(clearRecent, &QPushButton::clicked, this, []() { lm::clearAllRecentItems(); });
+	box->addWidget(jumpList);
+	box->addStretch(1);
+
+	// the menu put in place or taken away elsewhere shows within a
+	// second, as upstream's timer has it
+	auto *timer = new QTimer(page);
+	timer->setInterval(1000);
+	connect(timer, &QTimer::timeout, this, [this, page]() {
+		if (page->isVisible())
+			updateShellButtons();
+	});
+	timer->start();
+	return page;
+}
+
+void OptionsDialog::updateShellButtons()
+{
+	const bool available = lm::shellExtensionAvailable();
+	const bool registered = available && lm::shellExtensionRegistered();
+	m_chkContextAdded->setEnabled(registered);
+	m_btnRegisterShell->setEnabled(available && !registered);
+	m_btnUnregisterShell->setEnabled(registered);
+	m_chkContextAdvanced->setEnabled(registered && m_chkContextAdded->isChecked());
+	m_chkContextCompareAs->setEnabled(registered && m_chkContextAdvanced->isChecked());
+}
+
 void OptionsDialog::load()
 {
 	QSettings settings;
@@ -1971,6 +2089,24 @@ void OptionsDialog::load()
 	for (int row = 0; row < m_syntaxList->topLevelItemCount(); ++row)
 		m_syntaxList->topLevelItem(row)->setText(1, QString::fromStdString(extensions[row]));
 	loadMessageBoxes();
+	// Shell Integration (GetContextRegValues, LoadListView), the boxes
+	// under an unchecked one unchecked (AdvancedContextMenuCheck)
+	const unsigned contextMenu = lm::contextMenuFlags();
+	m_chkContextAdded->setChecked((contextMenu & lm::ContextMenuOn) != 0);
+	m_chkContextAdvanced->setChecked((contextMenu & lm::ContextMenuAdvanced) != 0);
+	m_chkContextCompareAs->setChecked((contextMenu & lm::ContextMenuCompareAs) != 0);
+	if (!m_chkContextAdded->isChecked())
+		m_chkContextAdvanced->setChecked(false);
+	if (!m_chkContextAdvanced->isChecked())
+		m_chkContextCompareAs->setChecked(false);
+	const unsigned tasks = lm::userTasksFlags();
+	for (int row = 0; row < m_userTasks->count(); ++row)
+	{
+		QListWidgetItem *item = m_userTasks->item(row);
+		item->setCheckState((tasks & item->data(Qt::UserRole).toUInt()) != 0
+			? Qt::Checked : Qt::Unchecked);
+	}
+	updateShellButtons();
 }
 
 void OptionsDialog::save()
@@ -2131,6 +2267,35 @@ void OptionsDialog::save()
 		}
 		lm::setRememberedAnswer(item->data(0, Qt::UserRole).toString(), answer);
 	}
+	// Shell Integration (PropShell::WriteOptions): the menu's boxes only
+	// with the menu in place, its other bits kept (SaveMergePath); the
+	// tasks only when they changed (SaveListView), with the ones the list
+	// does not show kept
+	if (lm::shellExtensionAvailable() && lm::shellExtensionRegistered())
+	{
+		unsigned contextMenu = lm::contextMenuFlags()
+			& ~unsigned(lm::ContextMenuOn | lm::ContextMenuAdvanced | lm::ContextMenuCompareAs);
+		if (m_chkContextAdded->isChecked())
+			contextMenu |= lm::ContextMenuOn;
+		if (m_chkContextAdvanced->isChecked())
+			contextMenu |= lm::ContextMenuAdvanced;
+		if (m_chkContextCompareAs->isChecked())
+			contextMenu |= lm::ContextMenuCompareAs;
+		lm::setContextMenuFlags(contextMenu);
+	}
+	unsigned shown = 0;
+	unsigned tasks = 0;
+	for (int row = 0; row < m_userTasks->count(); ++row)
+	{
+		const QListWidgetItem *item = m_userTasks->item(row);
+		const unsigned flag = item->data(Qt::UserRole).toUInt();
+		shown |= flag;
+		if (item->checkState() == Qt::Checked)
+			tasks |= flag;
+	}
+	tasks |= lm::userTasksFlags() & ~shown;
+	if (tasks != lm::userTasksFlags())
+		lm::setUserTasksFlags(tasks);
 	// the page showed what the command line set, and saved it
 	lm::forgetCommandLineSettings();
 }

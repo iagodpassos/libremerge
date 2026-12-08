@@ -2663,6 +2663,18 @@ void MainWindow::openSelector(const QStringList &paths)
 	selector->focusFirstField();
 }
 
+void MainWindow::openSelectorWithCompareAsMenu(const QStringList &paths)
+{
+	openSelector(paths);
+	auto *selector = qobject_cast<NewComparisonView *>(m_tabs->currentWidget());
+	if (selector == nullptr)
+		return;
+	QTimer::singleShot(0, selector, [selector]() {
+		if (selector->isVisible())
+			selector->popUpCompareAsMenu();
+	});
+}
+
 NewComparisonView *MainWindow::createSelectorTab()
 {
 	auto *selector = new NewComparisonView(this);

@@ -66,6 +66,10 @@ public:
 	/** Open (or focus) the "Select Files or Folders" page, optionally
 	    pre-filling dropped/opened paths. */
 	void openSelector(const QStringList &paths = {});
+	/** The shell menu's Compare As where no menu opens at the mouse: the
+	    selection screen with the paths, its Compare As menu dropped once
+	    the window shows. */
+	void openSelectorWithCompareAsMenu(const QStringList &paths);
 	/** One file against a snapshot of itself, WinMerge's self-compare
 	    (what Compare does with a single file), in the window picked from
 	    Compare's arrow if any. */

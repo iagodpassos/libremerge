@@ -310,10 +310,8 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	buildCompareAsMenu();
 	// the menu drops from the arrow (a menu set on the button would add
 	// Qt's own indicator to the arrow)
-	connect(m_compareAsButton, &QToolButton::clicked, this, [this]() {
-		m_compareAsMenu->exec(m_compareAsButton->mapToGlobal(
-			QPoint(0, m_compareAsButton->height())));
-	});
+	connect(m_compareAsButton, &QToolButton::clicked, this,
+		&NewComparisonView::popUpCompareAsMenu);
 	compareRow->addWidget(m_compareAsButton);
 	buttons->addLayout(compareRow, 0, 1);
 	auto *cancelButton = new QPushButton(tr("Cancel"), content);
@@ -458,23 +456,33 @@ void NewComparisonView::buildDiffOptionsMenu()
 		});
 }
 
+QList<NewComparisonView::CompareAsChoice> NewComparisonView::compareAsChoices()
+{
+	using WindowType = lm::CommandLine::WindowType;
+	return {
+		{ tr("&Text"), QStringLiteral("compareAsText"), WindowType::Text },
+		{ tr("T&able"), QStringLiteral("compareAsTable"), WindowType::Table },
+		{ tr("&Binary"), QStringLiteral("compareAsBinary"), WindowType::Binary },
+		{ tr("&Image"), QStringLiteral("compareAsImage"), WindowType::Image },
+		{ tr("A&rchive"), QStringLiteral("compareAsArchive"), WindowType::Folder },
+	};
+}
+
+void NewComparisonView::popUpCompareAsMenu()
+{
+	m_compareAsMenu->exec(m_compareAsButton->mapToGlobal(
+		QPoint(0, m_compareAsButton->height())));
+}
+
 void NewComparisonView::buildCompareAsMenu()
 {
 	using WindowType = lm::CommandLine::WindowType;
 	m_compareAsMenu->setObjectName(QStringLiteral("compareAsMenu"));
-	// upstream's &Webpage is left out: LibreMerge compares no web pages
-	const struct { const char *text; const char *name; WindowType type; } windows[] = {
-		{ QT_TR_NOOP("&Text"), "compareAsText", WindowType::Text },
-		{ QT_TR_NOOP("T&able"), "compareAsTable", WindowType::Table },
-		{ QT_TR_NOOP("&Binary"), "compareAsBinary", WindowType::Binary },
-		{ QT_TR_NOOP("&Image"), "compareAsImage", WindowType::Image },
-		{ QT_TR_NOOP("A&rchive"), "compareAsArchive", WindowType::Folder },
-	};
 	QList<QAction *> actions;
-	for (const auto &window : windows)
+	for (const CompareAsChoice &window : compareAsChoices())
 	{
-		QAction *action = m_compareAsMenu->addAction(tr(window.text));
-		action->setObjectName(QLatin1String(window.name));
+		QAction *action = m_compareAsMenu->addAction(window.text);
+		action->setObjectName(window.name);
 		const WindowType type = window.type;
 		connect(action, &QAction::triggered, this, [this, type]() { compareAs(type); });
 		actions.append(action);

@@ -33,6 +33,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QGroupBox>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QToolButton>
@@ -91,6 +92,7 @@
 #include "OptionsEditorSyntax.h"
 #include "OptionsFile.h"
 #include "Settings.h"
+#include "ShellIntegration.h"
 #include "ImageCompareView.h"
 #include "ImageFormats.h"
 #include "ImageWriters.hpp"
@@ -337,6 +339,26 @@ int runCommandLine(const lm::CommandLine &cmd)
 		dialog.exec();
 		return 0;
 	}
+	// the shell menu's Compare As (CMergeApp::ShowCompareAsMenu): the
+	// window picked from a menu at the mouse, LibreMerge closing when none
+	// is; where no menu opens at the mouse, the selection screen opens
+	// with the paths and its Compare As menu
+	lm::CommandLine opened = cmd;
+	bool compareAsOnSelector = false;
+	if (cmd.showCompareAsMenu)
+	{
+		opened.showCompareAsMenu = false;
+		if (!lm::compareAsMenuAtMouse())
+			compareAsOnSelector = true;
+		else if (const auto window = lm::chooseCompareAsWindow())
+			opened.windowType = *window;
+		else
+			return 0;
+	}
+	// the tasks of the application's icon menu, saved and put in place
+	// (upstream's jump list), and the run goes on
+	if (cmd.userTasksFlags.has_value())
+		lm::setUserTasksFlags(*cmd.userTasksFlags);
 
 	// a day of use, for the request that waits for a few of them (see
 	// StarPrompt), counted before the first screen asks whether it is due
@@ -348,7 +370,10 @@ int runCommandLine(const lm::CommandLine &cmd)
 #ifdef Q_OS_MACOS
 	lm::installMacServices(&window);
 #endif
-	window.openFromCommandLine(cmd);
+	if (compareAsOnSelector)
+		window.openSelectorWithCompareAsMenu(cmd.paths);
+	else
+		window.openFromCommandLine(opened);
 	if (cmd.showWindow == lm::CommandLine::ShowWindow::Minimize)
 		window.showMinimized();
 	else if (cmd.showWindow == lm::CommandLine::ShowWindow::Maximize || savedMaximized)
@@ -637,6 +662,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestOptionsFileOpt(QStringLiteral("selftest-options-file"),
 		QStringLiteral("Exercise the Import and Export buttons of the Options: a file with every option, read back and from WinMerge (for testing)"));
 	parser.addOption(selftestOptionsFileOpt);
+	QCommandLineOption selftestShellIntegrationOpt(QStringLiteral("selftest-shell-integration"),
+		QStringLiteral("Exercise Options > Shell Integration, the file manager's menu, the icon menu's tasks, Clear all recent items and Compare As (for testing)"));
+	parser.addOption(selftestShellIntegrationOpt);
 	QCommandLineOption selftestEolOpt(QStringLiteral("selftest-eol"),
 		QStringLiteral("Exercise the line endings: files of mixed endings kept, real endings compared and the question about files that end their lines otherwise (for testing)"));
 	parser.addOption(selftestEolOpt);
@@ -1910,12 +1938,12 @@ int main(int argc, char *argv[])
 	{
 		// WinMerge's Preferences layout: the page tree, a category opening
 		// its first page with the path in the title, the backup switches on
-		// Backup Files, the highlighting on Editor > General, Codepage
-		// last, and Defaults resetting the current page only.
+		// Backup Files, the highlighting on Editor > General, Shell
+		// Integration last, and Defaults resetting the current page only.
 		// Nothing is saved: the dialog is never accepted.
 		OptionsDialog dialog;
 		const QList<OptionsDialog::CategoryInfo> tree = dialog.categoriesForTest();
-		const int depths[] = { 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0 };
+		const int depths[] = { 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0 };
 		const int pages[] = { OptionsDialog::GeneralPage, -1,
 			OptionsDialog::ComparePage, OptionsDialog::FolderPage, OptionsDialog::TablePage,
 			OptionsDialog::BinaryPage, OptionsDialog::ImagePage, OptionsDialog::MessageBoxesPage,
@@ -1925,8 +1953,8 @@ int main(int argc, char *argv[])
 			OptionsDialog::TextColorsPage, OptionsDialog::MarkerColorsPage,
 			OptionsDialog::DirColorsPage, OptionsDialog::SysColorsPage,
 			OptionsDialog::ArchivePage, OptionsDialog::ProjectPage, OptionsDialog::SystemPage,
-			OptionsDialog::BackupPage, OptionsDialog::CodepagePage };
-		bool ok = tree.size() == 25;
+			OptionsDialog::BackupPage, OptionsDialog::CodepagePage, OptionsDialog::ShellPage };
+		bool ok = tree.size() == 26;
 		for (int i = 0; ok && i < tree.size(); ++i)
 			ok = tree.at(i).depth == depths[i] && tree.at(i).page == pages[i];
 		printf("tree: %s\n", ok ? "ok" : "wrong");
@@ -1943,8 +1971,8 @@ int main(int argc, char *argv[])
 			OptionsDialog::TextColorsPage, OptionsDialog::MarkerColorsPage,
 			OptionsDialog::DirColorsPage, OptionsDialog::SysColorsPage,
 			OptionsDialog::ArchivePage, OptionsDialog::ProjectPage, OptionsDialog::SystemPage,
-			OptionsDialog::BackupPage, OptionsDialog::CodepagePage };
-		for (int i = 0; ok && i < 25; ++i)
+			OptionsDialog::BackupPage, OptionsDialog::CodepagePage, OptionsDialog::ShellPage };
+		for (int i = 0; ok && i < 26; ++i)
 		{
 			dialog.selectCategoryForTest(i);
 			const bool nested = dialog.windowTitle().contains(QStringLiteral(" > "));
@@ -17905,9 +17933,12 @@ int main(int argc, char *argv[])
 		{
 			OptionsDialog dialog;
 			const QList<OptionsDialog::CategoryInfo> categories = dialog.categoriesForTest();
-			check(categories.size() > 1 && categories.last().page == OptionsDialog::CodepagePage
-					&& categories.last().text == OptionsDialog::tr("Codepage")
-					&& categories.at(categories.size() - 2).page == OptionsDialog::BackupPage,
+			int at = -1;
+			for (int i = 0; i < categories.size(); ++i)
+				if (categories.at(i).page == OptionsDialog::CodepagePage)
+					at = i;
+			check(at > 0 && categories.at(at).text == OptionsDialog::tr("Codepage")
+					&& categories.at(at - 1).page == OptionsDialog::BackupPage,
 				"page: Codepage, after Backup Files");
 			QWidget *page = dialog.pageForTest(OptionsDialog::CodepagePage);
 			auto *system = page->findChild<QRadioButton *>(QStringLiteral("codepageMode0"));
@@ -17944,7 +17975,7 @@ int main(int argc, char *argv[])
 			check(mgr->GetInt(OPT_CP_DEFAULT_MODE) == 2 && mgr->GetInt(OPT_CP_DEFAULT_CUSTOM) == 1252
 					&& mgr->GetInt(OPT_CP_DETECT) == ((50932 << 16) | 3),
 				"page: saved, the codepage typed in by its name");
-			dialog.selectCategoryForTest(categories.size() - 1);
+			dialog.selectCategoryForTest(at);
 			dialog.restoreDefaultsForTest();
 			check(system->isChecked() && !custom->isEnabled() && custom->currentData().toInt() == 65001
 					&& detect->isChecked() && !detect2->isChecked() && type->currentData().toInt() == 50001,
@@ -18844,6 +18875,370 @@ int main(int argc, char *argv[])
 		printf("trash portal: skipped, no portal on this platform\n");
 		return 0;
 #endif
+	}
+
+	if (parser.isSet(selftestShellIntegrationOpt))
+	{
+		// WinMerge's Shell Integration (PropShell, WinMergeContextMenu,
+		// CreateUserTasks, ShowCompareAsMenu): the page after Codepage with
+		// no Defaults button, its boxes only with the menu in place and each
+		// under the one before, what OK saves; the menu's states, items and
+		// commands and the arguments of a comparison; the icon menu's
+		// tasks; Clear all recent items; Compare As picked from a menu
+		using lm::ShellCommand;
+		using lm::ShellMenuState;
+		using WindowType = lm::CommandLine::WindowType;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool registered = false;
+		QList<bool> registerCalls;
+		lm::setShellExtensionForTest([&registered]() { return registered; },
+			[&registered, &registerCalls](bool unregister) {
+				registerCalls.append(unregister);
+				registered = !unregister;
+				return true;
+			});
+		QList<QList<lm::UserTask>> applied;
+		lm::setUserTasksApplier([&applied](const QList<lm::UserTask> &tasks) { applied.append(tasks); });
+		check(applied.size() == 1 && applied.first().isEmpty(),
+			"tasks: put in place as LibreMerge starts, none saved");
+		const QString tasksTexts[] = {
+			QCoreApplication::translate("ShellIntegration", "New Text Compare"),
+			QCoreApplication::translate("ShellIntegration", "Options") };
+
+		// the page
+		{
+			OptionsDialog dialog;
+			dialog.show();
+			const QList<OptionsDialog::CategoryInfo> tree = dialog.categoriesForTest();
+			check(tree.size() > 1 && tree.last().page == OptionsDialog::ShellPage
+					&& tree.last().depth == 0
+					&& tree.last().text == OptionsDialog::tr("Shell Integration")
+					&& tree.at(tree.size() - 2).page == OptionsDialog::CodepagePage,
+				"page: Shell Integration, after Codepage");
+			dialog.selectCategoryForTest(tree.size() - 1);
+			bool defaults = false;
+			for (QPushButton *b : dialog.findChildren<QPushButton *>())
+				defaults = defaults || (b->text() == OptionsDialog::tr("Defaults") && b->isVisible());
+			check(dialog.currentPageForTest() == OptionsDialog::ShellPage && !defaults,
+				"page: no Defaults button, as upstream's");
+			QWidget *page = dialog.pageForTest(OptionsDialog::ShellPage);
+			auto *added = page->findChild<QCheckBox *>(QStringLiteral("contextAdded"));
+			auto *advanced = page->findChild<QCheckBox *>(QStringLiteral("contextAdvanced"));
+			auto *compareAs = page->findChild<QCheckBox *>(QStringLiteral("contextCompareAs"));
+			auto *registerButton = page->findChild<QPushButton *>(QStringLiteral("registerShell"));
+			auto *unregisterButton = page->findChild<QPushButton *>(QStringLiteral("unregisterShell"));
+			auto *tasks = page->findChild<QListWidget *>(QStringLiteral("userTasks"));
+			if (added == nullptr || advanced == nullptr || compareAs == nullptr
+				|| registerButton == nullptr || unregisterButton == nullptr || tasks == nullptr)
+			{
+				printf("page: a control missing\n");
+				return 1;
+			}
+			QStringList groups;
+			for (const QGroupBox *group : page->findChildren<QGroupBox *>())
+				groups.append(group->title());
+#ifdef Q_OS_MACOS
+			const QStringList expectedGroups = { OptionsDialog::tr("Finder"), OptionsDialog::tr("Dock Menu") };
+#else
+			const QStringList expectedGroups = { OptionsDialog::tr("File Manager"), OptionsDialog::tr("Launcher Menu") };
+#endif
+			check(groups == expectedGroups
+					&& added->text() == OptionsDialog::tr("&Add to context menu")
+					&& registerButton->text() == OptionsDialog::tr("Register Shell Extension for Current User &Only"),
+				"page: the file manager's group and the icon menu's, upstream's texts");
+			check(tasks->count() == 2 && tasks->item(0)->text() == tasksTexts[0]
+					&& tasks->item(1)->text() == tasksTexts[1]
+					&& tasks->item(0)->checkState() == Qt::Unchecked
+					&& tasks->item(1)->checkState() == Qt::Unchecked,
+				"page: the tasks LibreMerge does, none checked");
+			check(!added->isEnabled() && !advanced->isEnabled() && !compareAs->isEnabled()
+					&& registerButton->isEnabled() && !unregisterButton->isEnabled(),
+				"no menu in place: the boxes off, only Register on");
+			registerButton->click();
+			check(registerCalls == QList<bool>({ false }) && added->isEnabled()
+					&& !advanced->isEnabled() && !registerButton->isEnabled()
+					&& unregisterButton->isEnabled(),
+				"Register: the menu in place, Add to context menu on");
+			added->setChecked(true);
+			check(advanced->isEnabled() && !compareAs->isEnabled(),
+				"Add to context menu: the advanced menu on");
+			advanced->setChecked(true);
+			compareAs->setChecked(true);
+			added->setChecked(false);
+			check(!advanced->isChecked() && !compareAs->isChecked()
+					&& !advanced->isEnabled() && !compareAs->isEnabled(),
+				"Add to context menu unchecked: the boxes under it too");
+			added->setChecked(true);
+			advanced->setChecked(true);
+			compareAs->setChecked(true);
+			tasks->item(1)->setCheckState(Qt::Checked);
+			// a bit of another's and a task the list does not show
+			QSettings().setValue(QStringLiteral("ContextMenuEnabled"), 0x10);
+			QSettings().setValue(QStringLiteral("UserTasksFlags"), 0x2);
+			dialog.saveForTest();
+			check(lm::contextMenuFlags() == 0x17,
+				"OK: the menu's three bits saved, another's kept");
+			check(lm::userTasksFlags() == 0x8002 && applied.size() == 2
+					&& applied.last().size() == 1
+					&& applied.last().first().arguments
+						== QStringList({ QStringLiteral("-show-dialog"), QStringLiteral("options") }),
+				"OK: the tasks saved and put in place, one not shown kept");
+			dialog.saveForTest();
+			check(applied.size() == 2, "OK again: the tasks unchanged, not put in place again");
+			unregisterButton->click();
+			check(registerCalls.size() == 2 && registerCalls.last() && !added->isEnabled()
+					&& registerButton->isEnabled() && !unregisterButton->isEnabled(),
+				"Unregister: the menu away, the boxes off");
+			added->setChecked(false);
+			dialog.saveForTest();
+			check(lm::contextMenuFlags() == 0x17, "OK with no menu in place: its boxes not saved");
+		}
+		{
+			registered = true;
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::ShellPage);
+			auto *tasks = page->findChild<QListWidget *>(QStringLiteral("userTasks"));
+			check(page->findChild<QCheckBox *>(QStringLiteral("contextAdded"))->isChecked()
+					&& page->findChild<QCheckBox *>(QStringLiteral("contextAdvanced"))->isChecked()
+					&& page->findChild<QCheckBox *>(QStringLiteral("contextCompareAs"))->isChecked()
+					&& tasks->item(0)->checkState() == Qt::Unchecked
+					&& tasks->item(1)->checkState() == Qt::Checked,
+				"shown again: the boxes and the tasks as saved");
+			lm::setContextMenuFlags(lm::ContextMenuOn | lm::ContextMenuCompareAs);
+			OptionsDialog other;
+			QWidget *otherPage = other.pageForTest(OptionsDialog::ShellPage);
+			check(otherPage->findChild<QCheckBox *>(QStringLiteral("contextAdded"))->isChecked()
+					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextAdvanced"))->isChecked()
+					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextCompareAs"))->isChecked(),
+				"Compare As with no advanced menu: shown unchecked");
+		}
+
+		// the menu: its states and items (UpdateMenuState, GetMenuItemList)
+		{
+			const unsigned all = lm::ContextMenuOn | lm::ContextMenuAdvanced | lm::ContextMenuCompareAs;
+			const QString a = QStringLiteral("/x/a.txt");
+			const QString b = QStringLiteral("/x/b.txt");
+			check(lm::shellMenuState(0, 1, {}, {}) == ShellMenuState::Hidden
+					&& lm::shellMenuState(lm::ContextMenuOn | lm::ContextMenuCompareAs, 1, a, {})
+						== ShellMenuState::Simple,
+				"states: none, and the simple menu");
+			check(lm::shellMenuState(all, 1, {}, {}) == ShellMenuState::OneSelectionNoPrevious
+					&& lm::shellMenuState(all, 1, a, {}) == ShellMenuState::OneSelectionPrevious
+					&& lm::shellMenuState(all, 1, a, b) == ShellMenuState::OneSelectionTwoPrevious
+					&& lm::shellMenuState(all, 2, a, b) == ShellMenuState::TwoSelections
+					&& lm::shellMenuState(all, 3, {}, {}) == ShellMenuState::ThreeSelections
+					&& lm::shellMenuState(all, 4, {}, {}) == ShellMenuState::ThreeSelections,
+				"states: one item with none, the left or both picked, two, three");
+			const auto commands = [](const QList<lm::ShellMenuItem> &items) {
+				QList<ShellCommand> list;
+				for (const lm::ShellMenuItem &item : items)
+					list.append(item.command);
+				return list;
+			};
+			const auto tr = [](const char *text) {
+				return QCoreApplication::translate("ShellIntegration", text);
+			};
+			const QList<lm::ShellMenuItem> simple = lm::shellMenuItems(ShellMenuState::Simple, lm::ContextMenuOn, 1, false);
+			check(simple.size() == 1 && simple.first().command == ShellCommand::Compare
+					&& simple.first().text == QStringLiteral("Libre&Merge") && simple.first().enabled,
+				"simple: LibreMerge, which compares");
+			const QList<lm::ShellMenuItem> none = lm::shellMenuItems(ShellMenuState::OneSelectionNoPrevious, all, 1, false);
+			check(commands(none) == QList<ShellCommand>({ ShellCommand::SelectLeft, ShellCommand::CompareEllipsis })
+					&& none.at(0).text == tr("Select &Left") && none.at(1).text == tr("Compare&..."),
+				"one item, none picked: Select Left, Compare...");
+			const QList<lm::ShellMenuItem> left = lm::shellMenuItems(ShellMenuState::OneSelectionPrevious, all, 1, false);
+			check(commands(left) == QList<ShellCommand>({ ShellCommand::Compare, ShellCommand::CompareAs,
+						ShellCommand::SelectMiddle, ShellCommand::ReselectLeft })
+					&& left.at(0).text == tr("&Compare") && left.at(1).text == tr("Compare &As")
+					&& left.at(2).text == tr("Select &Middle") && left.at(3).text == tr("Re-select &Left"),
+				"the left picked: Compare, Compare As, Select Middle, Re-select Left");
+			check(commands(lm::shellMenuItems(ShellMenuState::OneSelectionPrevious, all, 1, true))
+						== QList<ShellCommand>({ ShellCommand::Compare, ShellCommand::SelectMiddle, ShellCommand::ReselectLeft })
+					&& commands(lm::shellMenuItems(ShellMenuState::TwoSelections,
+						lm::ContextMenuOn | lm::ContextMenuAdvanced, 2, false))
+						== QList<ShellCommand>({ ShellCommand::Compare }),
+				"Compare As: not for a folder, nor with its box unchecked");
+			check(commands(lm::shellMenuItems(ShellMenuState::OneSelectionTwoPrevious, all, 1, false))
+						== QList<ShellCommand>({ ShellCommand::Compare, ShellCommand::CompareAs, ShellCommand::ReselectLeft })
+					&& commands(lm::shellMenuItems(ShellMenuState::ThreeSelections, all, 3, false))
+						== QList<ShellCommand>({ ShellCommand::Compare, ShellCommand::CompareAs }),
+				"both picked: Compare, Compare As, Re-select Left; three: Compare, Compare As");
+			const QList<lm::ShellMenuItem> four = lm::shellMenuItems(ShellMenuState::ThreeSelections, all, 4, false);
+			check(four.size() == 2 && !four.at(0).enabled && !four.at(1).enabled,
+				"four items: the menu disabled");
+		}
+
+		// the commands (InvokeCommand) and the arguments (FormatCmdLine)
+		{
+			lm::setContextMenuFlags(lm::ContextMenuOn | lm::ContextMenuAdvanced | lm::ContextMenuCompareAs);
+			const QString a = QStringLiteral("/x/a.txt");
+			const QString b = QStringLiteral("/x/b.txt");
+			const QString c = QStringLiteral("/x/c.txt");
+			check(lm::invokeShellCommand(ShellCommand::SelectLeft, { a }).isEmpty()
+					&& lm::shellSelection(0) == a && lm::shellSelection(1).isEmpty()
+					&& QSettings().value(QStringLiteral("FirstSelection")).toString() == a,
+				"Select Left: the item kept as FirstSelection");
+			check(lm::invokeShellCommand(ShellCommand::SelectMiddle, { b }).isEmpty()
+					&& lm::shellSelection(0) == a && lm::shellSelection(1) == b,
+				"Select Middle: the item kept as SecondSelection");
+			check(lm::invokeShellCommand(ShellCommand::ReselectLeft, { c }).isEmpty()
+					&& lm::shellSelection(0) == c && lm::shellSelection(1).isEmpty(),
+				"Re-select Left: the item the left one, the middle one forgotten");
+			check(lm::invokeShellCommand(ShellCommand::Compare, { a }) == QStringList({ c, a })
+					&& lm::shellSelection(0).isEmpty() && lm::shellSelection(1).isEmpty(),
+				"Compare: the left one picked first, both forgotten");
+			lm::invokeShellCommand(ShellCommand::SelectLeft, { a });
+			lm::invokeShellCommand(ShellCommand::SelectMiddle, { b });
+			check(lm::invokeShellCommand(ShellCommand::CompareAs, { c }) == QStringList({ a, b, c })
+					&& lm::shellSelection(0).isEmpty() && lm::shellSelection(1).isEmpty(),
+				"Compare As: the left and middle ones picked first, both forgotten");
+			check(lm::invokeShellCommand(ShellCommand::CompareEllipsis, { a }) == QStringList({ a })
+					&& lm::invokeShellCommand(ShellCommand::Compare, { a, b }) == QStringList({ a, b }),
+				"Compare... with one item, Compare with two: the items selected");
+			const bool include = lm::includeSubfolders();
+			lm::saveIncludeSubfolders(true);
+			check(lm::shellCompareArguments(ShellCommand::Compare, { a, b }, false)
+						== QStringList({ QStringLiteral("-r"), a, b })
+					&& lm::shellCompareArguments(ShellCommand::Compare, { a, b }, true)
+						== QStringList({ QStringLiteral("-r-"), a, b }),
+				"subfolders included: -r, the modifier -r- (upstream recursed)");
+			lm::saveIncludeSubfolders(false);
+			check(lm::shellCompareArguments(ShellCommand::Compare, { a, b }, false) == QStringList({ a, b })
+					&& lm::shellCompareArguments(ShellCommand::Compare, { a, b }, true)
+						== QStringList({ QStringLiteral("-r"), a, b }),
+				"subfolders left out: nothing, the modifier -r");
+			check(lm::shellCompareArguments(ShellCommand::CompareAs, { a, b, c, QStringLiteral("/x/d") }, false)
+					== QStringList({ a, b, c, QStringLiteral("-show-compare-as-menu") }),
+				"Compare As: three items at most, then -show-compare-as-menu");
+			lm::saveIncludeSubfolders(include);
+		}
+
+		// the command line
+		{
+			const lm::CommandLine cmd = lm::CommandLine::parse({ QStringLiteral("-show-compare-as-menu"),
+				QStringLiteral("-set-usertasks-to-jumplist"), QStringLiteral("32769"),
+				QStringLiteral("/x/a"), QStringLiteral("/x/b") });
+			check(cmd.showCompareAsMenu && cmd.userTasksFlags == 32769u
+					&& cmd.paths.size() == 2 && cmd.errors.isEmpty() && cmd.unsupported.isEmpty(),
+				"command line: -show-compare-as-menu, -set-usertasks-to-jumplist");
+			lm::setUserTasksFlags(*cmd.userTasksFlags);
+			check(lm::userTasksFlags() == 32769u && applied.last().size() == 2
+					&& applied.last().at(0).text == tasksTexts[0]
+					&& applied.last().at(0).arguments == QStringList({ QStringLiteral("-new"),
+						QStringLiteral("-t"), QStringLiteral("text") }),
+				"-set-usertasks-to-jumplist: saved and put in place");
+		}
+
+		// Clear all recent items, at once and in the fields that show them
+		{
+			const QStringList freshFilters = lm::fileFilterHistory();
+			QSettings settings;
+			settings.setValue(QStringLiteral("RecentComparisons/List"),
+				QStringList({ QStringLiteral("/x/a\n/x/b") }));
+			NewComparisonView::rememberPaths({ QStringLiteral("/x/a"), QStringLiteral("/x/b") });
+			lm::rememberFileFilter(QStringLiteral("*.cpp"));
+			settings.setValue(QStringLiteral("Files/DisplayExt"), QStringList({ QStringLiteral("*.h") }));
+			NewComparisonView selector;
+			selector.reloadHistory();
+			selector.filterFieldForTest()->loadHistory();
+			const auto pathItems = [&selector]() {
+				int items = 0;
+				for (QComboBox *box : selector.findChildren<QComboBox *>())
+					if (qobject_cast<FileFilterCombo *>(box) == nullptr)
+						for (int i = 0; i < box->count(); ++i)
+							items += box->itemText(i) == QStringLiteral("/x/a") ? 1 : 0;
+				return items;
+			};
+			const bool filled = pathItems() > 0
+				&& selector.filterFieldForTest()->findText(QStringLiteral("*.cpp")) >= 0;
+			OptionsDialog dialog;
+			dialog.pageForTest(OptionsDialog::ShellPage)
+				->findChild<QPushButton *>(QStringLiteral("clearAllRecentItems"))->click();
+			check(filled && !settings.contains(QStringLiteral("RecentComparisons/List"))
+					&& NewComparisonView::savedHistory().isEmpty()
+					&& lm::fileFilterHistory() == freshFilters
+					&& settings.contains(QStringLiteral("Files/DisplayExt")),
+				"Clear all recent items: the recent comparisons, the paths, the filters");
+			check(pathItems() == 0 && selector.filterFieldForTest()->findText(QStringLiteral("*.cpp")) < 0,
+				"Clear all recent items: the open screen's lists at once");
+		}
+
+		// Compare As: the window picked from a menu at the mouse
+		{
+			const auto answerMenu = [](const QString &name) {
+				answerDialogForTest(qApp, []() -> QWidget * {
+						QWidget *popup = QApplication::activePopupWidget();
+						return popup != nullptr && popup->objectName() == QStringLiteral("compareAsMenu")
+							? popup : nullptr;
+					},
+					[name](QWidget *menu) {
+						if (QAction *action = menu->findChild<QAction *>(name))
+							action->trigger();
+						menu->close();
+					}, "Compare As menu");
+			};
+			QStringList texts;
+			for (const NewComparisonView::CompareAsChoice &choice : NewComparisonView::compareAsChoices())
+				texts.append(choice.text);
+			check(texts == QStringList({ NewComparisonView::tr("&Text"), NewComparisonView::tr("T&able"),
+					NewComparisonView::tr("&Binary"), NewComparisonView::tr("&Image"),
+					NewComparisonView::tr("A&rchive") }),
+				"Compare As: the selection screen's windows, no Webpage");
+			answerMenu(QStringLiteral("compareAsArchive"));
+			check(lm::chooseCompareAsWindow() == WindowType::Folder,
+				"Compare As at the mouse: Archive compares as folders (upstream drops it)");
+			answerMenu(QStringLiteral("compareAsTable"));
+			check(lm::chooseCompareAsWindow() == WindowType::Table, "Compare As at the mouse: Table");
+			answerMenu(QString());
+			check(!lm::chooseCompareAsWindow().has_value(),
+				"Compare As at the mouse: closed with nothing picked, none");
+		}
+		// and from the selection screen, where no menu opens at the mouse
+		{
+			const QString left = dir.filePath(QStringLiteral("left.txt"));
+			const QString right = dir.filePath(QStringLiteral("right.txt"));
+			for (const QString &path : { left, right })
+			{
+				QFile file(path);
+				if (!file.open(QIODevice::WriteOnly) || file.write("a\nb\n") != 4)
+					return 2;
+			}
+			MainWindow window;
+			window.show();
+			answerDialogForTest(&window, []() -> QWidget * {
+					QWidget *popup = QApplication::activePopupWidget();
+					return popup != nullptr && popup->objectName() == QStringLiteral("compareAsMenu")
+						? popup : nullptr;
+				},
+				[](QWidget *menu) {
+					if (QAction *action = menu->findChild<QAction *>(QStringLiteral("compareAsText")))
+						action->trigger();
+					menu->close();
+				}, "selection screen's Compare As menu");
+			window.openSelectorWithCompareAsMenu({ left, right });
+			QElapsedTimer waited;
+			waited.start();
+			FileCompareView *view = nullptr;
+			while (view == nullptr && waited.elapsed() < 10000)
+			{
+				QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+				view = window.findChild<FileCompareView *>();
+			}
+			check(view != nullptr && view->paths() == QStringList({ left, right }),
+				"on the selection screen: the paths, Text picked from its menu");
+		}
+
+		lm::setShellExtensionForTest({}, {});
+		lm::setUserTasksApplier({});
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestOptionsFileOpt))

@@ -4465,6 +4465,38 @@ Die binäre Übereinstimmung wird geprüft...</translation>
 Bitte benutzen Sie Werte von 1 - %1.</translation>
     </message>
     <message>
+        <source>Shell Integration</source>
+        <translation>Shell-Integration</translation>
+    </message>
+    <message>
+        <source>Finder</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Finder</translation>
+    </message>
+    <message>
+        <source>Dock Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Dock-Menü</translation>
+    </message>
+    <message>
+        <source>File Manager</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Dateimanager</translation>
+    </message>
+    <message>
+        <source>Launcher Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Starter-Menü</translation>
+    </message>
+    <message>
+        <source>&amp;Add to context menu</source>
+        <translation>&amp;Zum Kontextmenü hinzufügen</translation>
+    </message>
+    <message>
+        <source>Register Shell Extension for Current User &amp;Only</source>
+        <translation>Shell-Erweiterung nur für aktuellen Nutzer registrieren</translation>
+    </message>
+    <message>
         <source>Options</source>
         <translation>Einstellungen</translation>
     </message>
@@ -4665,6 +4697,27 @@ Bitte benutzen Sie Werte von 1 - %1.</translation>
     <message>
         <source>Export...</source>
         <translation>Exportieren...</translation>
+    </message>
+    <message>
+        <source>The Flatpak&apos;s sandbox reaches neither the file manager nor the launcher: install LibreMerge otherwise to have its menus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Die Sandbox des Flatpak erreicht weder den Dateimanager noch den Starter: Installieren Sie LibreMerge auf andere Weise, um seine Menüs zu erhalten.</translation>
+    </message>
+    <message>
+        <source>E&amp;nable advanced menu</source>
+        <translation>&amp;Erweitertes Menü verwenden</translation>
+    </message>
+    <message>
+        <source>Enable &amp;Compare As menu</source>
+        <translation>Menü &quot;Vergleichen als&quot; verwenden</translation>
+    </message>
+    <message>
+        <source>Unregister Shell Extension for Current User On&amp;ly</source>
+        <translation>Shell-Erweiterung nur für aktuellen Nutzer nicht registrieren</translation>
+    </message>
+    <message>
+        <source>Clear all recent items</source>
+        <translation>Alle kürzlichen Objekte löschen</translation>
     </message>
     <message>
         <source>Select file for import</source>
@@ -5468,6 +5521,41 @@ von2	zu2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Datei erstellen ist fehlgeschlagen:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>ShellIntegration</name>
+    <message>
+        <source>New Text Compare</source>
+        <translation>Neuer Textvergleich</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>&amp;Compare</source>
+        <translation>Vergleichen</translation>
+    </message>
+    <message>
+        <source>Compare &amp;As</source>
+        <translation>Vergleichen &amp;als</translation>
+    </message>
+    <message>
+        <source>Re-select &amp;Left</source>
+        <translation>Links erneut auswählen</translation>
+    </message>
+    <message>
+        <source>Select &amp;Left</source>
+        <translation>Links auswählen</translation>
+    </message>
+    <message>
+        <source>Compare&amp;...</source>
+        <translation>Vergleichen...</translation>
+    </message>
+    <message>
+        <source>Select &amp;Middle</source>
+        <translation>Mitte auswählen</translation>
     </message>
 </context>
 <context>

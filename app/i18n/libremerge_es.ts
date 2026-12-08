@@ -4470,6 +4470,40 @@ Comprobando la identidad binaria...</translation>
 Por favor, use valores entre 1 y %1.</translation>
     </message>
     <message>
+        <source>Shell Integration</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Shell Integration&quot;, whose translation names Windows.</translatorcomment>
+        <translation>Integración con el sistema</translation>
+    </message>
+    <message>
+        <source>Finder</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Finder</translation>
+    </message>
+    <message>
+        <source>Dock Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Menú del Dock</translation>
+    </message>
+    <message>
+        <source>File Manager</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Gestor de archivos</translation>
+    </message>
+    <message>
+        <source>Launcher Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Menú del lanzador</translation>
+    </message>
+    <message>
+        <source>&amp;Add to context menu</source>
+        <translation>&amp;Añadir al menú contextual</translation>
+    </message>
+    <message>
+        <source>Register Shell Extension for Current User &amp;Only</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Register Shell Extension for Current User &amp;Only&quot;, whose translation names Windows&apos; Explorer.</translatorcomment>
+        <translation>Registrar extensión para el usuari&amp;o actual</translation>
+    </message>
+    <message>
         <source>Options</source>
         <translation>Opciones</translation>
     </message>
@@ -4669,6 +4703,28 @@ Por favor, use valores entre 1 y %1.</translation>
     <message>
         <source>Export...</source>
         <translation>Exportar...</translation>
+    </message>
+    <message>
+        <source>The Flatpak&apos;s sandbox reaches neither the file manager nor the launcher: install LibreMerge otherwise to have its menus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El entorno aislado de Flatpak no llega al gestor de archivos ni al lanzador: instale LibreMerge de otra forma para tener sus menús.</translation>
+    </message>
+    <message>
+        <source>E&amp;nable advanced menu</source>
+        <translation>Habilitar me&amp;nú avanzado</translation>
+    </message>
+    <message>
+        <source>Enable &amp;Compare As menu</source>
+        <translation>Habilitar menú &apos;&amp;Comparar como&apos;</translation>
+    </message>
+    <message>
+        <source>Unregister Shell Extension for Current User On&amp;ly</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Unregister Shell Extension for Current User On&amp;ly&quot;, whose translation names Windows&apos; Explorer.</translatorcomment>
+        <translation>Anu&amp;lar registro de la extensión para el usuario actual</translation>
+    </message>
+    <message>
+        <source>Clear all recent items</source>
+        <translation>Borrar todos los elementos recientes</translation>
     </message>
     <message>
         <source>Select file for import</source>
@@ -5469,6 +5525,42 @@ desde2	hasta2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Error al crear el archivo:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>ShellIntegration</name>
+    <message>
+        <source>New Text Compare</source>
+        <translation>Nueva comparación de texto</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opciones</translation>
+    </message>
+    <message>
+        <source>&amp;Compare</source>
+        <translation>&amp;Comparar</translation>
+    </message>
+    <message>
+        <source>Compare &amp;As</source>
+        <translation>Compar&amp;ar Como</translation>
+    </message>
+    <message>
+        <source>Re-select &amp;Left</source>
+        <translation>Volver a seleccionar &amp;izquierdo</translation>
+    </message>
+    <message>
+        <source>Select &amp;Left</source>
+        <translation>Seleccionar &amp;izquierdo</translation>
+    </message>
+    <message>
+        <source>Compare&amp;...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Compare&amp;...&quot;, the same ending as the text.</translatorcomment>
+        <translation>Comparar&amp;...</translation>
+    </message>
+    <message>
+        <source>Select &amp;Middle</source>
+        <translation>Seleccionar &amp;central</translation>
     </message>
 </context>
 <context>

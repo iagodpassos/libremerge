@@ -14,6 +14,7 @@
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
+class QListWidget;
 class QPushButton;
 class QRadioButton;
 class QStackedWidget;
@@ -35,7 +36,8 @@ class WildcardDropList;
  * under it (General; Compare > General, Folder, Table, Binary, Image;
  * Message Boxes; Editor > General, Compare/Merge, Syntax; Colors > Color
  * Schemes, Differences, Syntax, Text, Markers, Folder Compare, System;
- * Archive Support; Project; System; Backup Files; Codepage), and the
+ * Archive Support; Project; System; Backup Files; Codepage; Shell
+ * Integration), and the
  * selected page on the right with its own Defaults button. Every option
  * sits on the page and at the position WinMerge gives it. Import and
  * Export, below the tree, read and write them all in a file
@@ -115,6 +117,7 @@ public:
 		SystemPage,       ///< System
 		BackupPage,
 		CodepagePage,
+		ShellPage,        ///< Shell Integration
 	};
 	/** The tree's items in display order, with their depth and the page
 	    each opens (for tests). */
@@ -205,6 +208,10 @@ private:
 	QWidget *buildCodepagePage();
 	void showCustomCodepage(int codepage);
 	void showAutodetectType(int type);
+	QWidget *buildShellPage();
+	/** PropShell::UpdateButtons: the boxes only with the menu in place,
+	    each under the one before it, and Register or Unregister. */
+	void updateShellButtons();
 	void selectCategory(QTreeWidgetItem *item);
 	void load();
 	void save();
@@ -343,4 +350,11 @@ private:
 	QCheckBox *m_chkDetectCodepage = nullptr;
 	QCheckBox *m_chkDetectCodepage2 = nullptr;
 	QComboBox *m_cmbAutodetectType = nullptr;
+	// Shell Integration
+	QCheckBox *m_chkContextAdded = nullptr;
+	QCheckBox *m_chkContextAdvanced = nullptr;
+	QCheckBox *m_chkContextCompareAs = nullptr;
+	QPushButton *m_btnRegisterShell = nullptr;
+	QPushButton *m_btnUnregisterShell = nullptr;
+	QListWidget *m_userTasks = nullptr;
 };

@@ -4764,6 +4764,38 @@ S&apos;està comprovant la identitat binària...</translation>
 Useu valors entre 1 i %1.</translation>
     </message>
     <message>
+        <source>Shell Integration</source>
+        <translation>Integració amb el sistema</translation>
+    </message>
+    <message>
+        <source>Finder</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Finder</translation>
+    </message>
+    <message>
+        <source>Dock Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Menú del Dock</translation>
+    </message>
+    <message>
+        <source>File Manager</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Gestor de fitxers</translation>
+    </message>
+    <message>
+        <source>Launcher Menu</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Menú del llançador</translation>
+    </message>
+    <message>
+        <source>&amp;Add to context menu</source>
+        <translation>Afegeix al menú contextual</translation>
+    </message>
+    <message>
+        <source>Register Shell Extension for Current User &amp;Only</source>
+        <translation>Registra la extensió del sistema només per a l&apos;usuari actual</translation>
+    </message>
+    <message>
         <source>Options</source>
         <translation>Opcions</translation>
     </message>
@@ -4973,6 +5005,27 @@ Useu valors entre 1 i %1.</translation>
     <message>
         <source>Export...</source>
         <translation>Exporta...</translation>
+    </message>
+    <message>
+        <source>The Flatpak&apos;s sandbox reaches neither the file manager nor the launcher: install LibreMerge otherwise to have its menus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>L&apos;entorn aïllat de Flatpak no arriba al gestor de fitxers ni al llançador: instal·leu el LibreMerge d&apos;una altra manera per tenir-ne els menús.</translation>
+    </message>
+    <message>
+        <source>E&amp;nable advanced menu</source>
+        <translation>Habilita el &amp;menú avançat</translation>
+    </message>
+    <message>
+        <source>Enable &amp;Compare As menu</source>
+        <translation>Activa el menú &amp;Compara com</translation>
+    </message>
+    <message>
+        <source>Unregister Shell Extension for Current User On&amp;ly</source>
+        <translation>Desinstal·la la extensió del sistema només per a l&apos;usuari actual</translation>
+    </message>
+    <message>
+        <source>Clear all recent items</source>
+        <translation>Esborra tots els elements recents</translation>
     </message>
     <message>
         <source>Select file for import</source>
@@ -5789,6 +5842,42 @@ de2	a2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>No s&apos;ha pogut crear el fitxer:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>ShellIntegration</name>
+    <message>
+        <source>New Text Compare</source>
+        <translation>Nova comparació de text</translation>
+    </message>
+    <message>
+        <source>Options</source>
+        <translation>Opcions</translation>
+    </message>
+    <message>
+        <source>&amp;Compare</source>
+        <translation>&amp;Compara</translation>
+    </message>
+    <message>
+        <source>Compare &amp;As</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara &amp;com</translation>
+    </message>
+    <message>
+        <source>Re-select &amp;Left</source>
+        <translation>Torna a seleccionar l&apos;&amp;Esquerra</translation>
+    </message>
+    <message>
+        <source>Select &amp;Left</source>
+        <translation>Selecciona l&apos;&amp;Esquerra</translation>
+    </message>
+    <message>
+        <source>Compare&amp;...</source>
+        <translation>Compara&amp;...</translation>
+    </message>
+    <message>
+        <source>Select &amp;Middle</source>
+        <translation>Selecciona el del &amp;Mig</translation>
     </message>
 </context>
 <context>
