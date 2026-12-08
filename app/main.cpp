@@ -105,6 +105,7 @@
 #include "FolderCompareView.h"
 #include <archive.h>
 #include <archive_entry.h>
+#include <sys/stat.h>
 #include <QDir>
 #include "AboutDialog.h"
 #include "CommandLine.h"
@@ -708,6 +709,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestArchiveOpt(QStringLiteral("selftest-archive"),
 		QStringLiteral("Build a zip and a tar.gz, extract both and folder-compare them (for testing)"));
 	parser.addOption(selftestArchiveOpt);
+	QCommandLineOption selftestArchiveHardlinkOpt(QStringLiteral("selftest-archive-hardlink"),
+		QStringLiteral("Extract a tar whose hard links point out of the folder (for testing)"));
+	parser.addOption(selftestArchiveHardlinkOpt);
 	QCommandLineOption selftestFolder3Opt(QStringLiteral("selftest-folder3"),
 		QStringLiteral("Build three folder trees and verify the 3-way comparison (for testing)"));
 	parser.addOption(selftestFolder3Opt);
@@ -12431,6 +12435,127 @@ int main(int argc, char *argv[])
 			result.different, result.identical, result.unique);
 		return (result.different == 1 && result.identical == 2
 			&& result.unique == 2) ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestArchiveHardlinkOpt))
+	{
+		// a tar's hard links may only name entries of the archive: one to
+		// an absolute path, out through "..", or a bare name (which link()
+		// resolved against the working directory) must not link (and
+		// write) to a file outside the folder it extracts to. One tar per
+		// case, so that a case the extraction stops at hides no other
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const QString &what)
+		{
+			printf("    %-58s %s\n", qPrintable(what), condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		// a fresh victim for each case, so that one case's damage shows
+		// in that case only
+		const auto writeVictim = [&dir]()
+		{
+			const QString path = dir.filePath(QStringLiteral("victim.txt"));
+			QFile::remove(path);
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly))
+				std::exit(2);
+			f.write("original\n");
+		};
+		writeVictim();
+		// the real path: on macOS QTemporaryDir is under /var, a symlink to
+		// /private/var, which SECURE_SYMLINKS refuses on its own
+		const QString victim =
+			QFileInfo(dir.filePath(QStringLiteral("victim.txt"))).canonicalFilePath();
+		if (victim.isEmpty())
+			return 2;
+		struct LinkEntry
+		{
+			QByteArray name;
+			QByteArray link; // empty: a plain file
+			QByteArray data;
+		};
+		const auto buildTar = [](const QString &path,
+			const std::vector<LinkEntry> &entries)
+		{
+			struct archive *a = archive_write_new();
+			archive_write_set_format_pax_restricted(a);
+			bool built = archive_write_open_filename(a,
+				QFile::encodeName(path).constData()) == ARCHIVE_OK;
+			for (const LinkEntry &e : entries)
+			{
+				struct archive_entry *entry = archive_entry_new();
+				archive_entry_set_pathname(entry, e.name.constData());
+				archive_entry_set_filetype(entry, AE_IFREG);
+				archive_entry_set_perm(entry, 0644);
+				if (!e.link.isEmpty())
+					archive_entry_set_hardlink(entry, e.link.constData());
+				archive_entry_set_size(entry, e.data.size());
+				built = built && archive_write_header(a, entry) == ARCHIVE_OK
+					&& (e.data.isEmpty() || archive_write_data(a, e.data.constData(),
+						static_cast<size_t>(e.data.size())) >= 0);
+				archive_entry_free(entry);
+			}
+			built = archive_write_close(a) == ARCHIVE_OK && built;
+			archive_write_free(a);
+			return built;
+		};
+		// extracts with the victim's folder as the working directory,
+		// where a bare link target used to be looked up
+		const auto extract = [&](const QString &caseName,
+			const std::vector<LinkEntry> &entries) -> QString
+		{
+			const QString tarPath = dir.filePath(caseName + QStringLiteral(".tar"));
+			const QString outDir = dir.filePath(caseName);
+			if (!buildTar(tarPath, entries) || !QDir().mkpath(outDir))
+			{
+				fprintf(stderr, "building the fixture failed\n");
+				std::exit(2);
+			}
+			writeVictim();
+			const QString oldCwd = QDir::currentPath();
+			QDir::setCurrent(QFileInfo(victim).path());
+			QString error;
+			lm::extractArchive(tarPath, outDir, &error);
+			QDir::setCurrent(oldCwd);
+			return outDir;
+		};
+		const auto victimUntouched = [&victim]()
+		{
+			QFile in(victim);
+			struct stat st {};
+			return in.open(QIODevice::ReadOnly) && in.readAll() == "original\n"
+				&& ::stat(QFile::encodeName(victim).constData(), &st) == 0
+				&& st.st_nlink == 1;
+		};
+
+		const QString insideDir = extract(QStringLiteral("inside"),
+			{ { "a.txt", {}, "hello\n" }, { "inside", "a.txt", {} } });
+		QFile inside(insideDir + QStringLiteral("/inside"));
+		check(inside.open(QIODevice::ReadOnly) && inside.readAll() == "hello\n",
+			QStringLiteral("a link to an entry of the archive extracts"));
+
+		const struct
+		{
+			const char *caseName;
+			QByteArray link;
+			const char *what;
+		} outside[] = {
+			{ "absolute", QFile::encodeName(victim), "an absolute link target" },
+			{ "dotdot", "../../victim.txt", "a link target out through \"..\"" },
+			{ "relative", "victim.txt", "a bare link target, not in the archive" },
+		};
+		for (const auto &c : outside)
+		{
+			const QString outDir = extract(QString::fromLatin1(c.caseName),
+				{ { "a.txt", {}, "hello\n" }, { "sub/link", c.link, "changed\n" } });
+			check(victimUntouched()
+				&& !QFileInfo::exists(outDir + QStringLiteral("/sub/link")),
+				QString::fromLatin1(c.what) + QStringLiteral(": nothing outside"));
+		}
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestOpenEnterOpt))

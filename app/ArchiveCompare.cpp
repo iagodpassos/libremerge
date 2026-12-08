@@ -105,6 +105,22 @@ bool extractOnce(const QString &archivePath, const QString &destDir,
 			break;
 		}
 
+		// a hard link names an entry of the archive: anchor it in destDir
+		// as the pathname above. Left as it is, an absolute target (or a
+		// relative one, resolved against the working directory) links to
+		// a file outside, and the entry's data is then written into it
+		const char *hardlink = archive_entry_hardlink(entry);
+		if (hardlink != nullptr)
+		{
+			const QString link = QDir::cleanPath(QFile::decodeName(hardlink));
+			if (link.isEmpty() || link.startsWith(QLatin1Char('/'))
+				|| link == QStringLiteral("..")
+				|| link.startsWith(QStringLiteral("../")))
+				continue;
+			archive_entry_set_hardlink(entry,
+				QFile::encodeName(dest + QLatin1Char('/') + link).constData());
+		}
+
 		const QString target = dest + QLatin1Char('/') + name;
 		archive_entry_set_pathname(entry, QFile::encodeName(target).constData());
 		if (archive_write_header(writer, entry) < ARCHIVE_WARN)
