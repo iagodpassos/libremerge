@@ -4723,6 +4723,11 @@ Por favor, use valores entre 1 y %1.</translation>
         <translation>Anu&amp;lar registro de la extensión para el usuario actual</translation>
     </message>
     <message>
+        <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Dolphin y Nemo muestran el menú al instante. Nautilus lo muestra cuando se vuelve a abrir, con sus extensiones de Python instaladas (el paquete python3-nautilus, nautilus-python o python-nautilus, según la distribución).</translation>
+    </message>
+    <message>
         <source>Clear all recent items</source>
         <translation>Borrar todos los elementos recientes</translation>
     </message>

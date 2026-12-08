@@ -1908,6 +1908,13 @@ QWidget *OptionsDialog::buildShellPage()
 		tr("Unregister Shell Extension for Current User On&ly"), explorer);
 	explorerLayout->addWidget(named(m_btnRegisterShell, "registerShell"));
 	explorerLayout->addWidget(named(m_btnUnregisterShell, "unregisterShell"));
+#ifdef Q_OS_LINUX
+	// Nautilus loads its extensions as it starts
+	explorerLayout->addWidget(named(noteLabel(tr("Dolphin and Nemo show the menu at once. "
+		"Nautilus shows it once it is opened again, with its Python extensions installed "
+		"(the python3-nautilus, nautilus-python or python-nautilus package, depending on "
+		"the distribution)."), explorer), "nautilusNote"));
+#endif
 	box->addWidget(explorer);
 	// OnAddToExplorer and OnAddToExplorerAdvanced: a box unchecked
 	// unchecks the ones under it

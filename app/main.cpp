@@ -33,6 +33,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
 #include <QGroupBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -93,6 +96,7 @@
 #include "OptionsFile.h"
 #include "Settings.h"
 #include "ShellIntegration.h"
+#include "ShellMenus.h"
 #include "ImageCompareView.h"
 #include "ImageFormats.h"
 #include "ImageWriters.hpp"
@@ -312,6 +316,10 @@ int runCommandLine(const lm::CommandLine &cmd)
 			qPrintable(QCoreApplication::applicationVersion()));
 		return 0;
 	}
+	// the file managers' menu and the tasks of the application's icon menu;
+	// not for a script's run, which leaves the desktop as it is
+	if (!cmd.nonInteractive)
+		lm::startShellIntegration();
 	// the options for this run, the filter and the compare method
 	for (const QString &name : lm::useOptions(cmd.options))
 		fprintf(stderr, "Invalid key '%s' specified in -config option\n", qPrintable(name));
@@ -467,6 +475,8 @@ int main(int argc, char *argv[])
 		{
 			QApplication::setOrganizationName(QStringLiteral("LibreMerge-Selftest"));
 			QSettings().clear();
+			// nor do they read or write the file managers' menu of the user
+			lm::keepShellIntegrationForTest();
 #ifdef Q_OS_MACOS
 			// a selftest ends when its checks are done, not when something
 			// asks the application to quit: AppKit ends the process there
@@ -491,10 +501,19 @@ int main(int argc, char *argv[])
 	// -inifile say where the settings are
 	std::optional<lm::CommandLine> commandLine;
 	std::unique_ptr<RunSettings> runSettings;
+	// the file manager's menu (--shell-menu <command> <items>), read once
+	// the options are
+	std::optional<QStringList> shellMenu;
 	if (!testRun)
 	{
-		commandLine = lm::CommandLine::parse(QCoreApplication::arguments().mid(1));
-		runSettings = std::make_unique<RunSettings>(*commandLine);
+		const QStringList arguments = QCoreApplication::arguments().mid(1);
+		if (arguments.value(0) == QLatin1String("--shell-menu"))
+			shellMenu = arguments.mid(1);
+		else
+		{
+			commandLine = lm::CommandLine::parse(arguments);
+			runSettings = std::make_unique<RunSettings>(*commandLine);
+		}
 	}
 	// the folder scan runs the engine on QtConcurrent's pool; the engine
 	// expects Windows' 1 MiB thread stacks and macOS gives 512 KiB, so use
@@ -528,6 +547,20 @@ int main(int argc, char *argv[])
 
 	lm::installEngineOptions();
 	lm::installFileFilters();
+	// a selection remembered, or the items to compare as the command line
+	if (shellMenu.has_value())
+	{
+		QStringList compare;
+		if (!lm::runShellMenuCommand(*shellMenu, &compare))
+		{
+			fprintf(stderr, "Unknown shell menu command '%s'\n", qPrintable(shellMenu->value(0)));
+			return 2;
+		}
+		if (compare.isEmpty())
+			return 0;
+		commandLine = lm::CommandLine::parse(compare);
+		runSettings = std::make_unique<RunSettings>(*commandLine);
+	}
 	// this run's temp folder (CMergeApp::SetupTempPath), gone with it, and
 	// those of runs that ended without removing theirs (ExitInstance)
 	lm::setupTempPath();
@@ -1745,6 +1778,14 @@ int main(int argc, char *argv[])
 		// a launcher path with a space and a reserved character exercises
 		// the Exec quoting of the Desktop Entry spec
 		const QString launcher = home + QStringLiteral("/My Apps/LibreMerge$1.AppImage");
+		// Dolphin's "Compare with LibreMerge" as 1.7 wrote it, which goes
+		const QString legacyMenu = home + QStringLiteral("/kio/servicemenus/libremerge.desktop");
+		QDir().mkpath(QFileInfo(legacyMenu).absolutePath());
+		QFile legacy(legacyMenu);
+		if (!legacy.open(QIODevice::WriteOnly))
+			std::exit(2);
+		legacy.write("[Desktop Entry]\nType=Service\nActions=compare\nX-LibreMerge-Launcher=x\n");
+		legacy.close();
 		QStringList written;
 		QString error;
 		bool ok = lm::installDesktopIntegration(home, launcher, &written, &error);
@@ -1756,7 +1797,7 @@ int main(int argc, char *argv[])
 		file.close();
 		const QString expectedExec = QStringLiteral(
 			"Exec=\"") + home + QStringLiteral("/My Apps/LibreMerge\\\\$1.AppImage\" %F");
-		ok = ok && written.size() == 8 && entry.contains(expectedExec)
+		ok = ok && written.size() == 13 && entry.contains(expectedExec)
 			&& entry.contains(QStringLiteral("TryExec=") + launcher)
 			&& entry.contains(QStringLiteral("Name=LibreMerge"))
 			&& entry.contains(QStringLiteral("Icon=libremerge"))
@@ -1767,32 +1808,59 @@ int main(int argc, char *argv[])
 		if (!ok)
 			fprintf(stderr, "%s\n%s\n", qPrintable(error), qPrintable(entry));
 
-		// Dolphin's service menu: the same launcher, its marker in the
-		// main group, and executable, or KIO refuses to run it
-		const QString serviceMenu =
-			home + QStringLiteral("/kio/servicemenus/libremerge.desktop");
-		QFile menuFile(serviceMenu);
-		if (!menuFile.open(QIODevice::ReadOnly))
-			std::exit(2);
-		const QString menu = QString::fromUtf8(menuFile.readAll());
-		menuFile.close();
-		const int action = menu.indexOf(QStringLiteral("[Desktop Action compare]"));
-		const bool menuOk = menu.contains(expectedExec)
+		// the file managers' menu, registered as the simple one: Dolphin's
+		// service menu executable (or KIO refuses to run it) with the
+		// launcher quoted as the spec has it, Nemo's actions with it in
+		// single quotes, the Nautilus extension and its state
+		const auto read = [](const QString &path) {
+			QFile f(path);
+			return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+		};
+		const QString serviceMenu = home + QStringLiteral("/kio/servicemenus/libremerge-shell-1-3.desktop");
+		const QString menu = read(serviceMenu);
+		const int action = menu.indexOf(QStringLiteral("[Desktop Action libremerge-compare]"));
+		const QString menuExec = QStringLiteral("Exec=\"") + home
+			+ QStringLiteral("/My Apps/LibreMerge\\\\$1.AppImage\" --shell-menu compare %F");
+		const bool menuOk = menu.contains(menuExec)
 			&& menu.contains(QStringLiteral("X-KDE-MinNumberOfUrls=1"))
 			&& menu.contains(QStringLiteral("X-KDE-MaxNumberOfUrls=3"))
+			&& menu.contains(QStringLiteral("X-KDE-Priority=TopLevel"))
+			&& menu.contains(QStringLiteral("Name=LibreMerge\n"))
 			&& action > 0 && menu.indexOf(QStringLiteral("X-LibreMerge-Launcher=")) < action
-			&& menu.indexOf(expectedExec) > action
-			&& !menu.contains(QStringLiteral("TryExec="))
-			&& QFileInfo(serviceMenu).isExecutable();
+			&& menu.indexOf(menuExec) > action
+			&& QFileInfo(serviceMenu).isExecutable() && !QFileInfo::exists(legacyMenu);
 		printf("service menu ok: %d\n", menuOk);
 		if (!menuOk)
 			fprintf(stderr, "%s\n", qPrintable(menu));
-		ok = ok && menuOk;
+		const QString nemo = read(home + QStringLiteral("/nemo/actions/libremerge-1-01-compare.nemo_action"));
+		const bool nemoOk = nemo.contains(QStringLiteral("Exec='") + home
+				+ QStringLiteral("/My Apps/LibreMerge$1.AppImage' --shell-menu compare %F"))
+			&& nemo.contains(QStringLiteral("Name=Libre_Merge"))
+			&& nemo.contains(QStringLiteral("Dependencies=") + launcher + QLatin1Char(';'))
+			&& nemo.contains(QStringLiteral("Selection=s"))
+			&& read(home + QStringLiteral("/nemo/actions/libremerge-3-01-compare.nemo_action"))
+				.contains(QStringLiteral("Selection=3"));
+		printf("nemo actions ok: %d\n", nemoOk);
+		if (!nemoOk)
+			fprintf(stderr, "%s\n", qPrintable(nemo));
+		const QString state = home + QStringLiteral("/libremerge/shell-menu.json");
+		const QJsonObject stateRoot = QJsonDocument::fromJson(read(state).toUtf8()).object();
+		const QJsonArray one = stateRoot.value(QStringLiteral("menus")).toObject()
+			.value(QStringLiteral("1")).toArray();
+		const bool nautilusOk = read(home + QStringLiteral("/nautilus-python/extensions/libremerge.py"))
+				.contains(QStringLiteral("STATE = \"") + state + QLatin1Char('"'))
+			&& stateRoot.value(QStringLiteral("launcher")).toString() == launcher
+			&& one.size() == 1
+			&& one.at(0).toObject().value(QStringLiteral("command")).toString() == QStringLiteral("compare")
+			&& one.at(0).toObject().value(QStringLiteral("label")).toString() == QStringLiteral("Libre&Merge");
+		printf("nautilus extension ok: %d\n", nautilusOk);
+		ok = ok && menuOk && nemoOk && nautilusOk;
 
 		QStringList removed;
 		ok = lm::removeDesktopIntegration(home, &removed, &error) && ok
-			&& removed.size() == 8 && !QFileInfo::exists(desktopFile)
-			&& !QFileInfo::exists(serviceMenu)
+			&& removed.size() == 13 && !QFileInfo::exists(desktopFile)
+			&& !QFileInfo::exists(serviceMenu) && !QFileInfo::exists(state)
+			&& !QFileInfo::exists(home + QStringLiteral("/nautilus-python/extensions/libremerge.py"))
 			&& !QFileInfo::exists(home + QStringLiteral("/icons/hicolor/16x16/apps/libremerge.png"));
 		printf("removed: %lld files\n", static_cast<long long>(removed.size()));
 
@@ -19235,6 +19303,151 @@ int main(int argc, char *argv[])
 			check(view != nullptr && view->paths() == QStringList({ left, right }),
 				"on the selection screen: the paths, Text picked from its menu");
 		}
+
+		// the file managers' menus written for each state of the menu
+		// (Linux), in a data folder of the test's
+		{
+			const QString home = dir.filePath(QStringLiteral("data"));
+			const QString launcher = QStringLiteral("/opt/Libre Merge/libremerge");
+			const unsigned all = lm::ContextMenuOn | lm::ContextMenuAdvanced | lm::ContextMenuCompareAs;
+			const auto files = [&home]() {
+				QStringList names;
+				for (const QString &folder : { QStringLiteral("/kio/servicemenus"), QStringLiteral("/nemo/actions") })
+					for (const QString &name : QDir(home + folder).entryList(QDir::Files, QDir::Name))
+						names.append(name);
+				return names;
+			};
+			const auto read = [&home](const QString &path) {
+				QFile f(home + path);
+				return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+			};
+			const auto actions = [&read](const QString &path) {
+				QStringList names;
+				for (const QString &line : read(path).split(QLatin1Char('\n')))
+					if (line.startsWith(QLatin1String("[Desktop Action ")))
+						names.append(line.mid(16 + 11).chopped(1));
+				return names;
+			};
+			QSettings().remove(QStringLiteral("FirstSelection"));
+			QSettings().remove(QStringLiteral("SecondSelection"));
+			check(!lm::shellMenusWritten(home) && lm::writeShellMenus(home, launcher, all)
+					&& lm::shellMenusWritten(home),
+				"menus: written, which registers them");
+			check(files() == QStringList({ QStringLiteral("libremerge-shell-1-1.desktop"),
+						QStringLiteral("libremerge-shell-2-3-files.desktop"),
+						QStringLiteral("libremerge-shell-2-3.desktop"),
+						QStringLiteral("libremerge-1-01-select-left.nemo_action"),
+						QStringLiteral("libremerge-1-02-compare-ellipsis.nemo_action"),
+						QStringLiteral("libremerge-2-01-compare.nemo_action"),
+						QStringLiteral("libremerge-2-02-compare-as.nemo_action"),
+						QStringLiteral("libremerge-3-01-compare.nemo_action"),
+						QStringLiteral("libremerge-3-02-compare-as.nemo_action") })
+					&& actions(QStringLiteral("/kio/servicemenus/libremerge-shell-1-1.desktop"))
+						== QStringList({ QStringLiteral("select-left"), QStringLiteral("compare-ellipsis") })
+					&& read(QStringLiteral("/kio/servicemenus/libremerge-shell-2-3-files.desktop"))
+						.contains(QStringLiteral("MimeType=all/allfiles;"))
+					&& read(QStringLiteral("/nemo/actions/libremerge-2-02-compare-as.nemo_action"))
+						.contains(QStringLiteral("Extensions=nodirs;")),
+				"menus, none picked: Select Left and Compare..., two or three Compare and Compare As");
+			QStringList compare;
+			check(lm::runShellMenuCommand({ QStringLiteral("select-left"), QStringLiteral("/x/a.txt") }, &compare)
+					&& compare.isEmpty() && lm::shellSelection(0) == QStringLiteral("/x/a.txt"),
+				"--shell-menu select-left: the left one picked, nothing to compare");
+			lm::writeShellMenus(home, launcher, all);
+			check(files().first() == QStringLiteral("libremerge-shell-1-1-files.desktop")
+					&& actions(QStringLiteral("/kio/servicemenus/libremerge-shell-1-1.desktop"))
+						== QStringList({ QStringLiteral("compare"), QStringLiteral("select-middle"),
+							QStringLiteral("reselect-left") })
+					&& !files().contains(QStringLiteral("libremerge-1-02-compare-ellipsis.nemo_action"))
+					&& files().contains(QStringLiteral("libremerge-1-04-reselect-left.nemo_action")),
+				"menus, the left one picked: Compare, Compare As, Select Middle, Re-select Left");
+			const bool include = lm::includeSubfolders();
+			lm::saveIncludeSubfolders(true);
+			check(lm::runShellMenuCommand({ QStringLiteral("compare"), QStringLiteral("/x/b.txt") }, &compare)
+					&& compare == QStringList({ QStringLiteral("-r"), QStringLiteral("/x/a.txt"), QStringLiteral("/x/b.txt") })
+					&& lm::shellSelection(0).isEmpty()
+					&& !lm::runShellMenuCommand({ QStringLiteral("delete") }, &compare),
+				"--shell-menu compare: the left one first, as the command line; no such command refused");
+			lm::saveIncludeSubfolders(include);
+			lm::writeShellMenus(home, launcher, lm::ContextMenuOn | lm::ContextMenuAdvanced);
+			check(!files().contains(QStringLiteral("libremerge-shell-2-3-files.desktop"))
+					&& !files().contains(QStringLiteral("libremerge-2-02-compare-as.nemo_action")),
+				"menus without Compare As: its files gone");
+			lm::writeShellMenus(home, launcher, 0);
+			check(files().isEmpty() && lm::shellMenusWritten(home),
+				"menus off: none, still registered");
+			QStringList removed;
+			check(lm::removeShellMenus(home, &removed) && !lm::shellMenusWritten(home)
+					&& removed.size() == 2,
+				"Unregister: the extension and the state gone");
+		}
+		// the icon menu's tasks as the actions of the AppImage's entry
+		{
+			const QString home = dir.filePath(QStringLiteral("tasks"));
+			const QString launcher = QStringLiteral("/opt/LibreMerge.AppImage");
+			QStringList written;
+			QString error;
+			lm::installDesktopIntegration(home, launcher, &written, &error);
+			QFile entryFile(home + QStringLiteral("/applications/libremerge.desktop"));
+			const auto readEntry = [&entryFile]() {
+				if (!entryFile.open(QIODevice::ReadOnly))
+					return QString();
+				const QString text = QString::fromUtf8(entryFile.readAll());
+				entryFile.close();
+				return text;
+			};
+			const QString before = readEntry();
+			const QList<lm::UserTask> tasks = lm::userTasks(lm::NewTextCompareTask | lm::ShowOptionsDialogTask);
+			lm::applyLauncherTasks(home, launcher, tasks);
+			const QString with = readEntry();
+			const int main = with.indexOf(QStringLiteral("[Desktop Entry]"));
+			const int actions = with.indexOf(QStringLiteral("Actions=LibreMerge0001;LibreMerge8000;"));
+			const int first = with.indexOf(QStringLiteral("[Desktop Action LibreMerge0001]"));
+			check(main >= 0 && actions > main && first > actions
+					&& with.contains(QStringLiteral("Exec=\"/opt/LibreMerge.AppImage\" -new -t text"))
+					&& with.contains(QStringLiteral("Exec=\"/opt/LibreMerge.AppImage\" -show-dialog options"))
+					&& with.contains(QStringLiteral("Name=") + tasksTexts[1]),
+				"tasks: the AppImage's entry gets them as its actions");
+			lm::applyLauncherTasks(home, launcher, {});
+			check(readEntry() == before, "no task: the entry as it was");
+			lm::removeDesktopIntegration(home, nullptr, &error);
+		}
+#ifdef Q_OS_LINUX
+		// an installed LibreMerge: a copy of its entry in the user's folder
+		// carries them, hidden without the program, gone with the tasks
+		{
+			const QByteArray dataHomeWas = qgetenv("XDG_DATA_HOME");
+			const QByteArray dataDirsWas = qgetenv("XDG_DATA_DIRS");
+			const QString home = dir.filePath(QStringLiteral("user"));
+			const QString system = dir.filePath(QStringLiteral("system"));
+			qputenv("XDG_DATA_HOME", QFile::encodeName(home));
+			qputenv("XDG_DATA_DIRS", QFile::encodeName(system));
+			QDir().mkpath(system + QStringLiteral("/applications"));
+			QFile installed(system + QStringLiteral("/applications/libremerge.desktop"));
+			if (installed.open(QIODevice::WriteOnly))
+				installed.write("[Desktop Entry]\nType=Application\nName=LibreMerge\nExec=libremerge %F\n"
+					"Actions=Old;\n\n[Desktop Action Old]\nName=Old\nExec=libremerge\n");
+			installed.close();
+			const QString launcher = QStringLiteral("/usr/bin/libremerge");
+			const QString copyPath = home + QStringLiteral("/applications/libremerge.desktop");
+			lm::applyLauncherTasks(home, launcher, lm::userTasks(lm::NewTextCompareTask));
+			QFile copyFile(copyPath);
+			QString copy;
+			if (copyFile.open(QIODevice::ReadOnly))
+				copy = QString::fromUtf8(copyFile.readAll());
+			copyFile.close();
+			check(copy.startsWith(QStringLiteral("[Desktop Entry]\nType=Application\nName=LibreMerge\n"
+					"Exec=libremerge %F\nActions=LibreMerge0001;\nTryExec=/usr/bin/libremerge\n"
+					"X-LibreMerge-UserTasks=true\n\n[Desktop Action LibreMerge0001]\n"))
+					&& !copy.contains(QStringLiteral("Old")),
+				"tasks, installed: a copy of the entry with them, hidden without the program");
+			lm::applyLauncherTasks(home, launcher, {});
+			check(!QFileInfo::exists(copyPath) && installed.exists(),
+				"no task: the copy gone, the installed entry left alone");
+			qputenv("XDG_DATA_HOME", dataHomeWas);
+			qputenv("XDG_DATA_DIRS", dataDirsWas);
+		}
+#endif
 
 		lm::setShellExtensionForTest({}, {});
 		lm::setUserTasksApplier({});

@@ -82,15 +82,15 @@ ctest --test-dir build        # engine test suite (417 tests)
 chmod +x LibreMerge-<version>-x86_64.AppImage && ./LibreMerge-<version>-x86_64.AppImage
 ```
 
-To add the AppImage to your applications menu (GNOME, KDE and others), run it once with `--install-desktop-integration`; it writes a menu entry pointing at the AppImage, its icons and the Dolphin context-menu entry below under `~/.local/share`, and `--remove-desktop-integration` takes them out again.
+To add the AppImage to your applications menu (GNOME, KDE and others), run it once with `--install-desktop-integration`; it writes a menu entry pointing at the AppImage and its icons under `~/.local/share`, registers the file managers' context menu below, and `--remove-desktop-integration` takes them all out again.
 
-**Homebrew on Linux**: the same cask installs the AppImage for your architecture into `~/Applications`, adds it to the applications menu and to Dolphin's context menu, and puts a `libremerge` command on your PATH (glibc 2.35+ as above):
+**Homebrew on Linux**: the same cask installs the AppImage for your architecture into `~/Applications`, adds it to the applications menu and to the file managers' context menu, and puts a `libremerge` command on your PATH (glibc 2.35+ as above):
 
 ```sh
 brew install --cask iagodpassos/tap/libremerge
 ```
 
-**Dolphin (KDE)**: the AppImage's desktop integration, the Homebrew cask and an install from source (`cmake --install`, and so the PKGBUILD below) add *Compare with LibreMerge* to Dolphin's context menu when one to three files or folders are selected, like WinMerge's shell extension: two or three are compared, and one opens the selection window with it filled in.
+**Context menu of Dolphin, Nemo and Nautilus**: like WinMerge's shell extension, LibreMerge adds itself to the file manager's context menu for the current user, as *Options > Shell Integration* sets it: the simple menu (*LibreMerge* on one to three files or folders: two or three are compared, and one opens the selection window with it filled in) or the advanced one (*Select Left*, *Compare*, *Compare As* and the rest, which remembers the items picked between clicks). The AppImage's desktop integration and the Homebrew cask register it as they install, an install from source (`cmake --install`, and so the PKGBUILD below) the first time LibreMerge runs, and the page's *Unregister* button takes it away. Nautilus needs its Python extensions (`python3-nautilus` on Debian and Ubuntu, `nautilus-python` on Fedora, `python-nautilus` on Arch) and shows the menu once it is opened again.
 
 **Arch Linux**: an AUR package is on the way. Meanwhile, `packaging/aur/PKGBUILD` on the `main` branch builds and installs the latest release with `makepkg -si`; the copy inside a release tag still points to the version before it, as it is updated right after each release is tagged. To try what is on `main` before it is released, `packaging/aur-git/PKGBUILD` builds the branch itself (as `libremerge-git`, in place of `libremerge`).
 

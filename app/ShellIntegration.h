@@ -125,6 +125,24 @@ std::optional<CommandLine::WindowType> chooseCompareAsWindow();
     the paths and its Compare As menu. */
 bool compareAsMenuAtMouse();
 
+/** The file manager's menu item (--shell-menu <command> <items>),
+    InvokeCommand: a selection remembered and the menus written again for
+    it, none to compare; or the arguments of the comparison, the items
+    picked before first, in *compare. False for no such command. */
+bool runShellMenuCommand(const QStringList &arguments, QStringList *compare);
+/** The menus written again for the menu's state where they are in place
+    (Linux: Dolphin, Nemo and Nautilus read the files LibreMerge writes). */
+void refreshShellMenus();
+/** As LibreMerge starts: the menu registered as WinMerge's installer
+    leaves it, the simple menu on, when ContextMenuEnabled was never set
+    and the AppImage's desktop integration, the menu of before 1.8 or an
+    installed LibreMerge says so; the menus written again; the tasks of
+    the application's icon menu put in place. */
+void startShellIntegration();
+/** For tests: neither the menus nor the icon menu's tasks of the user
+    are read or written, but through setShellExtensionForTest. */
+void keepShellIntegrationForTest();
+
 /** Whether this LibreMerge can put its menu in the file manager: not
     from a Flatpak sandbox, which cannot reach the file manager's files. */
 bool shellExtensionAvailable();

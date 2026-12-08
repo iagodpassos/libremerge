@@ -5024,6 +5024,11 @@ Useu valors entre 1 i %1.</translation>
         <translation>Desinstal·la la extensió del sistema només per a l&apos;usuari actual</translation>
     </message>
     <message>
+        <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El Dolphin i el Nemo mostren el menú a l&apos;instant. El Nautilus el mostra quan es torna a obrir, amb les seves extensions de Python instal·lades (el paquet python3-nautilus, nautilus-python o python-nautilus, segons la distribució).</translation>
+    </message>
+    <message>
         <source>Clear all recent items</source>
         <translation>Esborra tots els elements recents</translation>
     </message>

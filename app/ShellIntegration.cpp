@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ShellIntegration.h"
 
+#include "DesktopIntegration.h"
 #include "EngineOptions.h"
 #include "FileFilterCombo.h"
 #include "FileFilters.h"
 #include "NewComparisonView.h"
+#include "ShellMenus.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QCursor>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QMenu>
 #include <QSettings>
@@ -46,6 +50,34 @@ std::function<bool(bool)> &registerForTest()
 	return registerIt;
 }
 
+bool &testRun()
+{
+	static bool test = false;
+	return test;
+}
+
+#ifdef Q_OS_LINUX
+/** The program the menus run: the one that registered them, as WinMerge's
+    registration keeps the path of the extension it registered, unless it
+    is gone (an AppImage moved or replaced), and then this one. */
+QString registeredLauncher(const QString &dataHome)
+{
+	const QString launcher = shellMenusLauncher(dataHome);
+	return !launcher.isEmpty() && QFileInfo::exists(launcher) ? launcher : desktopLauncher();
+}
+#endif
+
+/** LibreMerge installed from a package or from source (cmake --install):
+    its desktop entry beside it, which an AppImage and a build folder lack. */
+bool installedHere()
+{
+	if (!qEnvironmentVariableIsEmpty("APPIMAGE"))
+		return false;
+	const QDir bin(QCoreApplication::applicationDirPath());
+	return bin.dirName() == QLatin1String("bin")
+		&& QFileInfo::exists(bin.filePath(QStringLiteral("../share/applications/libremerge.desktop")));
+}
+
 void setShellSelection(int index, const QString &path)
 {
 	QSettings().setValue(kSelections[index], path);
@@ -65,6 +97,7 @@ unsigned contextMenuFlags()
 void setContextMenuFlags(unsigned flags)
 {
 	QSettings().setValue(kContextMenuEnabled, flags);
+	refreshShellMenus();
 }
 
 QList<UserTask> availableUserTasks()
@@ -269,16 +302,88 @@ bool shellExtensionRegistered()
 {
 	if (registeredForTest())
 		return registeredForTest()();
+	if (testRun() || !shellExtensionAvailable())
+		return false;
+#ifdef Q_OS_LINUX
+	return shellMenusWritten(desktopDataHome());
+#else
 	return false;
+#endif
 }
 
 bool registerShellExtension(bool unregister, QString *error)
 {
 	if (registerForTest())
 		return registerForTest()(unregister);
+	if (testRun() || !shellExtensionAvailable())
+		return false;
+#ifdef Q_OS_LINUX
+	// for the current user, under the XDG data folder
+	if (unregister)
+		return removeShellMenus(desktopDataHome(), nullptr, error);
+	return writeShellMenus(desktopDataHome(), desktopLauncher(), contextMenuFlags(), nullptr, error);
+#else
 	if (error != nullptr)
 		*error = QStringLiteral("no file manager menu yet");
 	return false;
+#endif
+}
+
+bool runShellMenuCommand(const QStringList &arguments, QStringList *compare)
+{
+	ShellCommand command;
+	if (arguments.isEmpty() || !shellCommandFromName(arguments.first(), &command))
+		return false;
+	const QString first = shellSelection(0);
+	const QString second = shellSelection(1);
+	const QStringList compared = invokeShellCommand(command, arguments.mid(1));
+	if (shellSelection(0) != first || shellSelection(1) != second)
+		refreshShellMenus();
+	// the modifier that turns the subfolders the other way is not read:
+	// LibreMerge starts after the click, the key let go or out of reach
+	// (Wayland)
+	*compare = compared.isEmpty() ? QStringList() : shellCompareArguments(command, compared, false);
+	return true;
+}
+
+void refreshShellMenus()
+{
+	if (registeredForTest() || testRun() || !shellExtensionAvailable())
+		return;
+#ifdef Q_OS_LINUX
+	const QString dataHome = desktopDataHome();
+	if (shellMenusWritten(dataHome))
+		writeShellMenus(dataHome, registeredLauncher(dataHome), contextMenuFlags());
+#endif
+}
+
+void startShellIntegration()
+{
+	if (testRun() || !shellExtensionAvailable())
+		return;
+#ifdef Q_OS_LINUX
+	const QString dataHome = desktopDataHome();
+	const bool registered = shellMenusWritten(dataHome);
+	if (!QSettings().contains(kContextMenuEnabled)
+		&& (registered || legacyServiceMenuWritten(dataHome) || installedHere()))
+	{
+		QSettings().setValue(kContextMenuEnabled, unsigned(ContextMenuOn));
+		writeShellMenus(dataHome, registeredLauncher(dataHome), ContextMenuOn);
+	}
+	else if (registered)
+		// the launcher gone, the language changed
+		writeShellMenus(dataHome, registeredLauncher(dataHome), contextMenuFlags());
+	// the tasks in the entry that launches this LibreMerge: the AppImage's,
+	// or the installed one's
+	setUserTasksApplier([](const QList<UserTask> &tasks) {
+		applyLauncherTasks(desktopDataHome(), desktopLauncher(), tasks, installedHere());
+	});
+#endif
+}
+
+void keepShellIntegrationForTest()
+{
+	testRun() = true;
 }
 
 void setShellExtensionForTest(std::function<bool()> registered,

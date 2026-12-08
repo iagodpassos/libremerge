@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DesktopIntegration.h"
 
+#include "ShellIntegration.h"
+#include "ShellMenus.h"
+
 #include <cstdio>
 #include <cstring>
 
@@ -8,8 +11,11 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QTranslator>
 
 namespace
 {
@@ -26,12 +32,6 @@ QString desktopFilePath(const QString &dataHome)
 	return dataHome + QStringLiteral("/applications/libremerge.desktop");
 }
 
-// the user's copy shadows a packaged one of the same name
-QString serviceMenuPath(const QString &dataHome)
-{
-	return dataHome + QStringLiteral("/kio/servicemenus/libremerge.desktop");
-}
-
 QString iconPath(const QString &dataHome, int size)
 {
 	return dataHome + QStringLiteral("/icons/hicolor/%1x%1/apps/libremerge.png")
@@ -43,32 +43,14 @@ QString bundledIcon(int size)
 	return QStringLiteral(":/desktop/icons/libremerge-%1.png").arg(size);
 }
 
-/** An Exec argument per the Desktop Entry spec: quoted, with the four
-    reserved characters backslash-escaped inside the quotes. */
-QString quoteExecArgument(const QString &path)
-{
-	QString escaped;
-	for (const QChar c : path)
-	{
-		if (c == QLatin1Char('"') || c == QLatin1Char('`')
-			|| c == QLatin1Char('$') || c == QLatin1Char('\\'))
-			escaped += QLatin1Char('\\');
-		escaped += c;
-	}
-	// the desktop file format escapes backslashes once more in values
-	escaped.replace(QLatin1String("\\"), QLatin1String("\\\\"));
-	return QLatin1Char('"') + escaped + QLatin1Char('"');
-}
-
 QByteArray readAll(const QString &path)
 {
 	QFile file(path);
 	return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-/** A bundled entry with its Exec lines pointed at the launcher and the
-    marker added to [Desktop Entry]; TryExec only where the desktop reads
-    it, the applications menu (Dolphin ignores it in service menus). */
+/** A bundled entry with its Exec lines pointed at the launcher, TryExec
+    and the marker added to [Desktop Entry]. */
 bool writeEntry(const QString &resource, const QString &target,
 	const QString &launcher, bool tryExec, QFileDevice::Permissions permissions,
 	QStringList *written, QString *error)
@@ -104,7 +86,7 @@ bool writeEntry(const QString &resource, const QString &target,
 			inMainGroup = line == QLatin1String("[Desktop Entry]");
 		}
 		if (line.startsWith(QLatin1String("Exec=")))
-			lines.append(QStringLiteral("Exec=%1 %F").arg(quoteExecArgument(launcher)));
+			lines.append(QStringLiteral("Exec=%1 %F").arg(lm::quoteDesktopExecArgument(launcher)));
 		else if (!line.startsWith(QLatin1String("TryExec=")))
 			lines.append(line);
 	}
@@ -173,6 +155,21 @@ void refreshCaches(const QString &dataHome)
 namespace lm
 {
 
+QString quoteDesktopExecArgument(const QString &path)
+{
+	QString escaped;
+	for (const QChar c : path)
+	{
+		if (c == QLatin1Char('"') || c == QLatin1Char('`')
+			|| c == QLatin1Char('$') || c == QLatin1Char('\\'))
+			escaped += QLatin1Char('\\');
+		escaped += c;
+	}
+	// the desktop file format escapes backslashes once more in values
+	escaped.replace(QLatin1String("\\"), QLatin1String("\\\\"));
+	return QLatin1Char('"') + escaped + QLatin1Char('"');
+}
+
 QString desktopDataHome()
 {
 	const QString xdg = qEnvironmentVariable("XDG_DATA_HOME");
@@ -218,13 +215,13 @@ bool installDesktopIntegration(const QString &dataHome, const QString &launcher,
 			written->append(target);
 	}
 
-	// Dolphin's context menu, as the packages install it; KIO runs a
-	// service menu outside the system directories only when it is
-	// executable (KDesktopFile::isAuthorizedDesktopFile)
-	const bool ok = writeEntry(QStringLiteral(":/desktop/servicemenu.desktop"),
-		serviceMenuPath(dataHome), launcher, false,
-		readable | QFileDevice::ExeOwner | QFileDevice::ExeGroup | QFileDevice::ExeOther,
-		written, error);
+	// the file managers' context menu, registered as WinMerge's installer
+	// does: as Options > Shell Integration has it, or else the simple
+	// menu (Dolphin's "Compare with LibreMerge" of before 1.8 goes)
+	QSettings settings;
+	const unsigned flags = settings.contains(QStringLiteral("ContextMenuEnabled"))
+		? lm::contextMenuFlags() : unsigned(lm::ContextMenuOn);
+	const bool ok = lm::writeShellMenus(dataHome, launcher, flags, written, error);
 	refreshCaches(dataHome);
 	return ok;
 }
@@ -233,7 +230,7 @@ bool removeDesktopIntegration(const QString &dataHome, QStringList *removed,
 	QString *error)
 {
 	if (!removeEntry(desktopFilePath(dataHome), removed, error)
-		|| !removeEntry(serviceMenuPath(dataHome), removed, error))
+		|| !lm::removeShellMenus(dataHome, removed, error))
 		return false;
 	for (const int size : kIconSizes)
 	{
@@ -274,6 +271,16 @@ int runDesktopIntegrationCommand(int argc, char *argv[])
 #else
 	// no GUI: this runs from package-manager hooks, often without a display
 	QCoreApplication app(argc, argv);
+	QCoreApplication::setApplicationName(QStringLiteral("LibreMerge"));
+	QCoreApplication::setOrganizationName(QStringLiteral("LibreMerge"));
+	// the menu in the language LibreMerge shows, picked as main() does
+	const QString forced = qEnvironmentVariable("LIBREMERGE_LANGUAGE");
+	const QString language = !forced.isEmpty() ? forced
+		: QSettings().value(QStringLiteral("Appearance/Language")).toString();
+	QTranslator translator;
+	if (translator.load(language.isEmpty() ? QLocale() : QLocale(language),
+			QStringLiteral("libremerge"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+		app.installTranslator(&translator);
 	QStringList paths;
 	QString error;
 	// --data-home=<dir> overrides the XDG location; relative to the working
@@ -294,8 +301,8 @@ int runDesktopIntegrationCommand(int argc, char *argv[])
 		return 1;
 	}
 	if (install)
-		std::printf("LibreMerge is in the applications menu and Dolphin's context menu,"
-			" launching %s\n",
+		std::printf("LibreMerge is in the applications menu and the context menu of"
+			" Dolphin, Nemo and Nautilus, launching %s\n",
 			qPrintable(desktopLauncher()));
 	return 0;
 #endif

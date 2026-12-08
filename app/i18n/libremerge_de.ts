@@ -4716,6 +4716,11 @@ Bitte benutzen Sie Werte von 1 - %1.</translation>
         <translation>Shell-Erweiterung nur für aktuellen Nutzer nicht registrieren</translation>
     </message>
     <message>
+        <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Dolphin und Nemo zeigen das Menü sofort an. Nautilus zeigt es, sobald es erneut geöffnet wird und seine Python-Erweiterungen installiert sind (das Paket python3-nautilus, nautilus-python oder python-nautilus, je nach Distribution).</translation>
+    </message>
+    <message>
         <source>Clear all recent items</source>
         <translation>Alle kürzlichen Objekte löschen</translation>
     </message>
