@@ -71,6 +71,13 @@
 namespace
 {
 
+/** A tab's title as the tab bar shows it: the "&" of a name doubled, as
+    the tab bar takes one alone for a shortcut's mark and hides it. */
+QString tabLabel(QString title)
+{
+	return title.replace(QLatin1Char('&'), QLatin1String("&&"));
+}
+
 /** Display name of a file or folder path; folders dragged in carry a
     trailing slash, which makes QFileInfo::fileName() return nothing. */
 QString displayName(const QString &path)
@@ -1240,11 +1247,11 @@ void MainWindow::openTableComparison(const QStringList &paths)
 		const int tabIndex = m_tabs->indexOf(v);
 		if (tabIndex < 0)
 			return;
-		m_tabs->setTabText(tabIndex, (v->isModified()
-			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle());
+		m_tabs->setTabText(tabIndex, tabLabel((v->isModified()
+			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle()));
 	};
 	rememberComparison(view->paths());
-	const int index = m_tabs->addTab(view, view->tabTitle());
+	const int index = m_tabs->addTab(view, tabLabel(view->tabTitle()));
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
@@ -1293,11 +1300,11 @@ void MainWindow::openImageComparison(const QStringList &paths,
 		const int tabIndex = m_tabs->indexOf(v);
 		if (tabIndex < 0)
 			return;
-		m_tabs->setTabText(tabIndex, (v->isModified()
-			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle());
+		m_tabs->setTabText(tabIndex, tabLabel((v->isModified()
+			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle()));
 	};
 	rememberComparison(view->paths());
-	const int index = m_tabs->addTab(view, view->tabTitle());
+	const int index = m_tabs->addTab(view, tabLabel(view->tabTitle()));
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
@@ -1335,12 +1342,12 @@ void MainWindow::openHexComparison(const QStringList &paths, const QList<bool> &
 		const int tabIndex = m_tabs->indexOf(v);
 		if (tabIndex < 0)
 			return;
-		m_tabs->setTabText(tabIndex, (v->isModified()
-			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle());
+		m_tabs->setTabText(tabIndex, tabLabel((v->isModified()
+			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle()));
 		m_tabs->setTabToolTip(tabIndex, v->paths().join(QStringLiteral("\n")));
 	};
 	rememberComparison(view->paths());
-	const int index = m_tabs->addTab(view, view->tabTitle());
+	const int index = m_tabs->addTab(view, tabLabel(view->tabTitle()));
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	connect(view, &HexCompareView::modifiedChanged, this,
@@ -1372,12 +1379,12 @@ void MainWindow::attachFileView(FileCompareView *view)
 		const int tabIndex = m_tabs->indexOf(v);
 		if (tabIndex < 0)
 			return;
-		m_tabs->setTabText(tabIndex, (v->isModified()
-			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle());
+		m_tabs->setTabText(tabIndex, tabLabel((v->isModified()
+			? QString::fromUtf8("\xE2\x80\xA2 ") : QString()) + v->tabTitle()));
 		m_tabs->setTabToolTip(tabIndex, v->paths().join(QStringLiteral("\n")));
 	};
 	rememberComparison(view->paths());
-	const int index = m_tabs->addTab(view, view->tabTitle());
+	const int index = m_tabs->addTab(view, tabLabel(view->tabTitle()));
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
@@ -1556,13 +1563,13 @@ void MainWindow::describeSides(QWidget *page, const QStringList &descriptions)
 	if (index < 0)
 		return;
 	if (auto *file = qobject_cast<FileCompareView *>(page))
-		m_tabs->setTabText(index, file->tabTitle());
+		m_tabs->setTabText(index, tabLabel(file->tabTitle()));
 	else if (auto *table = qobject_cast<TableCompareView *>(page))
-		m_tabs->setTabText(index, table->tabTitle());
+		m_tabs->setTabText(index, tabLabel(table->tabTitle()));
 	else if (auto *image = qobject_cast<ImageCompareView *>(page))
-		m_tabs->setTabText(index, image->tabTitle());
+		m_tabs->setTabText(index, tabLabel(image->tabTitle()));
 	else if (auto *hex = qobject_cast<HexCompareView *>(page))
-		m_tabs->setTabText(index, hex->tabTitle());
+		m_tabs->setTabText(index, tabLabel(hex->tabTitle()));
 }
 
 void MainWindow::openFromCommandLine(const lm::CommandLine &cmd)
@@ -2133,7 +2140,7 @@ void MainWindow::openFolderComparison(const QStringList &dirs, std::optional<boo
 			tips.append(dir);
 		}
 		const int index = m_tabs->indexOf(view);
-		m_tabs->setTabText(index, names.join(QString::fromUtf8(" \xE2\x86\x94 ")));
+		m_tabs->setTabText(index, tabLabel(names.join(QString::fromUtf8(" \xE2\x86\x94 "))));
 		m_tabs->setTabToolTip(index, tips.join(QStringLiteral("\n")));
 	};
 	connect(view, &FolderCompareView::rootsChanged, this, nameTab);
@@ -2246,7 +2253,7 @@ void MainWindow::openArchiveComparison(const QStringList &sources,
 	for (const QString &source : sources)
 		names.append(displayName(source));
 	const int index = m_tabs->addTab(view,
-		names.join(QString::fromUtf8(" \xE2\x86\x94 ")));
+		tabLabel(names.join(QString::fromUtf8(" \xE2\x86\x94 "))));
 	m_tabs->setTabToolTip(index, sources.join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	rememberComparison(sources);
