@@ -4716,6 +4716,11 @@ Bitte benutzen Sie Werte von 1 - %1.</translation>
         <translation>Shell-Erweiterung nur für aktuellen Nutzer nicht registrieren</translation>
     </message>
     <message>
+        <source>LibreMerge has no menu in %1, this desktop&apos;s file manager, yet: only in Dolphin, Nemo and Nautilus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge hat noch kein Menü in %1, dem Dateimanager dieser Desktop-Umgebung: nur in Dolphin, Nemo und Nautilus.</translation>
+    </message>
+    <message>
         <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Dolphin und Nemo zeigen das Menü sofort an. Nautilus zeigt es, sobald es erneut geöffnet wird und seine Python-Erweiterungen installiert sind (das Paket python3-nautilus, nautilus-python oder python-nautilus, je nach Distribution).</translation>

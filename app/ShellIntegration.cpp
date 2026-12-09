@@ -377,6 +377,23 @@ bool shellExtensionAvailable()
 	return !sandboxed;
 }
 
+QString fileManagerWithoutMenu()
+{
+#ifdef Q_OS_LINUX
+	// the session's desktops, as XDG_CURRENT_DESKTOP lists them
+	const QStringList desktops = qEnvironmentVariable("XDG_CURRENT_DESKTOP")
+		.split(QLatin1Char(':'), Qt::SkipEmptyParts);
+	for (const QString &desktop : desktops)
+	{
+		if (desktop.compare(QLatin1String("XFCE"), Qt::CaseInsensitive) == 0)
+			return QStringLiteral("Thunar");
+		if (desktop.compare(QLatin1String("MATE"), Qt::CaseInsensitive) == 0)
+			return QStringLiteral("Caja");
+	}
+#endif
+	return QString();
+}
+
 bool shellExtensionRegistered()
 {
 	if (registeredForTest())
@@ -512,7 +529,8 @@ void startShellIntegration()
 	const QString dataHome = desktopDataHome();
 	const bool registered = shellMenusWritten(dataHome);
 	if (!QSettings().contains(kContextMenuEnabled)
-		&& (registered || legacyServiceMenuWritten(dataHome) || installedHere()))
+		&& (registered || ((legacyServiceMenuWritten(dataHome) || installedHere())
+			&& fileManagerWithoutMenu().isEmpty())))
 	{
 		QSettings().setValue(kContextMenuEnabled, unsigned(ContextMenuOn));
 		writeShellMenus(dataHome, registeredLauncher(dataHome), ContextMenuOn);

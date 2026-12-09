@@ -162,6 +162,10 @@ void keepShellIntegrationForTest();
 /** Whether this LibreMerge can put its menu in the file manager: not
     from a Flatpak sandbox, which cannot reach the file manager's files. */
 bool shellExtensionAvailable();
+/** The file manager of the user's desktop when LibreMerge has no menu
+    for it, Thunar on Xfce and Caja on MATE: there the menu is neither
+    offered nor put in place. Empty elsewhere, and always on macOS. */
+QString fileManagerWithoutMenu();
 /** IsShellExtensionRegistered: the menu is in place for this user. */
 bool shellExtensionRegistered();
 /** RegisterShellExtension for the current user: put the menu in place,

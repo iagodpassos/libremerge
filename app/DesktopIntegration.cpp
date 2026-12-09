@@ -217,7 +217,13 @@ bool installDesktopIntegration(const QString &dataHome, const QString &launcher,
 
 	// the file managers' context menu, registered as WinMerge's installer
 	// does: as Options > Shell Integration has it, or else the simple
-	// menu (Dolphin's "Compare with LibreMerge" of before 1.8 goes)
+	// menu (Dolphin's "Compare with LibreMerge" of before 1.8 goes); none
+	// where the desktop's file manager has no menu of LibreMerge's
+	if (!lm::fileManagerWithoutMenu().isEmpty())
+	{
+		refreshCaches(dataHome);
+		return true;
+	}
 	QSettings settings;
 	const unsigned flags = settings.contains(QStringLiteral("ContextMenuEnabled"))
 		? lm::contextMenuFlags() : unsigned(lm::ContextMenuOn);

@@ -18977,6 +18977,9 @@ int main(int argc, char *argv[])
 		QTemporaryDir dir;
 		if (!dir.isValid())
 			return 2;
+		// the desktop of the session the tests run in left out: the menu
+		// offered as on any desktop whose file manager has it
+		qunsetenv("XDG_CURRENT_DESKTOP");
 		bool registered = false;
 		QList<bool> registerCalls;
 		lm::setShellExtensionForTest([&registered]() { return registered; },
@@ -19099,6 +19102,60 @@ int main(int argc, char *argv[])
 					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextAdvanced"))->isChecked()
 					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextCompareAs"))->isChecked(),
 				"Compare As with no advanced menu: shown unchecked");
+		}
+		// Xfce's Thunar and MATE's Caja, which have no menu of LibreMerge's:
+		// the menu neither offered nor put in place there; macOS reads no
+		// XDG_CURRENT_DESKTOP
+		{
+			const auto on = [](const char *desktop) {
+				qputenv("XDG_CURRENT_DESKTOP", desktop);
+				return lm::fileManagerWithoutMenu();
+			};
+#ifdef Q_OS_LINUX
+			const bool readsDesktop = true;
+			check(on("XFCE") == QStringLiteral("Thunar") && on("MATE") == QStringLiteral("Caja")
+					&& on("ubuntu:GNOME").isEmpty() && on("KDE").isEmpty()
+					&& on("X-Cinnamon").isEmpty(),
+				"Xfce's Thunar and MATE's Caja: no menu of LibreMerge's, the others theirs");
+#else
+			const bool readsDesktop = false;
+			check(on("XFCE").isEmpty(), "XDG_CURRENT_DESKTOP: not read on macOS");
+#endif
+			qputenv("XDG_CURRENT_DESKTOP", "XFCE");
+			const bool wasRegistered = registered;
+			registered = false;
+			{
+				OptionsDialog dialog;
+				QWidget *page = dialog.pageForTest(OptionsDialog::ShellPage);
+				const QLabel *note = page->findChild<QLabel *>(QStringLiteral("fileManagerWithoutMenu"));
+				check(page->findChild<QPushButton *>(QStringLiteral("registerShell"))->isEnabled() != readsDesktop
+						&& (note != nullptr) == readsDesktop
+						&& (note == nullptr || note->text().contains(QStringLiteral("Thunar"))),
+					readsDesktop ? "Xfce: Register off, a note naming Thunar"
+						: "Xfce's desktop set: Register on, no note");
+			}
+			registered = true;
+			{
+				OptionsDialog dialog;
+				QWidget *page = dialog.pageForTest(OptionsDialog::ShellPage);
+				check(page->findChild<QPushButton *>(QStringLiteral("unregisterShell"))->isEnabled()
+						&& page->findChild<QCheckBox *>(QStringLiteral("contextAdded"))->isEnabled() != readsDesktop,
+					readsDesktop ? "Xfce, the menu put in place elsewhere: Unregister on, the boxes off"
+						: "Xfce's desktop set, the menu in place: Unregister and the boxes on");
+			}
+			{
+				const QString home = dir.filePath(QStringLiteral("xfce"));
+				QStringList written;
+				QString error;
+				const bool installed = lm::installDesktopIntegration(home,
+					QStringLiteral("/opt/LibreMerge.AppImage"), &written, &error);
+				check(installed && QFile::exists(home + QStringLiteral("/applications/libremerge.desktop"))
+						&& lm::shellMenusWritten(home) != readsDesktop,
+					readsDesktop ? "Xfce: the AppImage's entry put in place, the menu not"
+						: "Xfce's desktop set: the entry and the menu put in place");
+			}
+			qunsetenv("XDG_CURRENT_DESKTOP");
+			registered = wasRegistered;
 		}
 
 		// the menu: its states and items (UpdateMenuState, GetMenuItemList)

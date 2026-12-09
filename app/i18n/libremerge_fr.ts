@@ -4712,6 +4712,11 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>Désinscrire l&apos;extension du menu contextuel pour l&apos;utilisateur actue&amp;l</translation>
     </message>
     <message>
+        <source>LibreMerge has no menu in %1, this desktop&apos;s file manager, yet: only in Dolphin, Nemo and Nautilus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge n&apos;a pas encore de menu dans %1, le gestionnaire de fichiers de cet environnement de bureau : seulement dans Dolphin, Nemo et Nautilus.</translation>
+    </message>
+    <message>
         <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Dolphin et Nemo affichent le menu immédiatement. Nautilus l&apos;affiche une fois rouvert, avec ses extensions Python installées (le paquet python3-nautilus, nautilus-python ou python-nautilus, selon la distribution).</translation>

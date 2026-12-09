@@ -4723,6 +4723,11 @@ Por favor, use valores entre 1 y %1.</translation>
         <translation>Anu&amp;lar registro de la extensión para el usuario actual</translation>
     </message>
     <message>
+        <source>LibreMerge has no menu in %1, this desktop&apos;s file manager, yet: only in Dolphin, Nemo and Nautilus.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge aún no tiene menú en %1, el gestor de archivos de este entorno de escritorio: solo en Dolphin, Nemo y Nautilus.</translation>
+    </message>
+    <message>
         <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Dolphin y Nemo muestran el menú al instante. Nautilus lo muestra cuando se vuelve a abrir, con sus extensiones de Python instaladas (el paquete python3-nautilus, nautilus-python o python-nautilus, según la distribución).</translation>

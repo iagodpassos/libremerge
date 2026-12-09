@@ -1909,11 +1909,16 @@ QWidget *OptionsDialog::buildShellPage()
 	explorerLayout->addWidget(named(m_btnRegisterShell, "registerShell"));
 	explorerLayout->addWidget(named(m_btnUnregisterShell, "unregisterShell"));
 #ifdef Q_OS_LINUX
-	// Nautilus loads its extensions as it starts
-	explorerLayout->addWidget(named(noteLabel(tr("Dolphin and Nemo show the menu at once. "
-		"Nautilus shows it once it is opened again, with its Python extensions installed "
-		"(the python3-nautilus, nautilus-python or python-nautilus package, depending on "
-		"the distribution)."), explorer), "nautilusNote"));
+	if (const QString fileManager = lm::fileManagerWithoutMenu(); !fileManager.isEmpty())
+		explorerLayout->addWidget(named(noteLabel(tr("LibreMerge has no menu in %1, "
+			"this desktop's file manager, yet: only in Dolphin, Nemo and Nautilus.")
+			.arg(fileManager), explorer), "fileManagerWithoutMenu"));
+	else
+		// Nautilus loads its extensions as it starts
+		explorerLayout->addWidget(named(noteLabel(tr("Dolphin and Nemo show the menu at once. "
+			"Nautilus shows it once it is opened again, with its Python extensions installed "
+			"(the python3-nautilus, nautilus-python or python-nautilus package, depending on "
+			"the distribution)."), explorer), "nautilusNote"));
 #endif
 	box->addWidget(explorer);
 	// OnAddToExplorer and OnAddToExplorerAdvanced: a box unchecked
@@ -1982,11 +1987,14 @@ void OptionsDialog::updateShellButtons()
 {
 	const bool available = lm::shellExtensionAvailable();
 	const bool registered = available && lm::shellExtensionRegistered();
-	m_chkContextAdded->setEnabled(registered);
-	m_btnRegisterShell->setEnabled(available && !registered);
+	// where the file manager has no menu of LibreMerge's, only one put in
+	// place elsewhere can be taken away
+	const bool offered = available && lm::fileManagerWithoutMenu().isEmpty();
+	m_chkContextAdded->setEnabled(offered && registered);
+	m_btnRegisterShell->setEnabled(offered && !registered);
 	m_btnUnregisterShell->setEnabled(registered);
-	m_chkContextAdvanced->setEnabled(registered && m_chkContextAdded->isChecked());
-	m_chkContextCompareAs->setEnabled(registered && m_chkContextAdvanced->isChecked());
+	m_chkContextAdvanced->setEnabled(offered && registered && m_chkContextAdded->isChecked());
+	m_chkContextCompareAs->setEnabled(offered && registered && m_chkContextAdvanced->isChecked());
 }
 
 void OptionsDialog::load()

@@ -4183,6 +4183,10 @@ Checando identidade binária...</translation>
         <translation>Desregistrar a Extensão do Shell Só para o Usuário Atua&amp;l</translation>
     </message>
     <message>
+        <source>LibreMerge has no menu in %1, this desktop&apos;s file manager, yet: only in Dolphin, Nemo and Nautilus.</source>
+        <translation>O LibreMerge ainda não tem menu no %1, o gerenciador de arquivos deste ambiente de desktop: só no Dolphin, no Nemo e no Nautilus.</translation>
+    </message>
+    <message>
         <source>Dolphin and Nemo show the menu at once. Nautilus shows it once it is opened again, with its Python extensions installed (the python3-nautilus, nautilus-python or python-nautilus package, depending on the distribution).</source>
         <translation>O Dolphin e o Nemo mostram o menu na hora. O Nautilus o mostra depois de aberto de novo, com as extensões em Python instaladas (o pacote python3-nautilus, nautilus-python ou python-nautilus, conforme a distribuição).</translation>
     </message>
