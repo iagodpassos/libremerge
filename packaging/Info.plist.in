@@ -37,26 +37,17 @@
 	<true/>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
-	<!-- Finder context menu (Services): select files/folders and compare,
-	     like WinMerge's shell extension on Windows -->
-	<key>NSServices</key>
+	<!-- the Finder menu's comparisons, which its extension (app/finder)
+	     asks for with a libremerge://compare URL -->
+	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
-			<key>NSMenuItem</key>
-			<dict>
-				<key>default</key>
-				<string>Compare with LibreMerge</string>
-			</dict>
-			<key>NSMessage</key>
-			<string>compareFilesService</string>
-			<key>NSPortName</key>
-			<string>LibreMerge</string>
-			<key>NSSendFileTypes</key>
+			<key>CFBundleURLName</key>
+			<string>org.libremerge.LibreMerge.compare</string>
+			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>public.item</string>
+				<string>libremerge</string>
 			</array>
-			<key>NSRequiredContext</key>
-			<dict/>
 		</dict>
 	</array>
 	<!-- accept any file or folder dragged onto the app/Dock icon -->

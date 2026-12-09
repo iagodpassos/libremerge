@@ -8,6 +8,7 @@
 #include <QList>
 #include <QMainWindow>
 #include <QPointer>
+#include <QUrl>
 
 #include "CommandLine.h"
 #include "FileOps.h"
@@ -110,6 +111,16 @@ public:
 
 	/** Route paths dropped on the window or opened via Finder/Dock. */
 	void handleIncomingPaths(const QStringList &paths);
+	/** What the shell asks of the LibreMerge that runs, as its command
+	    line would have it (WinMerge starts again with one): the Finder
+	    menu's comparison, a task of the Dock menu. A Compare As the menu
+	    at the mouse closes with nothing picked does nothing, and
+	    LibreMerge quits when it was launched for it (launched, and the
+	    blank comparison of the startup all there is), as upstream's does. */
+	void openShellRequest(const QStringList &arguments, bool launched = false);
+	/** The Finder menu's libremerge:// URL, taken for what it may ask
+	    only (lm::shellUrlArguments). */
+	Q_INVOKABLE void openShellUrl(const QUrl &url);
 	/** Close the untouched blank comparison the startup opened, when a
 	    comparison arriving from outside made it redundant. */
 	void closeStartupPlaceholder();
@@ -232,6 +243,8 @@ private:
 	// the command line's: Esc closes LibreMerge (-e), and closing when the
 	// first comparison finds the files identical (-x, -xq)
 	bool m_escShutdown = false;
+	/** A request of the shell's handled already (openShellRequest). */
+	bool m_shellRequestSeen = false;
 	lm::CommandLine::ExitNoDiff m_exitIfNoDiff = lm::CommandLine::ExitNoDiff::Disabled;
 	const lm::CommandLine *m_openingCommandLine = nullptr; // while it opens
 	int m_lastCompareResult = -1;

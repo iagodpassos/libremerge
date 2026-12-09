@@ -124,24 +124,37 @@ echo "==> Signing"
 IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
   | awk -F '"' '/Developer ID Application/ {print $2; exit}')"
 # the Tree-sitter grammar modules sit among the resources, where --deep
-# does not look: signed first, with the identity of the rest
+# does not look: signed first, with the identity of the rest. --deep then
+# signs the Finder extension (Contents/PlugIns) without its sandbox, which
+# the system loads no extension without: it is signed again with it, and
+# the app last without --deep, its signature covering the extension as it
+# is then
 shopt -s nullglob
 GRAMMARS=("$APP"/Contents/Resources/TreeSitterGrammars/*.so)
 shopt -u nullglob
+EXTENSION="$APP/Contents/PlugIns/LibreMergeFinder.appex"
+if [ ! -d "$EXTENSION" ]; then
+  echo "    ERROR: $EXTENSION not found" >&2
+  exit 1
+fi
 if [ -n "$IDENTITY" ]; then
   echo "    using identity: $IDENTITY"
-  if [ ${#GRAMMARS[@]} -gt 0 ]; then
-    codesign --force --options runtime -s "$IDENTITY" "${GRAMMARS[@]}"
-  fi
-  codesign --force --deep --options runtime -s "$IDENTITY" "$APP"
+  SIGN=(--force --options runtime -s "$IDENTITY")
 else
   echo "    no Developer ID found - ad-hoc signature"
-  if [ ${#GRAMMARS[@]} -gt 0 ]; then
-    codesign --force -s - "${GRAMMARS[@]}"
-  fi
-  codesign --force --deep -s - "$APP"
+  SIGN=(--force -s -)
 fi
+if [ ${#GRAMMARS[@]} -gt 0 ]; then
+  codesign "${SIGN[@]}" "${GRAMMARS[@]}"
+fi
+codesign "${SIGN[@]}" --deep "$APP"
+codesign "${SIGN[@]}" --entitlements "$ROOT/app/finder/FinderSync.entitlements" "$EXTENSION"
+codesign "${SIGN[@]}" "$APP"
 codesign --verify --deep "$APP"
+if ! codesign -d --entitlements - "$EXTENSION" 2>/dev/null | grep -q com.apple.security.app-sandbox; then
+  echo "    ERROR: the Finder extension lost its sandbox" >&2
+  exit 1
+fi
 
 echo "==> Building dmg"
 STAGING="$(mktemp -d)"

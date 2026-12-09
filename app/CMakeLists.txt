@@ -117,34 +117,8 @@ qt_add_resources(LibreMerge "diffimages"
 
 if(APPLE)
   enable_language(OBJCXX)
-  target_sources(LibreMerge PRIVATE MacServices.mm)
+  target_sources(LibreMerge PRIVATE MacPlatform.mm)
   target_link_libraries(LibreMerge PRIVATE "-framework AppKit")
-  # localized titles for the Finder Services menu entry
-  target_sources(LibreMerge PRIVATE
-    ${CMAKE_SOURCE_DIR}/packaging/en.lproj/ServicesMenu.strings
-    ${CMAKE_SOURCE_DIR}/packaging/ca.lproj/ServicesMenu.strings
-    ${CMAKE_SOURCE_DIR}/packaging/de.lproj/ServicesMenu.strings
-    ${CMAKE_SOURCE_DIR}/packaging/es.lproj/ServicesMenu.strings
-    ${CMAKE_SOURCE_DIR}/packaging/fr.lproj/ServicesMenu.strings
-    ${CMAKE_SOURCE_DIR}/packaging/pt.lproj/ServicesMenu.strings)
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/en.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/en.lproj")
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/ca.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/ca.lproj")
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/de.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/de.lproj")
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/es.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/es.lproj")
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/fr.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/fr.lproj")
-  set_source_files_properties(
-    ${CMAKE_SOURCE_DIR}/packaging/pt.lproj/ServicesMenu.strings
-    PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/pt.lproj")
 endif()
 
 # WinMerge's preset file filters and the template of a new one, shipped as
@@ -214,6 +188,40 @@ set_target_properties(LibreMerge PROPERTIES
   MACOSX_BUNDLE_BUNDLE_NAME LibreMerge
   MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/packaging/Info.plist.in
 )
+
+if(APPLE)
+  # WinMerge's shell extension: LibreMerge's menu in the Finder, a Finder
+  # Sync extension in the bundle's PlugIns (app/finder). embed.sh puts it
+  # there and signs both ad hoc, the extension with its sandbox, each time
+  # either of them is built
+  enable_language(OBJC)
+  add_executable(LibreMergeFinder MACOSX_BUNDLE finder/FinderSync.m ${LM_APP_ICON})
+  get_target_property(LM_BUNDLE_VERSION LibreMerge MACOSX_BUNDLE_BUNDLE_VERSION)
+  set_target_properties(LibreMergeFinder PROPERTIES
+    BUNDLE_EXTENSION appex
+    AUTOMOC OFF
+    AUTOUIC OFF
+    AUTORCC OFF
+    MACOSX_BUNDLE_GUI_IDENTIFIER org.libremerge.LibreMerge.FinderSync
+    MACOSX_BUNDLE_BUNDLE_VERSION ${LM_BUNDLE_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${LM_BUNDLE_VERSION}
+    MACOSX_BUNDLE_BUNDLE_NAME LibreMerge
+    MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/finder/Info.plist.in
+  )
+  target_compile_options(LibreMergeFinder PRIVATE -fobjc-arc -fapplication-extension)
+  target_link_options(LibreMergeFinder PRIVATE
+    -fapplication-extension "LINKER:-e,_NSExtensionMain")
+  target_link_libraries(LibreMergeFinder PRIVATE
+    "-framework Cocoa" "-framework FinderSync")
+  add_dependencies(LibreMerge LibreMergeFinder)
+  set(LM_FINDER_EMBED
+    ${CMAKE_CURRENT_SOURCE_DIR}/finder/embed.sh
+    "$<TARGET_BUNDLE_DIR:LibreMergeFinder>"
+    "$<TARGET_BUNDLE_DIR:LibreMerge>"
+    ${CMAKE_CURRENT_SOURCE_DIR}/finder/FinderSync.entitlements)
+  add_custom_command(TARGET LibreMergeFinder POST_BUILD COMMAND ${LM_FINDER_EMBED} VERBATIM)
+  add_custom_command(TARGET LibreMerge POST_BUILD COMMAND ${LM_FINDER_EMBED} VERBATIM)
+endif()
 
 target_link_libraries(LibreMerge PRIVATE
   Qt6::Widgets

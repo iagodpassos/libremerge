@@ -9,6 +9,8 @@
 
 #include "CommandLine.h"
 
+class QUrl;
+
 /**
  * WinMerge's shell integration (PropShell, ShellExtension's
  * WinMergeContextMenu, CMergeApp::CreateUserTasks): the file manager's
@@ -131,13 +133,27 @@ bool compareAsMenuAtMouse();
     picked before first, in *compare. False for no such command. */
 bool runShellMenuCommand(const QStringList &arguments, QStringList *compare);
 /** The menus written again for the menu's state where they are in place
-    (Linux: Dolphin, Nemo and Nautilus read the files LibreMerge writes). */
+    (Linux: Dolphin, Nemo and Nautilus read the files LibreMerge writes;
+    macOS: the Finder extension reads the texts of its items in
+    LibreMerge's preferences, as ShellMenu.<command>). */
 void refreshShellMenus();
+/** The Finder menu's comparison (macOS), which the extension asks of
+    LibreMerge with a URL: libremerge://compare?path=...&path=...[&as=1]
+    [&alter=1][&launch=1], one to three paths that are there, Compare As
+    for two or three, the subfolders turned the other way with alter,
+    LibreMerge launched for it with launch (*launched). Its arguments, as
+    shellCompareArguments makes them, and nothing for any other URL: any
+    program, a web page too, may open one. */
+std::optional<QStringList> shellUrlArguments(const QUrl &url, bool *launched = nullptr);
+/** What handles a request of the shell's while LibreMerge runs, with the
+    arguments of its command line: the Dock menu's tasks go there (macOS). */
+void setShellRequestHandler(std::function<void(const QStringList &arguments)> handler);
 /** As LibreMerge starts: the menu registered as WinMerge's installer
     leaves it, the simple menu on, when ContextMenuEnabled was never set
     and the AppImage's desktop integration, the menu of before 1.8 or an
-    installed LibreMerge says so; the menus written again; the tasks of
-    the application's icon menu put in place. */
+    installed LibreMerge says so (macOS: one in an Applications folder);
+    the menus written again; the tasks of the application's icon menu put
+    in place. */
 void startShellIntegration();
 /** For tests: neither the menus nor the icon menu's tasks of the user
     are read or written, but through setShellExtensionForTest. */

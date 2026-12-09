@@ -3,15 +3,10 @@
 
 #include <QStringList>
 
-class MainWindow;
 class QMenu;
 
 namespace lm
 {
-
-/** Register the macOS Services provider so "Compare with LibreMerge"
-    in the Finder context menu routes the selected files here. */
-void installMacServices(MainWindow *window);
 
 /** Hand macOS the application's Help menu (NSApplication's helpMenu),
     which it tops with its search field: the field finds the items of

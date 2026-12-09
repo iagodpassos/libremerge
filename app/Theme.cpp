@@ -4,7 +4,7 @@
 #include "Theme.h"
 
 #ifdef Q_OS_MACOS
-#include "MacServices.h"
+#include "MacPlatform.h"
 #endif
 
 #include <QApplication>

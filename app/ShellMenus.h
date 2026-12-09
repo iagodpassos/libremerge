@@ -24,6 +24,8 @@ namespace lm
 /** The command of --shell-menu for a menu's command, and back. */
 QString shellCommandName(ShellCommand command);
 bool shellCommandFromName(const QString &name, ShellCommand *command);
+/** A menu item's text without its accelerator, "&&" left as one "&". */
+QString plainLabel(QString text);
 
 /** Whether LibreMerge's menus are in the data folder. */
 bool shellMenusWritten(const QString &dataHome);

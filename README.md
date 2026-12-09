@@ -63,6 +63,8 @@ LibreMerge base.txt mine.txt theirs.txt  # 3-way
 LibreMerge dirA/ dirB/                 # folder compare
 ```
 
+**Finder menu**: like WinMerge's shell extension, LibreMerge adds itself to the Finder's context menu, as *Options > Shell Integration* sets it: the simple menu (*LibreMerge* on one to three files or folders: two or three are compared, and one opens the selection window with it filled in) or the advanced one (*Select Left*, *Compare*, *Compare As* and the rest, which remembers the items picked between clicks); Option held as you pick a comparison turns the subfolders the other way, as Ctrl does in WinMerge. LibreMerge turns the menu on the first time it runs from Applications; the page's *Unregister* button turns it off, as does *System Settings → General → Login Items & Extensions*. The tasks the page picks (a new text comparison, the Options) are in the Dock icon's menu.
+
 ## Build from source (macOS / Linux)
 
 Dependencies: a C++17 compiler, CMake ≥ 3.24, Ninja, Qt 6.4 or newer, POCO, ICU, Boost (headers), libarchive, re2c and lemon. The first configure downloads the sources of the Tree-sitter grammars WinMerge uses, about 12 MB (`-DLM_TREE_SITTER_GRAMMARS=OFF` builds without them). On macOS: `brew install cmake ninja qt poco icu4c boost googletest re2c lemon libarchive`. On Debian/Ubuntu see the package list in [`.github/workflows`](.github/workflows).

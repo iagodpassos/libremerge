@@ -129,15 +129,6 @@ QString nemoExec(const QString &launcher, const QStringList &arguments)
 	return words.join(QLatin1Char(' '));
 }
 
-/** A label without its accelerator, "&&" left as one "&". */
-QString plainLabel(QString text)
-{
-	text.replace(QLatin1String("&&"), QString(QChar(0x1)));
-	text.remove(QLatin1Char('&'));
-	text.replace(QChar(0x1), QLatin1Char('&'));
-	return text;
-}
-
 /** GTK's mnemonics: "_" in place of "&", a "_" of the text doubled. */
 QString gtkLabel(QString text)
 {
@@ -291,6 +282,14 @@ class LibreMergeMenu(GObject.GObject, Nautilus.MenuProvider):
 )PY";
 
 } // namespace
+
+QString plainLabel(QString text)
+{
+	text.replace(QLatin1String("&&"), QString(QChar(0x1)));
+	text.remove(QLatin1Char('&'));
+	text.replace(QChar(0x1), QLatin1Char('&'));
+	return text;
+}
 
 QString shellCommandName(ShellCommand command)
 {

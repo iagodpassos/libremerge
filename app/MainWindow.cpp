@@ -57,10 +57,11 @@
 #include "FolderCompareView.h"
 #include "NewComparisonView.h"
 #include "ProjectLinks.h"
+#include "ShellIntegration.h"
 #include "StarPrompt.h"
 #include "Theme.h"
 #ifdef Q_OS_MACOS
-#include "MacServices.h"
+#include "MacPlatform.h"
 #endif
 
 // engine
@@ -2817,6 +2818,89 @@ void MainWindow::handleIncomingPaths(const QStringList &paths)
     integration leaves no such empty document behind. Only the lone,
     untouched placeholder goes: anything typed into it, or any second
     tab the user made, stays. */
+void MainWindow::openShellRequest(const QStringList &arguments, bool launched)
+{
+	const lm::CommandLine cmd = lm::CommandLine::parse(arguments);
+	const auto bringToFront = [this]() {
+		if (isMinimized())
+			showNormal();
+		else
+			show();
+		raise();
+		activateWindow();
+	};
+	// a task of the Dock menu: the options of this window, unless a
+	// dialog of LibreMerge's waits already
+	if (cmd.dialogType == lm::CommandLine::DialogType::Options)
+	{
+		if (QWidget *modal = QApplication::activeModalWidget())
+		{
+			modal->raise();
+			modal->activateWindow();
+			return;
+		}
+		bringToFront();
+		showOptions();
+		return;
+	}
+	// LibreMerge launched for this request shows only the blank comparison
+	// it opened at startup
+	bool launchedForIt = launched && !m_shellRequestSeen && m_tabs->count() == 1;
+	if (launchedForIt)
+	{
+		auto *blank = qobject_cast<FileCompareView *>(m_tabs->widget(0));
+		launchedForIt = blank != nullptr && !blank->isModified();
+		for (const QString &path : blank != nullptr ? blank->paths() : QStringList())
+			launchedForIt = launchedForIt && path.isEmpty();
+	}
+	m_shellRequestSeen = true;
+	lm::CommandLine opened = cmd;
+	if (cmd.showCompareAsMenu)
+	{
+		opened.showCompareAsMenu = false;
+		if (!lm::compareAsMenuAtMouse())
+		{
+			bringToFront();
+			openSelectorWithCompareAsMenu(cmd.paths);
+			closeStartupPlaceholder();
+			return;
+		}
+		// the menu of the application in front: one in the background has
+		// its popup closed as it opens
+		bringToFront();
+		const std::optional<lm::CommandLine::WindowType> window = lm::chooseCompareAsWindow();
+		if (!window.has_value())
+		{
+			// CMergeApp::ShowCompareAsMenu: LibreMerge closes when the
+			// menu was all it was there for
+			if (launchedForIt)
+				close();
+			return;
+		}
+		opened.windowType = *window;
+	}
+	bringToFront();
+	openFromCommandLine(opened);
+	// the blank comparison of the startup goes for a comparison of paths,
+	// not for the Dock menu's new one
+	if (!opened.paths.isEmpty())
+		closeStartupPlaceholder();
+}
+
+void MainWindow::openShellUrl(const QUrl &url)
+{
+	bool launched = false;
+	const std::optional<QStringList> arguments = lm::shellUrlArguments(url, &launched);
+	if (!arguments.has_value())
+		return;
+	// out of the Apple event that brought the URL, which a menu at the
+	// mouse would hold open
+	const QStringList request = *arguments;
+	QMetaObject::invokeMethod(this, [this, request, launched]() {
+		openShellRequest(request, launched);
+	}, Qt::QueuedConnection);
+}
+
 void MainWindow::closeStartupPlaceholder()
 {
 	if (m_tabs->count() != 2)
@@ -3045,6 +3129,8 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 		const auto *fileEvent = static_cast<QFileOpenEvent *>(event);
 		if (!fileEvent->file().isEmpty())
 			handleIncomingPaths({ fileEvent->file() });
+		else if (fileEvent->url().scheme() == QLatin1String("libremerge"))
+			openShellUrl(fileEvent->url());
 		return true;
 	}
 	return QMainWindow::eventFilter(watched, event);

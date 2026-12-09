@@ -17,8 +17,12 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QMenu>
+#include <QProcess>
 #include <QSettings>
+#include <QUrl>
+#include <QUrlQuery>
 #include <QWidget>
+
 
 namespace lm
 {
@@ -36,6 +40,12 @@ std::function<void(const QList<UserTask> &)> &userTasksApplier()
 {
 	static std::function<void(const QList<UserTask> &)> apply;
 	return apply;
+}
+
+std::function<void(const QStringList &)> &shellRequestHandler()
+{
+	static std::function<void(const QStringList &)> handler;
+	return handler;
 }
 
 std::function<bool()> &registeredForTest()
@@ -67,15 +77,84 @@ QString registeredLauncher(const QString &dataHome)
 }
 #endif
 
+#ifdef Q_OS_MACOS
+// the Finder extension in LibreMerge's bundle (app/finder)
+const QString kFinderExtension = QStringLiteral("org.libremerge.LibreMerge.FinderSync");
+
+QString finderExtensionPath()
+{
+	return QDir(QCoreApplication::applicationDirPath())
+		.absoluteFilePath(QStringLiteral("../PlugIns/LibreMergeFinder.appex"));
+}
+
+/** pluginkit, the system's tool for its extensions: whether it did it,
+    with what it said. */
+bool runPluginKit(const QStringList &arguments, QString *output)
+{
+	QProcess process;
+	process.start(QStringLiteral("/usr/bin/pluginkit"), arguments);
+	const bool finished = process.waitForFinished(10000);
+	if (!finished)
+		process.kill();
+	*output = QString::fromUtf8(process.readAllStandardOutput()
+		+ process.readAllStandardError()).trimmed();
+	return finished && process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+}
+
+/** Whether the extension is in use: "+" before its line in pluginkit's
+    list, as System Settings > Login Items & Extensions turns it on ("-"
+    when turned off, a blank when never turned on, which leaves a Finder
+    extension off). */
+bool finderExtensionInUse()
+{
+	QString output;
+	if (!runPluginKit({ QStringLiteral("-m"), QStringLiteral("-i"), kFinderExtension }, &output))
+		return false;
+	const QStringList lines = output.split(QLatin1Char('\n'));
+	for (const QString &line : lines)
+		if (line.startsWith(QLatin1Char('+')))
+			return true;
+	return false;
+}
+
+/** The texts of the Finder menu's items in LibreMerge's language, for the
+    extension to read: those of the advanced menu, the simple one's being
+    the application's name. */
+void writeFinderMenuTexts()
+{
+	QSettings settings;
+	const unsigned all = ContextMenuOn | ContextMenuAdvanced | ContextMenuCompareAs;
+	QList<ShellMenuItem> items = shellMenuItems(ShellMenuState::OneSelectionNoPrevious, all, 1, false);
+	items.append(shellMenuItems(ShellMenuState::OneSelectionPrevious, all, 1, false));
+	for (const ShellMenuItem &item : std::as_const(items))
+	{
+		const QString key = QStringLiteral("ShellMenu/") + shellCommandName(item.command);
+		const QString text = plainLabel(item.text);
+		if (settings.value(key).toString() != text)
+			settings.setValue(key, text);
+	}
+}
+#endif
+
 /** LibreMerge installed from a package or from source (cmake --install):
-    its desktop entry beside it, which an AppImage and a build folder lack. */
+    its desktop entry beside it, which an AppImage and a build folder lack.
+    On macOS, an application of an Applications folder, where the dmg and
+    Homebrew put it, or of the place macOS runs a downloaded one from. */
 bool installedHere()
 {
+#ifdef Q_OS_MACOS
+	const QString bundle = QDir::cleanPath(QCoreApplication::applicationDirPath()
+		+ QStringLiteral("/../.."));
+	return bundle.startsWith(QStringLiteral("/Applications/"))
+		|| bundle.startsWith(QDir::homePath() + QStringLiteral("/Applications/"))
+		|| bundle.contains(QStringLiteral("/AppTranslocation/"));
+#else
 	if (!qEnvironmentVariableIsEmpty("APPIMAGE"))
 		return false;
 	const QDir bin(QCoreApplication::applicationDirPath());
 	return bin.dirName() == QLatin1String("bin")
 		&& QFileInfo::exists(bin.filePath(QStringLiteral("../share/applications/libremerge.desktop")));
+#endif
 }
 
 void setShellSelection(int index, const QString &path)
@@ -304,8 +383,10 @@ bool shellExtensionRegistered()
 		return registeredForTest()();
 	if (testRun() || !shellExtensionAvailable())
 		return false;
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX)
 	return shellMenusWritten(desktopDataHome());
+#elif defined(Q_OS_MACOS)
+	return finderExtensionInUse();
 #else
 	return false;
 #endif
@@ -322,6 +403,26 @@ bool registerShellExtension(bool unregister, QString *error)
 	if (unregister)
 		return removeShellMenus(desktopDataHome(), nullptr, error);
 	return writeShellMenus(desktopDataHome(), desktopLauncher(), contextMenuFlags(), nullptr, error);
+#elif defined(Q_OS_MACOS)
+	// the extension of this LibreMerge made known to the system, then used
+	// or ignored, as System Settings > Login Items & Extensions turns it
+	// on or off
+	QString output;
+	if (!unregister && QFileInfo::exists(finderExtensionPath()))
+		runPluginKit({ QStringLiteral("-a"), finderExtensionPath() }, &output);
+	if (!runPluginKit({ QStringLiteral("-e"),
+			unregister ? QStringLiteral("ignore") : QStringLiteral("use"),
+			QStringLiteral("-i"), kFinderExtension }, &output)
+		|| finderExtensionInUse() == unregister)
+	{
+		if (error != nullptr)
+			*error = output.isEmpty()
+				? QStringLiteral("pluginkit could not %1 %2").arg(
+					unregister ? QStringLiteral("ignore") : QStringLiteral("use"), kFinderExtension)
+				: output;
+		return false;
+	}
+	return true;
 #else
 	if (error != nullptr)
 		*error = QStringLiteral("no file manager menu yet");
@@ -350,11 +451,57 @@ void refreshShellMenus()
 {
 	if (registeredForTest() || testRun() || !shellExtensionAvailable())
 		return;
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX)
 	const QString dataHome = desktopDataHome();
 	if (shellMenusWritten(dataHome))
 		writeShellMenus(dataHome, registeredLauncher(dataHome), contextMenuFlags());
+#elif defined(Q_OS_MACOS)
+	// the extension builds the menu at each click, from ContextMenuEnabled
+	// and the items picked: only its texts are LibreMerge's to write
+	writeFinderMenuTexts();
 #endif
+}
+
+std::optional<QStringList> shellUrlArguments(const QUrl &url, bool *launched)
+{
+	if (url.scheme() != QLatin1String("libremerge") || url.host() != QLatin1String("compare")
+		|| !url.userInfo().isEmpty() || url.port() != -1 || url.hasFragment()
+		|| !(url.path().isEmpty() || url.path() == QLatin1String("/")))
+		return std::nullopt;
+	QStringList paths;
+	bool compareAs = false;
+	bool alter = false;
+	bool launch = false;
+	const QList<std::pair<QString, QString>> items = QUrlQuery(url).queryItems(QUrl::FullyDecoded);
+	for (const auto &[key, value] : items)
+	{
+		if (key == QLatin1String("path"))
+			paths.append(value);
+		else if (key == QLatin1String("as") && value == QLatin1String("1") && !compareAs)
+			compareAs = true;
+		else if (key == QLatin1String("alter") && value == QLatin1String("1") && !alter)
+			alter = true;
+		else if (key == QLatin1String("launch") && value == QLatin1String("1") && !launch)
+			launch = true;
+		else
+			return std::nullopt;
+	}
+	if (paths.isEmpty() || paths.size() > kMaxItems || (compareAs && paths.size() < 2))
+		return std::nullopt;
+	for (const QString &path : std::as_const(paths))
+		if (!QDir::isAbsolutePath(path) || !QFileInfo::exists(path))
+			return std::nullopt;
+	// one item alone is Compare...'s, the selection window with it
+	const ShellCommand command = compareAs ? ShellCommand::CompareAs
+		: (paths.size() == 1 ? ShellCommand::CompareEllipsis : ShellCommand::Compare);
+	if (launched != nullptr)
+		*launched = launch;
+	return shellCompareArguments(command, paths, alter);
+}
+
+void setShellRequestHandler(std::function<void(const QStringList &arguments)> handler)
+{
+	shellRequestHandler() = std::move(handler);
 }
 
 void startShellIntegration()
@@ -377,6 +524,31 @@ void startShellIntegration()
 	// or the installed one's
 	setUserTasksApplier([](const QList<UserTask> &tasks) {
 		applyLauncherTasks(desktopDataHome(), desktopLauncher(), tasks, installedHere());
+	});
+#elif defined(Q_OS_MACOS)
+	writeFinderMenuTexts();
+	if (!QSettings().contains(kContextMenuEnabled) && installedHere())
+	{
+		QSettings().setValue(kContextMenuEnabled, unsigned(ContextMenuOn));
+		registerShellExtension(false);
+	}
+	// the tasks in the Dock menu, done by this LibreMerge
+	setUserTasksApplier([](const QList<UserTask> &tasks) {
+		static QMenu *dock = nullptr;
+		if (dock == nullptr)
+		{
+			dock = new QMenu();
+			dock->setAsDockMenu();
+		}
+		dock->clear();
+		for (const UserTask &task : tasks)
+		{
+			const QStringList arguments = task.arguments;
+			QObject::connect(dock->addAction(task.text), &QAction::triggered, dock, [arguments]() {
+				if (shellRequestHandler())
+					shellRequestHandler()(arguments);
+			});
+		}
 	});
 #endif
 }

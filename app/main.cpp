@@ -17,6 +17,7 @@
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QRadioButton>
+#include <QDesktopServices>
 #include <QImageReader>
 #include <QPageSize>
 #include <QPainter>
@@ -147,7 +148,7 @@
 #include "SystemPdfPlugin.h"
 #endif
 #ifdef Q_OS_MACOS
-#include "MacServices.h"
+#include "MacPlatform.h"
 #endif
 
 // engine (folder-compare image hook)
@@ -376,7 +377,14 @@ int runCommandLine(const lm::CommandLine &cmd)
 	// the command line minimizes it (CMainFrame::ActivateFrame)
 	const bool savedMaximized = window.restoreWindowPlacement();
 #ifdef Q_OS_MACOS
-	lm::installMacServices(&window);
+	// the Finder menu's comparisons (its libremerge:// URL) and the Dock
+	// menu's tasks, in this window
+	QDesktopServices::setUrlHandler(QStringLiteral("libremerge"), &window, "openShellUrl");
+	lm::setShellRequestHandler([&window](const QStringList &arguments) {
+		QMetaObject::invokeMethod(&window, [&window, arguments]() {
+			window.openShellRequest(arguments);
+		}, Qt::QueuedConnection);
+	});
 #endif
 	if (compareAsOnSelector)
 		window.openSelectorWithCompareAsMenu(cmd.paths);
@@ -389,6 +397,10 @@ int runCommandLine(const lm::CommandLine &cmd)
 	else
 		window.show();
 	const int status = QApplication::exec();
+#ifdef Q_OS_MACOS
+	QDesktopServices::unsetUrlHandler(QStringLiteral("libremerge"));
+	lm::setShellRequestHandler(nullptr);
+#endif
 	// -enableexitcode: the last comparison's result, 0 identical, 1
 	// different, 2 an error or none (ConvertLastCompareResultToExitCode)
 	if (cmd.enableExitCode)
@@ -19253,6 +19265,17 @@ int main(int argc, char *argv[])
 						menu->close();
 					}, "Compare As menu");
 			};
+			// over a window of the application in front, as LibreMerge's
+			// own is when the menu opens: an application in the background
+			// has its popup closed as it opens
+			QWidget host;
+			host.resize(200, 100);
+			host.show();
+			host.activateWindow();
+#ifdef Q_OS_MACOS
+			lm::activateAppForTest();
+#endif
+			QCoreApplication::processEvents();
 			QStringList texts;
 			for (const NewComparisonView::CompareAsChoice &choice : NewComparisonView::compareAsChoices())
 				texts.append(choice.text);
@@ -19263,11 +19286,23 @@ int main(int argc, char *argv[])
 			answerMenu(QStringLiteral("compareAsArchive"));
 			check(lm::chooseCompareAsWindow() == WindowType::Folder,
 				"Compare As at the mouse: Archive compares as folders (upstream drops it)");
+			// what came back when it is not what was picked
+			const auto picked = [](const std::optional<WindowType> &window) {
+				if (window.has_value())
+					printf("  (picked: %d)\n", int(*window));
+				else
+					printf("  (picked: none)\n");
+			};
 			answerMenu(QStringLiteral("compareAsTable"));
-			check(lm::chooseCompareAsWindow() == WindowType::Table, "Compare As at the mouse: Table");
+			const std::optional<WindowType> table = lm::chooseCompareAsWindow();
+			if (table != WindowType::Table)
+				picked(table);
+			check(table == WindowType::Table, "Compare As at the mouse: Table");
 			answerMenu(QString());
-			check(!lm::chooseCompareAsWindow().has_value(),
-				"Compare As at the mouse: closed with nothing picked, none");
+			const std::optional<WindowType> none = lm::chooseCompareAsWindow();
+			if (none.has_value())
+				picked(none);
+			check(!none.has_value(), "Compare As at the mouse: closed with nothing picked, none");
 		}
 		// and from the selection screen, where no menu opens at the mouse
 		{
@@ -19302,6 +19337,131 @@ int main(int argc, char *argv[])
 			}
 			check(view != nullptr && view->paths() == QStringList({ left, right }),
 				"on the selection screen: the paths, Text picked from its menu");
+		}
+
+		// the Finder menu's URL (macOS), which any program may open: what
+		// the extension sends, and nothing else
+		{
+			const QString a = dir.filePath(QStringLiteral("one & two=3+4 ção.txt"));
+			const QString b = dir.filePath(QStringLiteral("other #1?.txt"));
+			for (const QString &path : { a, b })
+			{
+				QFile file(path);
+				if (!file.open(QIODevice::WriteOnly) || file.write(path.toUtf8()) <= 0)
+					return 2;
+			}
+			// as the extension encodes them: all but letters, digits, "-._~/"
+			const auto url = [](const QStringList &paths, const QString &more = QString()) {
+				QStringList query;
+				for (const QString &path : paths)
+					query.append(QStringLiteral("path=")
+						+ QString::fromLatin1(QUrl::toPercentEncoding(path, "/")));
+				if (!more.isEmpty())
+					query.append(more);
+				return QUrl(QStringLiteral("libremerge://compare?") + query.join(QLatin1Char('&')),
+					QUrl::StrictMode);
+			};
+			const bool include = lm::includeSubfolders();
+			lm::saveIncludeSubfolders(false);
+			check(lm::shellUrlArguments(url({ a, b })) == QStringList({ a, b })
+					&& lm::shellUrlArguments(url({ a, b }, QStringLiteral("alter=1")))
+						== QStringList({ QStringLiteral("-r"), a, b }),
+				"URL: the paths as they are, the modifier's -r");
+			check(lm::shellUrlArguments(url({ a, b }, QStringLiteral("as=1")))
+						== QStringList({ a, b, QStringLiteral("-show-compare-as-menu") })
+					&& lm::shellUrlArguments(url({ a })) == QStringList({ a }),
+				"URL: Compare As for two, one item alone for Compare...");
+			bool launched = true;
+			const bool plain = lm::shellUrlArguments(url({ a, b }), &launched).has_value() && !launched;
+			check(plain && lm::shellUrlArguments(url({ a, b }, QStringLiteral("launch=1")), &launched)
+					== QStringList({ a, b }) && launched,
+				"URL: launch=1, LibreMerge launched for it");
+			const QString there = QString::fromLatin1(QUrl::toPercentEncoding(a, "/"));
+			const QStringList refused = {
+				QStringLiteral("libremerge://compare?path=") + there + QStringLiteral("&cfg=Settings/x%3D1"),
+				QStringLiteral("libremerge://run?path=") + there,
+				QStringLiteral("http://compare?path=") + there,
+				QStringLiteral("libremerge://compare?path=-noninteractive&path=") + there,
+				QStringLiteral("libremerge://compare?path=relative.txt&path=") + there,
+				QStringLiteral("libremerge://compare?path=") + there + QStringLiteral("&path=/nowhere/x"),
+				QStringLiteral("libremerge://compare?as=1&path=") + there,
+				QStringLiteral("libremerge://compare?as=1&as=1&path=") + there + QStringLiteral("&path=") + there,
+				QStringLiteral("libremerge://compare?launch=2&path=") + there,
+				QStringLiteral("libremerge://compare?path=") + there + QStringLiteral("#x"),
+				QStringLiteral("libremerge://compare"),
+			};
+			bool none = true;
+			for (const QString &other : refused)
+				none = none && !lm::shellUrlArguments(QUrl(other)).has_value();
+			none = none && !lm::shellUrlArguments(url({ a, b, a, b })).has_value();
+			check(none, "URL: another option, host, scheme, a path not there, four: nothing");
+			lm::saveIncludeSubfolders(include);
+
+			// in the window, its Compare As picked from the menu at the mouse
+			MainWindow window;
+			window.show();
+			answerDialogForTest(&window, []() -> QWidget * {
+					QWidget *popup = QApplication::activePopupWidget();
+					return popup != nullptr && popup->objectName() == QStringLiteral("compareAsMenu")
+						? popup : nullptr;
+				},
+				[](QWidget *menu) {
+					if (QAction *action = menu->findChild<QAction *>(QStringLiteral("compareAsBinary")))
+						action->trigger();
+					menu->close();
+				}, "the Finder menu's Compare As menu");
+			window.openShellUrl(url({ a, b }, QStringLiteral("as=1")));
+			QElapsedTimer waited;
+			waited.start();
+			HexCompareView *hex = nullptr;
+			while (hex == nullptr && waited.elapsed() < 10000)
+			{
+				QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+				hex = window.findChild<HexCompareView *>();
+			}
+			check(hex != nullptr, "URL in the window: Binary picked from Compare As, its comparison");
+			// its tab with the "&" of the name, which a tab bar hides alone
+			auto *tabs = window.findChild<QTabWidget *>();
+			const int hexTab = tabs != nullptr && hex != nullptr ? tabs->indexOf(hex) : -1;
+			check(hexTab >= 0 && tabs->tabText(hexTab).startsWith(QStringLiteral("one && two=3+4")),
+				"URL in the window: the tab's title with the name's \"&\" shown");
+			// and a task of the Dock menu: a new text comparison
+			const int before = window.findChildren<FileCompareView *>().size();
+			window.openShellRequest({ QStringLiteral("-new"), QStringLiteral("-t"), QStringLiteral("text") });
+			check(window.findChildren<FileCompareView *>().size() == before + 1,
+				"Dock menu's New Text Compare: a blank comparison in the window");
+		}
+		// Compare As called off: LibreMerge quits when the request launched
+		// it, its blank comparison of the startup all there is, and stays
+		// otherwise
+		{
+			const QString a = dir.filePath(QStringLiteral("one & two=3+4 ção.txt"));
+			const QString b = dir.filePath(QStringLiteral("other #1?.txt"));
+			const QStringList arguments = { a, b, QStringLiteral("-show-compare-as-menu") };
+			const auto callOff = []() {
+				answerDialogForTest(qApp, []() -> QWidget * {
+						QWidget *popup = QApplication::activePopupWidget();
+						return popup != nullptr && popup->objectName() == QStringLiteral("compareAsMenu")
+							? popup : nullptr;
+					},
+					[](QWidget *menu) { menu->close(); }, "the Compare As menu called off");
+			};
+			const bool quitOnClose = QApplication::quitOnLastWindowClosed();
+			QApplication::setQuitOnLastWindowClosed(false);
+			MainWindow running;
+			running.openBlankComparison();
+			running.show();
+			callOff();
+			running.openShellRequest(arguments);
+			MainWindow launchedFor;
+			launchedFor.openBlankComparison();
+			launchedFor.show();
+			callOff();
+			launchedFor.openShellRequest(arguments, true);
+			QCoreApplication::processEvents();
+			check(running.isVisible() && !launchedFor.isVisible(),
+				"Compare As called off: quits when launched for it, else stays");
+			QApplication::setQuitOnLastWindowClosed(quitOnClose);
 		}
 
 		// the file managers' menus written for each state of the menu
@@ -22193,9 +22353,6 @@ int main(int argc, char *argv[])
 		lm::StarPrompt::instance()->noteAppStarted();
 
 	MainWindow window;
-#ifdef Q_OS_MACOS
-	lm::installMacServices(&window);
-#endif
 	const QStringList args = parser.positionalArguments();
 	if (parser.isSet(newOpt))
 	{
