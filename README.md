@@ -49,11 +49,7 @@ brew install --cask iagodpassos/tap/libremerge
 
 **Manual**: download `LibreMerge-<version>.dmg` from the [releases page](https://github.com/iagodpassos/libremerge/releases), open it and drag LibreMerge to Applications.
 
-LibreMerge is not yet notarized by Apple, so the first launch needs one extra step: right-click the app → **Open** (or allow it under **System Settings → Privacy & Security**). If macOS still refuses ("app is damaged"), clear the download quarantine once:
-
-```sh
-xattr -d com.apple.quarantine /Applications/LibreMerge.app
-```
+The dmg is signed with a Developer ID and notarized by Apple (since 1.8.0), so it opens like any app downloaded from the internet.
 
 You can also launch comparisons from the terminal:
 
