@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- the Mac App Store edition (make_mas.sh fills in the team) -->
+	<key>com.apple.application-identifier</key>
+	<string>@TEAM_ID@.org.libremerge.LibreMerge</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>@TEAM_ID@</string>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- the files and folders the user picks or drops, and those the user
+	     let it open again (security-scoped bookmarks) -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<!-- the Finder extension reads the menu's options from here -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>@TEAM_ID@.org.libremerge.LibreMerge</string>
+	</array>
+</dict>
+</plist>

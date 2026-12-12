@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- the Finder extension of the Mac App Store edition (make_mas.sh
+	     fills in the team) -->
+	<key>com.apple.application-identifier</key>
+	<string>@TEAM_ID@.org.libremerge.LibreMerge.FinderSync</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>@TEAM_ID@</string>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- LibreMerge's menu options, which it writes to the group: the
+	     Mac App Store takes no exception to the sandbox -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>@TEAM_ID@.org.libremerge.LibreMerge</string>
+	</array>
+</dict>
+</plist>
