@@ -2,8 +2,9 @@
 // LibreMerge's menu in the Finder: WinMerge's shell extension
 // (WinMergeContextMenu) as a Finder Sync extension. The menu is the simple
 // one or the advanced one by ContextMenuEnabled, read from LibreMerge's
-// preferences through the sandbox's exception for them, in the texts
-// LibreMerge wrote there in its language; the left and middle items picked
+// preferences through the sandbox's exception for them (from the app group
+// LibreMerge writes them to in the Mac App Store edition, which takes no
+// such exception), in the texts LibreMerge wrote there in its language; the left and middle items picked
 // (upstream's FirstSelection and SecondSelection) are the extension's own
 // preferences, which the sandbox lets it write. A comparison opens in the
 // LibreMerge this extension came with, through its libremerge:// URL: the
@@ -47,15 +48,32 @@ typedef NS_ENUM(NSInteger, LMMenuState) {
 	return self;
 }
 
+/** The preferences of the app group shared with LibreMerge (LMAppGroup in
+    Info.plist, the Mac App Store edition's), nil without one. */
+static NSUserDefaults *groupDefaults(void)
+{
+	static NSUserDefaults *defaults = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		id group = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"LMAppGroup"];
+		if ([group isKindOfClass:[NSString class]] && [group length] > 0)
+			defaults = [[NSUserDefaults alloc] initWithSuiteName:group];
+	});
+	return defaults;
+}
+
 /** A value of LibreMerge's preferences, as they are now. */
 static id hostValue(NSString *key)
 {
+	if (groupDefaults() != nil)
+		return [groupDefaults() objectForKey:key];
 	return CFBridgingRelease(CFPreferencesCopyAppValue((__bridge CFStringRef)key, kHostDomain));
 }
 
 static NSInteger contextMenuFlags(void)
 {
-	CFPreferencesAppSynchronize(kHostDomain);
+	if (groupDefaults() == nil)
+		CFPreferencesAppSynchronize(kHostDomain);
 	id flags = hostValue(@"ContextMenuEnabled");
 	return [flags isKindOfClass:[NSNumber class]] ? [flags integerValue] : 0;
 }

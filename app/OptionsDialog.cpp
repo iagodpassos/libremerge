@@ -13,6 +13,7 @@
 #include "ItemCheckStyle.h"
 #include "MessageBoxes.h"
 #include "OptionsFile.h"
+#include "SandboxAccess.h"
 #include "Settings.h"
 #include "ShellIntegration.h"
 #include "SubeditList.h"
@@ -1682,8 +1683,11 @@ QWidget *OptionsDialog::buildSystemPage()
 	connect(browseFilters, &QPushButton::clicked, this, [this]() {
 		const QString path = QFileDialog::getExistingDirectory(this, tr("Open"),
 			m_editFilterFolder->text());
-		if (!path.isEmpty())
-			m_editFilterFolder->setText(QDir::toNativeSeparators(path));
+		if (path.isEmpty())
+			return;
+		// in the App Sandbox, open in later runs too
+		lm::allowFolder(path);
+		m_editFilterFolder->setText(QDir::toNativeSeparators(path));
 	});
 
 	auto *tempGroup = new QGroupBox(tr("Temporary files folder"), page);
@@ -1705,10 +1709,62 @@ QWidget *OptionsDialog::buildSystemPage()
 	connect(browseTemp, &QPushButton::clicked, this, [this]() {
 		const QString path = QFileDialog::getExistingDirectory(this, QString(),
 			m_editTempFolder->text());
-		if (!path.isEmpty())
-			m_editTempFolder->setText(QDir::toNativeSeparators(path));
+		if (path.isEmpty())
+			return;
+		lm::allowFolder(path);
+		m_editTempFolder->setText(QDir::toNativeSeparators(path));
 	});
 	box->addWidget(tempGroup);
+
+	// the Mac App Store edition's: the folders LibreMerge may open in the
+	// App Sandbox, added here or when it asked for one, taken away here at
+	// once (LibreMerge's own, upstream having no sandbox)
+	if (lm::inAppSandbox())
+	{
+		auto *allowed = new QGroupBox(tr("Folders LibreMerge may open"), page);
+		allowed->setObjectName(QStringLiteral("allowedFoldersGroup"));
+		auto *allowedLayout = new QVBoxLayout(allowed);
+		auto *note = new QLabel(tr("LibreMerge opens the files and folders you pick, drop on it "
+			"or open it with, and those in these folders without asking."), allowed);
+		note->setWordWrap(true);
+		allowedLayout->addWidget(note);
+		auto *list = new QListWidget(allowed);
+		list->setObjectName(QStringLiteral("allowedFolders"));
+		allowedLayout->addWidget(list);
+		auto *buttons = new QHBoxLayout;
+		auto *add = new QPushButton(tr("&Add..."), allowed);
+		add->setObjectName(QStringLiteral("allowFolder"));
+		auto *remove = new QPushButton(tr("Re&move"), allowed);
+		remove->setObjectName(QStringLiteral("forgetFolder"));
+		buttons->addWidget(add);
+		buttons->addWidget(remove);
+		buttons->addStretch(1);
+		allowedLayout->addLayout(buttons);
+		const auto fill = [list, remove]() {
+			list->clear();
+			for (const QString &folder : lm::allowedFolders())
+			{
+				auto *item = new QListWidgetItem(QDir::toNativeSeparators(folder), list);
+				item->setData(Qt::UserRole, folder);
+			}
+			remove->setEnabled(list->currentItem() != nullptr);
+		};
+		connect(list, &QListWidget::currentItemChanged, remove,
+			[remove](QListWidgetItem *current) { remove->setEnabled(current != nullptr); });
+		connect(add, &QPushButton::clicked, this, [this, fill]() {
+			if (lm::askToAllowFolder(this))
+				fill();
+		});
+		connect(remove, &QPushButton::clicked, this, [list, fill]() {
+			if (const QListWidgetItem *item = list->currentItem())
+			{
+				lm::forgetFolder(item->data(Qt::UserRole).toString());
+				fill();
+			}
+		});
+		fill();
+		box->addWidget(allowed);
+	}
 	box->addStretch(1);
 	return page;
 }
@@ -1751,8 +1807,11 @@ QWidget *OptionsDialog::buildBackupPage()
 	connect(browse, &QPushButton::clicked, this, [this]() {
 		const QString path = QFileDialog::getExistingDirectory(this, QString(),
 			m_editBackupFolder->text());
-		if (!path.isEmpty())
-			m_editBackupFolder->setText(QDir::toNativeSeparators(path));
+		if (path.isEmpty())
+			return;
+		// in the App Sandbox, open in later runs too
+		lm::allowFolder(path);
+		m_editBackupFolder->setText(QDir::toNativeSeparators(path));
 	});
 
 	box->addWidget(new QLabel(tr("Backup filename:"), page));

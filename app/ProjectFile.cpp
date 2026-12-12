@@ -2,6 +2,7 @@
 #include "pch.h"
 #include "ProjectFile.h"
 #include "Environment.h"
+#include "SandboxAccess.h"
 
 #include <limits>
 #include <QDir>
@@ -226,6 +227,9 @@ bool ProjectFile::read(const QString &path, QString *error)
 bool ProjectFile::save(const QString &path, QString *error) const
 {
 	QSaveFile file(path);
+	// in the App Sandbox, a file the user picked alone, in a folder that
+	// takes no other file: written in place
+	file.setDirectWriteFallback(lm::inAppSandbox());
 	if (!file.open(QIODevice::WriteOnly))
 	{
 		if (error != nullptr)

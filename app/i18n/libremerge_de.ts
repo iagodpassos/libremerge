@@ -1201,6 +1201,17 @@ Bitte deaktivieren Sie den Anzeigefilter oder passen Sie die Filtereinstellungen
         <source>Failed to execute external editor: %1</source>
         <translation>Konnte externen Editor nicht ausführen: %1</translation>
     </message>
+    <message>
+        <source>To keep the backup beside the file, LibreMerge needs your permission to write in its folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Um die Sicherung neben der Datei abzulegen, benötigt LibreMerge Ihre Erlaubnis, in deren Ordner zu schreiben:
+%1
+
+Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordneten Ordner.</translation>
+    </message>
 </context>
 <context>
     <name>FilepathEdit</name>
@@ -5344,6 +5355,26 @@ Restart required.&quot;.</translatorcomment>
         <source>Detect archive type from file signature</source>
         <translation>Archivtyp aus der Dateisignatur ermitteln</translation>
     </message>
+    <message>
+        <source>Folders LibreMerge may open</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Ordner, die LibreMerge öffnen darf</translation>
+    </message>
+    <message>
+        <source>LibreMerge opens the files and folders you pick, drop on it or open it with, and those in these folders without asking.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge öffnet die Dateien und Ordner, die Sie auswählen, darauf ablegen oder damit öffnen, und die in diesen Ordnern ohne Nachfrage.</translation>
+    </message>
+    <message>
+        <source>&amp;Add...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Hinzufügen...</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Entfernen</translation>
+    </message>
 </context>
 <context>
     <name>PaneSearch</name>
@@ -5531,6 +5562,48 @@ von2	zu2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Datei erstellen ist fehlgeschlagen:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxAccess</name>
+    <message>
+        <source>Allow</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Erlauben</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open the folder:
+%1
+
+Click Allow to let it open this folder, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge benötigt Ihre Erlaubnis, um den Ordner zu öffnen:
+%1
+
+Klicken Sie auf Erlauben, damit es diesen Ordner öffnen kann, oder wählen Sie einen übergeordneten Ordner.</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open:
+%1
+
+Click Allow to let it open the folder shown, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge benötigt Ihre Erlaubnis zum Öffnen von:
+%1
+
+Klicken Sie auf Erlauben, damit es den angezeigten Ordner öffnen kann, oder wählen Sie einen übergeordneten Ordner.</translation>
+    </message>
+    <message>
+        <source>The folder picked does not hold:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Der gewählte Ordner enthält nicht:
+%1</translation>
+    </message>
+    <message>
+        <source>Pick a folder for LibreMerge to open, with the files and folders in it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Wählen Sie einen Ordner, den LibreMerge öffnen darf, samt der Dateien und Ordner darin.</translation>
     </message>
 </context>
 <context>

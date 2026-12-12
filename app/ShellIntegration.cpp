@@ -6,7 +6,11 @@
 #include "FileFilterCombo.h"
 #include "FileFilters.h"
 #include "NewComparisonView.h"
+#include "SandboxAccess.h"
 #include "ShellMenus.h"
+#ifdef Q_OS_MACOS
+#include "MacPlatform.h"
+#endif
 
 #include <QAction>
 #include <QApplication>
@@ -113,6 +117,9 @@ bool runPluginKit(const QStringList &arguments, QString *output)
     extension off). */
 bool finderExtensionInUse()
 {
+	// the sandbox runs no pluginkit: the system says it
+	if (inAppSandbox())
+		return finderExtensionEnabled();
 	QString output;
 	if (!runPluginKit({ QStringLiteral("-m"), QStringLiteral("-i"), kFinderExtension }, &output))
 		return false;
@@ -138,6 +145,8 @@ void writeFinderMenuTexts()
 		const QString text = plainLabel(item.text);
 		if (settings.value(key).toString() != text)
 			settings.setValue(key, text);
+		// and where the Mac App Store edition's extension reads them
+		setAppGroupValue(QStringLiteral("ShellMenu.") + shellCommandName(item.command), text);
 	}
 }
 #endif
@@ -182,6 +191,9 @@ unsigned contextMenuFlags()
 void setContextMenuFlags(unsigned flags)
 {
 	QSettings().setValue(kContextMenuEnabled, flags);
+#ifdef Q_OS_MACOS
+	setAppGroupValue(kContextMenuEnabled, flags);
+#endif
 	refreshShellMenus();
 }
 
@@ -429,6 +441,14 @@ bool registerShellExtension(bool unregister, QString *error)
 		return removeShellMenus(desktopDataHome(), nullptr, error);
 	return writeShellMenus(desktopDataHome(), desktopLauncher(), contextMenuFlags(), nullptr, error);
 #elif defined(Q_OS_MACOS)
+	// in the sandbox, only the user turns it on or off, in System Settings
+	// (the Mac App Store edition's way: LibreMerge's own, upstream's
+	// installer registering its extension)
+	if (inAppSandbox())
+	{
+		showFinderExtensionSettings();
+		return true;
+	}
 	// the extension of this LibreMerge made known to the system, then used
 	// or ignored, as System Settings > Login Items & Extensions turns it
 	// on or off
@@ -556,8 +576,12 @@ void startShellIntegration()
 	if (!QSettings().contains(kContextMenuEnabled) && installedHere())
 	{
 		QSettings().setValue(kContextMenuEnabled, unsigned(ContextMenuOn));
-		registerShellExtension(false);
+		// the sandbox's extension waits for the user to turn it on in
+		// System Settings: nothing at startup turns it on for them
+		if (!inAppSandbox())
+			registerShellExtension(false);
 	}
+	setAppGroupValue(kContextMenuEnabled, contextMenuFlags());
 	// the tasks in the Dock menu, done by this LibreMerge
 	setUserTasksApplier([](const QList<UserTask> &tasks) {
 		static QMenu *dock = nullptr;
@@ -605,6 +629,8 @@ void clearAllRecentItems()
 	settings.remove(QStringLiteral("RecentComparisons/List"));
 	settings.remove(fileFilterHistoryKey());
 	NewComparisonView::clearSavedHistory();
+	// in the App Sandbox, the access kept to what was opened, too
+	forgetRememberedPaths();
 	// the fields that show them, at once
 	for (QWidget *widget : QApplication::allWidgets())
 	{

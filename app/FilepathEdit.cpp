@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FilepathEdit.h"
 #include "EngineOptions.h"
+#include "SandboxAccess.h"
 
 #include <QAction>
 #include <QApplication>
@@ -406,9 +407,11 @@ void FilepathEdit::acceptEditing()
 			}
 			else
 			{
-				// posted, as upstream's EN_USER_FILE_SELECTED
+				// posted, as upstream's EN_USER_FILE_SELECTED; in the App
+				// Sandbox, once the user let LibreMerge open it
 				QMetaObject::invokeMethod(this, [this, typed]() {
-					emit fileSelected(typed, QString());
+					if (lm::ensureAccess(this, { typed }))
+						emit fileSelected(typed, QString());
 				}, Qt::QueuedConnection);
 			}
 		}
@@ -443,7 +446,8 @@ void FilepathEdit::openRecent(const QString &path)
 		setOriginalText(tr("File not found: %1").arg(path));
 		return;
 	}
-	emit fileSelected(path, QString());
+	if (lm::ensureAccess(this, { path }))
+		emit fileSelected(path, QString());
 }
 
 void FilepathEdit::openClipboard()
@@ -480,7 +484,8 @@ void FilepathEdit::selectFile()
 		: slash == 0 ? QStringLiteral("/") : QString();
 	const QString chosen = s_openDialog ? s_openDialog(folder)
 		: QFileDialog::getOpenFileName(this, tr("Open"), folder, tr("All Files (*)"));
-	if (!chosen.isEmpty())
+	// in the App Sandbox, kept for later runs
+	if (!chosen.isEmpty() && lm::ensureAccess(this, { chosen }))
 		emit fileSelected(chosen, QString());
 }
 

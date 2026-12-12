@@ -10,6 +10,7 @@
 #include "FileOps.h"
 #include "Icons.h"
 #include "MessageBoxes.h"
+#include "SandboxAccess.h"
 #include "Theme.h"
 #include "SyntaxColors.h"
 #include <windows.h> // ports: COLOR_*
@@ -1888,6 +1889,9 @@ void FolderCompareView::openParentFolders()
 	// a disabled ".." goes nowhere (OpenParentDirectory)
 	QStringList parents;
 	if (upwardDirectory(&parents) != Upward::Regular)
+		return;
+	// in the App Sandbox, folders above the ones given are asked for
+	if (!lm::ensureAccess(this, parents))
 		return;
 	if (QGuiApplication::keyboardModifiers() & Qt::ControlModifier)
 		emit openFolderComparisonRequested(parents);

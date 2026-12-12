@@ -11,7 +11,9 @@
 #include <QStandardPaths>
 #include <QUrl>
 
+#include "FileOps.h"
 #include "MessageBoxes.h"
+#include "SandboxAccess.h"
 
 namespace
 {
@@ -151,8 +153,12 @@ std::optional<QString> createAndSelectReplaceList(QWidget *parent, bool regex)
 	else
 	{
 #ifdef Q_OS_MACOS
-		// the default text editor: a .tsv may belong to a spreadsheet
-		QProcess::startDetached(QStringLiteral("/usr/bin/open"), { QStringLiteral("-t"), path });
+		// the default text editor: a .tsv may belong to a spreadsheet; in
+		// the App Sandbox, through LaunchServices
+		const QStringList open{ QStringLiteral("/usr/bin/open"), QStringLiteral("-t"), path };
+		bool started = false;
+		if (!inAppSandbox() || !openThroughLaunchServices(open, &started))
+			QProcess::startDetached(open.first(), open.mid(1));
 #else
 		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 #endif

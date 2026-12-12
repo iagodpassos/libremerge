@@ -4,6 +4,10 @@
 #include "EngineOptions.h"
 #include "MessageBoxes.h"
 #include "OptionsDialog.h"
+#include "SandboxAccess.h"
+#ifdef Q_OS_MACOS
+#include "MacPlatform.h"
+#endif
 
 #include <QDir>
 #include <QFile>
@@ -191,7 +195,20 @@ BackupResult makeBackup(bool folder, const QString &path)
 
 bool createBackup(QWidget *parent, bool folder, const QString &path)
 {
-	const BackupResult result = makeBackup(folder, path);
+	BackupResult result = makeBackup(folder, path);
+	// in the App Sandbox, a file opened alone leaves its folder shut: the
+	// folder asked for, once, and the backup made again (LibreMerge's own)
+	if (!result.success && result.attempted && !result.backupPath.isEmpty() && inAppSandbox())
+	{
+		const QString where = QFileInfo(result.backupPath).absolutePath();
+		if (!QFileInfo(where).isWritable()
+			&& requestFolderAccess(parent, where, QCoreApplication::translate("FileOps",
+				"To keep the backup beside the file, LibreMerge needs your permission "
+				"to write in its folder:\n%1\n\n"
+				"Click Allow to give it, or pick a folder above it.")
+				.arg(QDir::toNativeSeparators(where))))
+			result = makeBackup(folder, path);
+	}
 	if (result.success || !result.attempted)
 		return true;
 	QString file = path;
@@ -253,7 +270,11 @@ QString askSaveAsPath(QWidget *parent, const QString &title, const QString &star
 {
 	if (s_saveAsAnswer)
 		return s_saveAsAnswer(start);
-	return QFileDialog::getSaveFileName(parent, title, start, filter);
+	const QString path = QFileDialog::getSaveFileName(parent, title, start, filter);
+	// in the App Sandbox, written beyond Qt's files too
+	if (!path.isEmpty())
+		holdAccess(path);
+	return path;
 }
 
 void setSaveAsPathForTest(std::function<QString(const QString &)> answer)
@@ -308,6 +329,40 @@ QStringList externalEditorCommand(const QString &file, int line)
 	return QProcess::splitCommand(command);
 }
 
+#ifdef Q_OS_MACOS
+bool openThroughLaunchServices(const QStringList &command, bool *started)
+{
+	if (command.isEmpty() || (command.first() != QLatin1String("/usr/bin/open")
+			&& command.first() != QLatin1String("open")))
+		return false;
+	QString app;
+	QStringList files;
+	for (qsizetype i = 1; i < command.size(); ++i)
+	{
+		const QString &argument = command.at(i);
+		if (argument == QLatin1String("-a") && i + 1 < command.size())
+			app = command.at(++i);
+		else if (argument == QLatin1String("-e"))
+			app = QStringLiteral("/System/Applications/TextEdit.app");
+		else if (argument.startsWith(QLatin1Char('-')))
+			continue; // -t, the default text editor; -g, -n, -F, -W
+		else
+			files.append(argument);
+	}
+	if (!app.isEmpty())
+	{
+		app = applicationPath(app);
+		if (app.isEmpty())
+		{
+			*started = false;
+			return true;
+		}
+	}
+	*started = openWithApplication(files, app);
+	return true;
+}
+#endif
+
 void setExternalEditorForTest(std::function<bool(const QStringList &)> run)
 {
 	externalEditorForTest() = std::move(run);
@@ -317,9 +372,18 @@ bool openInExternalEditor(QWidget *parent, const QString &file, int line)
 {
 	const QStringList command = externalEditorCommand(file, line);
 	bool started = false;
+	bool done = false;
 	if (externalEditorForTest())
+	{
 		started = externalEditorForTest()(command);
-	else
+		done = true;
+	}
+#ifdef Q_OS_MACOS
+	// the App Sandbox runs no open, LaunchServices does it
+	else if (inAppSandbox())
+		done = openThroughLaunchServices(command, &started);
+#endif
+	if (!done)
 		started = !command.isEmpty() && QProcess::startDetached(command.first(), command.mid(1));
 	if (!started)
 		showError(parent, QCoreApplication::translate("FileOps",

@@ -61,6 +61,7 @@ qt_add_executable(LibreMerge
   ShellIntegration.cpp
   ShellMenus.cpp
   FileOps.cpp
+  SandboxAccess.cpp
   GoToDialog.cpp
   FindText.cpp
   PaneSearch.cpp
@@ -118,7 +119,8 @@ qt_add_resources(LibreMerge "diffimages"
 if(APPLE)
   enable_language(OBJCXX)
   target_sources(LibreMerge PRIVATE MacPlatform.mm)
-  target_link_libraries(LibreMerge PRIVATE "-framework AppKit")
+  target_link_libraries(LibreMerge PRIVATE "-framework AppKit"
+    "-framework FinderSync" "-framework UniformTypeIdentifiers")
 endif()
 
 # WinMerge's preset file filters and the template of a new one, shipped as

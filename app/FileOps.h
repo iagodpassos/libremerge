@@ -91,6 +91,14 @@ void setOpenPathForTest(std::function<QString(const QString &start)> answer);
     Options > System, its %VAR% variables expanded, $linenum the line and
     $file the file (put at the end when the command does not say where);
     an error box when it cannot start. */
+#ifdef Q_OS_MACOS
+/** open's command line (/usr/bin/open -t, -e or -a an application, and the
+    files), done through LaunchServices, as the App Sandbox runs no open:
+    false for another command; started, whether the application was asked
+    to open the files. */
+bool openThroughLaunchServices(const QStringList &command, bool *started);
+#endif
+
 bool openInExternalEditor(QWidget *parent, const QString &file, int line = 1);
 /** The command it would start (for tests): the program and its
     arguments. */

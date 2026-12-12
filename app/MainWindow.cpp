@@ -51,6 +51,7 @@
 #include "ImageFormats.h"
 #include "MessageBoxes.h"
 #include "ProjectFile.h"
+#include "SandboxAccess.h"
 #include "OptionsDialog.h"
 #include "AboutDialog.h"
 #include "ArchiveCompare.h"
@@ -1576,6 +1577,10 @@ void MainWindow::describeSides(QWidget *page, const QStringList &descriptions)
 void MainWindow::openFromCommandLine(const lm::CommandLine &cmd)
 {
 	using Cmd = lm::CommandLine;
+	// in the App Sandbox, paths of the command line and of the Finder's
+	// menu come with no access: asked for, or nothing opens
+	if (!lm::ensureAccess(this, cmd.paths))
+		return;
 	m_escShutdown = cmd.escShutdown;
 	m_exitIfNoDiff = cmd.exitIfNoDiff;
 	m_openingCommandLine = &cmd;
@@ -2410,6 +2415,10 @@ void MainWindow::rememberComparison(const QStringList &paths)
 
 void MainWindow::reopenComparison(const QStringList &paths)
 {
+	// in the App Sandbox, the access kept from when they were opened, or
+	// asked for again
+	if (!lm::ensureAccess(this, paths))
+		return;
 	// 2- and 3-way folder comparisons, archives included (a 3-way folder
 	// entry used to reopen as a file comparison)
 	if (paths.size() == 1)
@@ -2453,7 +2462,7 @@ void MainWindow::openProject()
 
 bool MainWindow::openProjectFile(const QString &path)
 {
-	if (path.isEmpty())
+	if (path.isEmpty() || !lm::ensureAccess(this, { path }))
 		return false;
 	lm::ProjectFile project;
 	QString error;
@@ -2465,6 +2474,13 @@ bool MainWindow::openProjectFile(const QString &path)
 				NewComparisonView::tr("Unknown error opening project file.") + error));
 		return false;
 	}
+	// in the App Sandbox, the paths of every item, asked for at once
+	QStringList allPaths;
+	for (const lm::ProjectFileItem &item : project.items)
+		for (const QString &side : item.paths())
+			allPaths.append(lm::ProjectFile::resolvePath(side, path));
+	if (!lm::ensureAccess(this, allPaths))
+		return false;
 	COptionsMgr *mgr = GetOptionsMgr();
 	using Options::Project::Item;
 	const auto open = [mgr](Item what) {
@@ -2707,6 +2723,10 @@ NewComparisonView *MainWindow::createSelectorTab()
 					using WindowType = lm::CommandLine::WindowType;
 					const QStringList &selected = request.paths;
 					const QList<bool> &readOnly = request.readOnly;
+					// in the App Sandbox, typed or recent paths asked for,
+					// picked ones kept for later runs
+					if (!lm::ensureAccess(this, selected))
+						return;
 					// one file alone: WinMerge's self-compare, which
 					// leaves the selection open whatever the option
 					if (selected.size() == 1)
@@ -2767,7 +2787,8 @@ void MainWindow::gotoFirstDifference()
 
 void MainWindow::handleIncomingPaths(const QStringList &paths)
 {
-	if (paths.isEmpty())
+	// in the App Sandbox, the dropped and opened ones kept for later runs
+	if (paths.isEmpty() || !lm::ensureAccess(this, paths))
 		return;
 
 	// a project file alone opens, as CMainFrame::OnDropFiles does with one

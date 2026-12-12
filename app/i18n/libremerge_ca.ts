@@ -1371,6 +1371,17 @@ Esborreu el filtre de visualització o ajusteu-ne la configuració per a mostrar
         <source>Failed to execute external editor: %1</source>
         <translation>No s&apos;ha pogut executar l&apos;editor extern: %1</translation>
     </message>
+    <message>
+        <source>To keep the backup beside the file, LibreMerge needs your permission to write in its folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Per a desar la còpia de seguretat al costat del fitxer, el LibreMerge necessita el vostre permís per a escriure a la seva carpeta:
+%1
+
+Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</translation>
+    </message>
 </context>
 <context>
     <name>FilepathEdit</name>
@@ -5660,6 +5671,26 @@ Restart required.&quot;.</translatorcomment>
         <source>Detect archive type from file signature</source>
         <translation>Detecta el tipus d&apos;arxiu a partir de la signatura del fitxer</translation>
     </message>
+    <message>
+        <source>Folders LibreMerge may open</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Carpetes que el LibreMerge pot obrir</translation>
+    </message>
+    <message>
+        <source>LibreMerge opens the files and folders you pick, drop on it or open it with, and those in these folders without asking.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El LibreMerge obre els fitxers i carpetes que trieu, hi deixeu anar o hi obriu, i els d&apos;aquestes carpetes sense preguntar.</translation>
+    </message>
+    <message>
+        <source>&amp;Add...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Afegeix...</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Elimina</translation>
+    </message>
 </context>
 <context>
     <name>PaneSearch</name>
@@ -5852,6 +5883,48 @@ de2	a2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>No s&apos;ha pogut crear el fitxer:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxAccess</name>
+    <message>
+        <source>Allow</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Permet</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open the folder:
+%1
+
+Click Allow to let it open this folder, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El LibreMerge necessita el vostre permís per a obrir la carpeta:
+%1
+
+Feu clic a Permet perquè pugui obrir aquesta carpeta, o trieu una carpeta que la contingui.</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open:
+%1
+
+Click Allow to let it open the folder shown, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El LibreMerge necessita el vostre permís per a obrir:
+%1
+
+Feu clic a Permet perquè pugui obrir la carpeta que es mostra, o trieu una carpeta que la contingui.</translation>
+    </message>
+    <message>
+        <source>The folder picked does not hold:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>La carpeta triada no conté:
+%1</translation>
+    </message>
+    <message>
+        <source>Pick a folder for LibreMerge to open, with the files and folders in it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Trieu una carpeta perquè el LibreMerge la pugui obrir, amb els fitxers i carpetes que conté.</translation>
     </message>
 </context>
 <context>

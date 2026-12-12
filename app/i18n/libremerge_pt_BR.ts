@@ -1143,6 +1143,16 @@ Limpe o filtro de exibição ou ajuste o filtro para mostrar todas as linhas ant
         <source>Failed to execute external editor: %1</source>
         <translation>Falha ao executar o editor externo: %1</translation>
     </message>
+    <message>
+        <source>To keep the backup beside the file, LibreMerge needs your permission to write in its folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translation>Para guardar o backup ao lado do arquivo, o LibreMerge precisa da sua permissão para gravar na pasta dele:
+%1
+
+Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
+    </message>
 </context>
 <context>
     <name>FilepathEdit</name>
@@ -4915,6 +4925,22 @@ $linenum: Número da linha atual do cursor</translation>
         <source>Detect archive type from file signature</source>
         <translation>Detectar o tipo de arquivo compactado pela assinatura do arquivo</translation>
     </message>
+    <message>
+        <source>Folders LibreMerge may open</source>
+        <translation>Pastas que o LibreMerge pode abrir</translation>
+    </message>
+    <message>
+        <source>LibreMerge opens the files and folders you pick, drop on it or open it with, and those in these folders without asking.</source>
+        <translation>O LibreMerge abre os arquivos e pastas que você escolhe, solta sobre ele ou abre com ele, e os destas pastas sem perguntar.</translation>
+    </message>
+    <message>
+        <source>&amp;Add...</source>
+        <translation>&amp;Adicionar...</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translation>Re&amp;mover</translation>
+    </message>
 </context>
 <context>
     <name>PaneSearch</name>
@@ -5089,6 +5115,43 @@ de2	para2
 %1</source>
         <translation>Falha ao criar o arquivo:
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxAccess</name>
+    <message>
+        <source>Allow</source>
+        <translation>Permitir</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open the folder:
+%1
+
+Click Allow to let it open this folder, or pick a folder above it.</source>
+        <translation>O LibreMerge precisa da sua permissão para abrir a pasta:
+%1
+
+Clique em Permitir para que ele abra esta pasta, ou escolha uma pasta acima dela.</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open:
+%1
+
+Click Allow to let it open the folder shown, or pick a folder above it.</source>
+        <translation>O LibreMerge precisa da sua permissão para abrir:
+%1
+
+Clique em Permitir para que ele abra a pasta mostrada, ou escolha uma pasta acima dela.</translation>
+    </message>
+    <message>
+        <source>The folder picked does not hold:
+%1</source>
+        <translation>A pasta escolhida não contém:
+%1</translation>
+    </message>
+    <message>
+        <source>Pick a folder for LibreMerge to open, with the files and folders in it.</source>
+        <translation>Escolha uma pasta para o LibreMerge abrir, com os arquivos e pastas dentro dela.</translation>
     </message>
 </context>
 <context>

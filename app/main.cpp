@@ -95,6 +95,7 @@
 #include "WildcardDropList.h"
 #include "OptionsEditorSyntax.h"
 #include "OptionsFile.h"
+#include "SandboxAccess.h"
 #include "Settings.h"
 #include "ShellIntegration.h"
 #include "ShellMenus.h"
@@ -573,6 +574,9 @@ int main(int argc, char *argv[])
 		commandLine = lm::CommandLine::parse(compare);
 		runSettings = std::make_unique<RunSettings>(*commandLine);
 	}
+	// in the App Sandbox, the folders the user let LibreMerge open, the
+	// temporary and backup ones among them, open from the start
+	lm::startAllowedFolders();
 	// this run's temp folder (CMergeApp::SetupTempPath), gone with it, and
 	// those of runs that ended without removing theirs (ExitInstance)
 	lm::setupTempPath();
@@ -710,6 +714,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestShellIntegrationOpt(QStringLiteral("selftest-shell-integration"),
 		QStringLiteral("Exercise Options > Shell Integration, the file manager's menu, the icon menu's tasks, Clear all recent items and Compare As (for testing)"));
 	parser.addOption(selftestShellIntegrationOpt);
+	QCommandLineOption selftestSandboxAccessOpt(QStringLiteral("selftest-sandbox-access"),
+		QStringLiteral("Exercise the App Sandbox's way to the files (Mac App Store edition): what was opened kept, what was not asked for, the allowed folders, a backup's folder (for testing)"));
+	parser.addOption(selftestSandboxAccessOpt);
 	QCommandLineOption selftestEolOpt(QStringLiteral("selftest-eol"),
 		QStringLiteral("Exercise the line endings: files of mixed endings kept, real endings compared and the question about files that end their lines otherwise (for testing)"));
 	parser.addOption(selftestEolOpt);
@@ -20021,6 +20028,320 @@ int main(int argc, char *argv[])
 		return ok ? 0 : 1;
 	}
 
+	if (parser.isSet(selftestSandboxAccessOpt))
+	{
+		// the Mac App Store edition's way to the user's files in the App
+		// Sandbox (SandboxAccess.cpp), on a sandbox of the test's own: what
+		// was opened kept for later runs, what was not asked for through
+		// the open panel, the allowed folders of Options > System, a backup
+		// beside a file its folder was asked for. LibreMerge's own, WinMerge
+		// having no sandbox
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		// as the sandbox names them, the links followed (/private/var)
+		const QString root = QFileInfo(dir.path()).canonicalFilePath();
+		const auto path = [&root](const QString &name) { return root + QLatin1Char('/') + name; };
+		const auto write = [](const QString &file) {
+			QDir().mkpath(QFileInfo(file).path());
+			QFile f(file);
+			if (!f.open(QIODevice::WriteOnly) || f.write("text\n") != 5)
+				std::exit(2);
+		};
+		for (const char *name : { "picked/a.txt", "picked/b.txt", "shut/c.txt", "shut/d.txt",
+				"other/e.txt", "elsewhere/f.txt", "moved/g.txt", "group/h.txt", "group/i.txt",
+				"backup/j.txt", "many/k.txt" })
+			write(path(QLatin1String(name)));
+
+		// outside the sandbox, nothing of it (a run in the real one, of the
+		// Mac App Store edition's bundle, goes on with the test's)
+		if (!lm::inAppSandbox())
+		{
+			check(lm::ensureAccess(nullptr, { path(QStringLiteral("shut/c.txt")) })
+					&& lm::allowedFolders().isEmpty() && lm::rememberedPathsForTest().isEmpty(),
+				"outside the App Sandbox: no question, nothing kept");
+			check(!lm::requestFolderAccess(nullptr, root, QString()) && !lm::askToAllowFolder(nullptr)
+					&& !lm::allowFolder(root),
+				"and no folder asked for nor allowed");
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::SystemPage);
+			check(page->findChild<QGroupBox *>(QStringLiteral("allowedFoldersGroup")) == nullptr,
+				"no allowed folders in Options > System");
+		}
+
+		// the test's sandbox: what this run may read (picked in a dialog,
+		// dropped: reachable), the bookmarks started, the folders given in
+		// the panel, and the panel's answers
+		QSet<QString> reachable;
+		QSet<QString> fromBookmarks;
+		QSet<QString> fromPanel;
+		QStringList stopped;
+		QStringList answers;
+		QList<QPair<QString, QString>> asked; // the folder and the message
+		std::function<void(const QString &)> onAnswer;
+		const auto inside = [](const QSet<QString> &folders, const QString &file) {
+			for (const QString &folder : folders)
+				if (file == folder || file.startsWith(folder + QLatin1Char('/')))
+					return true;
+			return false;
+		};
+		lm::SandboxBackend backend;
+		backend.readable = [&](const QString &file) {
+			return reachable.contains(file) || inside(fromBookmarks, file) || inside(fromPanel, file);
+		};
+		backend.bookmark = [&](const QString &file) {
+			return backend.readable(file) ? QByteArray("bm:") + file.toUtf8() : QByteArray();
+		};
+		backend.start = [&](const QByteArray &bookmark, bool *stale) {
+			*stale = false;
+			const QString file = QString::fromUtf8(bookmark.mid(3));
+			if (!bookmark.startsWith("bm:") || !QFileInfo::exists(file))
+				return QString();
+			fromBookmarks.insert(file);
+			return file;
+		};
+		backend.stop = [&](const QString &file) {
+			fromBookmarks.remove(file);
+			stopped.append(file);
+		};
+		backend.askFolder = [&](QWidget *, const QString &folder, const QString &message) {
+			asked.append({ folder, message });
+			const QString answer = answers.isEmpty() ? QString() : answers.takeFirst();
+			if (!answer.isEmpty())
+			{
+				fromPanel.insert(answer);
+				if (onAnswer)
+					onAnswer(answer);
+			}
+			return answer;
+		};
+		// a new run: the same settings, none of the access
+		const auto newRun = [&]() {
+			reachable.clear();
+			fromBookmarks.clear();
+			fromPanel.clear();
+			stopped.clear();
+			asked.clear();
+			answers.clear();
+			lm::setSandboxForTest(backend);
+		};
+		newRun();
+		check(lm::inAppSandbox(), "in the test's sandbox");
+
+		// run 1: two files picked in a dialog
+		const QString a = path(QStringLiteral("picked/a.txt"));
+		const QString b = path(QStringLiteral("picked/b.txt"));
+		reachable = { a, b };
+		check(lm::ensureAccess(nullptr, { a, b }) && asked.isEmpty(),
+			"files picked open with no question");
+		check(lm::rememberedPathsForTest() == QStringList({ b, a }),
+			"and are kept, the most recent first");
+		check(lm::ensureAccess(nullptr, { a }) && lm::rememberedPathsForTest() == QStringList({ b, a }),
+			"one kept is not kept again");
+
+		// run 2: the bookmark gives it back, with no question
+		newRun();
+		check(lm::ensureAccess(nullptr, { a }) && asked.isEmpty() && fromBookmarks.contains(a),
+			"a later run opens it through its bookmark");
+		check(lm::resumeAccess(b) && fromBookmarks.contains(b), "resumeAccess starts one too");
+
+		// a file of the command line, the Finder's menu, a project: its
+		// folder asked for, the folder shown and the file named
+		const QString c = path(QStringLiteral("shut/c.txt"));
+		const QString shut = path(QStringLiteral("shut"));
+		answers = { shut };
+		check(lm::ensureAccess(nullptr, { c }) && asked.size() == 1, "a file not given is asked for");
+		check(!asked.isEmpty() && asked.first().first == shut
+				&& asked.first().second.contains(QDir::toNativeSeparators(c)),
+			"through its folder, the file named in the message");
+		check(lm::allowedFolders() == QStringList({ shut }), "the folder given is an allowed folder");
+		const QString d = path(QStringLiteral("shut/d.txt"));
+		asked.clear();
+		check(lm::ensureAccess(nullptr, { d }) && asked.isEmpty()
+				&& !lm::rememberedPathsForTest().contains(d),
+			"another file of it opens, kept through the folder");
+
+		// run 3: the allowed folders open from the start
+		newRun();
+		lm::startAllowedFolders();
+		check(fromBookmarks.contains(shut), "startAllowedFolders starts them");
+		check(lm::ensureAccess(nullptr, { d }) && asked.isEmpty(), "and a file in one opens");
+
+		// a folder: the panel at the folder itself
+		const QString other = path(QStringLiteral("other"));
+		answers = { other };
+		check(lm::ensureAccess(nullptr, { other }) && asked.size() == 1
+				&& asked.first().first == other,
+			"a folder not given is asked for at itself");
+
+		// Cancel: nothing opens, nothing more is asked
+		const QString f = path(QStringLiteral("elsewhere/f.txt"));
+		asked.clear();
+		answers = { QString() };
+		check(!lm::ensureAccess(nullptr, { f, c }) && asked.size() == 1,
+			"Cancel declines, the other paths not asked for");
+		// a folder picked that does not hold the file
+		QStringList errors;
+		lm::setMessageSinkForTest([&errors](const QString &text) { errors.append(text); });
+		asked.clear();
+		answers = { path(QStringLiteral("picked")) };
+		check(!lm::ensureAccess(nullptr, { f }) && errors.size() == 1
+				&& errors.first().contains(QDir::toNativeSeparators(f)),
+			"a folder that does not hold it: an error, declined");
+		lm::setMessageSinkForTest([](const QString &) {});
+		check(lm::ensureAccess(nullptr, { path(QStringLiteral("nowhere.txt")), QString() }),
+			"a path not there is for the comparison to report");
+
+		// a bookmark that leads nowhere now is dropped
+		const QString g = path(QStringLiteral("moved/g.txt"));
+		reachable.insert(g);
+		check(lm::ensureAccess(nullptr, { g }) && lm::rememberedPathsForTest().contains(g),
+			"a file kept");
+		QFile::remove(g);
+		newRun();
+		check(!lm::resumeAccess(g) && !lm::rememberedPathsForTest().contains(g),
+			"gone, its bookmark is dropped");
+
+		// the folders taken away, with what was kept under them
+		const QString h = path(QStringLiteral("group/h.txt"));
+		const QString i = path(QStringLiteral("group/i.txt"));
+		const QString group = path(QStringLiteral("group"));
+		reachable = { h };
+		answers = { group };
+		check(lm::ensureAccess(nullptr, { h, i }) && lm::rememberedPathsForTest().contains(h)
+				&& lm::allowedFolders().contains(group),
+			"a file kept and its folder allowed");
+		lm::forgetFolder(group);
+		check(!lm::allowedFolders().contains(group) && !lm::rememberedPathsForTest().contains(h),
+			"forgetFolder takes both away");
+		check(stopped.contains(group) && stopped.contains(h), "their access stopped");
+
+		// Clear all recent items: the kept files, not the allowed folders
+		reachable.insert(a);
+		lm::ensureAccess(nullptr, { a });
+		lm::clearAllRecentItems();
+		check(lm::rememberedPathsForTest().isEmpty() && lm::allowedFolders().contains(shut),
+			"Clear all recent items forgets the kept files only");
+
+		// at most 64 kept, the oldest going
+		for (int n = 0; n < 70; ++n)
+		{
+			const QString file = path(QStringLiteral("many/%1.txt").arg(n));
+			write(file);
+			reachable.insert(file);
+			lm::ensureAccess(nullptr, { file });
+		}
+		const QStringList many = lm::rememberedPathsForTest();
+		check(many.size() == 64 && many.first() == path(QStringLiteral("many/69.txt"))
+				&& !many.contains(path(QStringLiteral("many/5.txt"))),
+			"64 kept at most, the oldest dropped");
+		lm::forgetRememberedPaths();
+
+		// a backup beside a file its folder was not given for: asked for,
+		// then made (the folder shut for writing until the answer)
+		{
+			COptionsMgr *mgr = GetOptionsMgr();
+			mgr->Set(OPT_BACKUP_FILECMP, true);
+			mgr->Set(OPT_BACKUP_LOCATION, 0);
+			mgr->Set(OPT_BACKUP_ADD_BAK, true);
+			mgr->Set(OPT_BACKUP_ADD_TIME, false);
+			const QString backupDir = path(QStringLiteral("backup"));
+			const QString j = path(QStringLiteral("backup/j.txt"));
+			QFile::setPermissions(backupDir, QFile::ReadOwner | QFile::ExeOwner);
+			asked.clear();
+			answers = { backupDir };
+			onAnswer = [backupDir](const QString &) {
+				QFile::setPermissions(backupDir,
+					QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+			};
+			const bool made = lm::createBackup(nullptr, false, j);
+			onAnswer = nullptr;
+			check(made && QFileInfo::exists(j + QStringLiteral(".bak")),
+				"a backup beside the file: made once its folder is given");
+			check(asked.size() == 1 && asked.first().first == backupDir
+					&& asked.first().second.contains(QDir::toNativeSeparators(backupDir)),
+				"its folder asked for, named in the message");
+			asked.clear();
+			QFile::remove(j + QStringLiteral(".bak"));
+			check(lm::createBackup(nullptr, false, j) && asked.isEmpty(),
+				"a folder it may write in: no question");
+			QFile::setPermissions(backupDir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+			mgr->Set(OPT_BACKUP_FILECMP, false);
+		}
+
+		// Options > System: the allowed folders, added and taken away
+		{
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::SystemPage);
+			auto *list = page->findChild<QListWidget *>(QStringLiteral("allowedFolders"));
+			auto *add = page->findChild<QPushButton *>(QStringLiteral("allowFolder"));
+			auto *remove = page->findChild<QPushButton *>(QStringLiteral("forgetFolder"));
+			check(page->findChild<QGroupBox *>(QStringLiteral("allowedFoldersGroup")) != nullptr
+					&& list != nullptr && add != nullptr && remove != nullptr,
+				"Options > System lists the allowed folders");
+			if (list != nullptr && add != nullptr && remove != nullptr)
+			{
+				const auto listed = [list]() {
+					QStringList folders;
+					for (int row = 0; row < list->count(); ++row)
+						folders.append(list->item(row)->data(Qt::UserRole).toString());
+					return folders;
+				};
+				check(listed() == lm::allowedFolders() && listed().contains(shut)
+						&& !remove->isEnabled(),
+					"the ones given, Remove off with none picked");
+				asked.clear();
+				answers = { group };
+				add->click();
+				check(listed() == lm::allowedFolders() && listed().contains(group)
+						&& asked.size() == 1,
+					"Add asks for one and lists it");
+				list->setCurrentRow(0);
+				const QString first = listed().value(0);
+				check(remove->isEnabled(), "Remove on with one picked");
+				remove->click();
+				check(listed() == lm::allowedFolders() && !listed().contains(first),
+					"Remove takes it away at once");
+			}
+		}
+
+#ifdef Q_OS_MACOS
+		// open's command line through LaunchServices, as the sandbox runs
+		// no open: another program left to run as it is
+		bool started = true;
+		check(!lm::openThroughLaunchServices({ QStringLiteral("/usr/local/bin/code"), a }, &started),
+			"a command other than open runs as it is");
+		check(lm::openThroughLaunchServices({ QStringLiteral("/usr/bin/open"), QStringLiteral("-a"),
+					QStringLiteral("/nowhere/Editor.app"), a }, &started) && !started,
+			"open -a an application not there: not started");
+
+		// macOS's own bookmarks, outside the sandbox: made, started, and
+		// following the file it was made for when it moved
+		lm::setSandboxForTest(std::nullopt);
+		const QString first = path(QStringLiteral("picked/a.txt"));
+		const QByteArray bookmark = lm::securityScopedBookmark(first);
+		check(!bookmark.isEmpty(), "macOS makes a security-scoped bookmark");
+		const QString renamed = path(QStringLiteral("picked/renamed.txt"));
+		QFile::rename(first, renamed);
+		bool stale = false;
+		check(QFileInfo(lm::startSecurityScopedAccess(bookmark, &stale)).canonicalFilePath() == renamed,
+			"and it leads to the file where it went");
+		lm::stopSecurityScopedAccess(renamed);
+		check(lm::startSecurityScopedAccess(QByteArray("not a bookmark"), &stale).isEmpty(),
+			"one that is not a bookmark leads nowhere");
+		check(lm::securityScopedBookmark(path(QStringLiteral("nowhere.txt"))).isEmpty(),
+			"no bookmark of a path not there");
+#endif
+		lm::setSandboxForTest(std::nullopt);
+		QSettings().remove(QStringLiteral("Sandbox"));
+		return ok ? 0 : 1;
+	}
 	if (parser.isSet(selftestBackupOpt))
 	{
 		// WinMerge's Backup Files page (PropBackups) and CMergeApp::

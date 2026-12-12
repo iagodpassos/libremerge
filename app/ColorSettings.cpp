@@ -4,6 +4,7 @@
 #include "ColorSettings.h"
 #include "EngineOptions.h"
 #include "MemoryOptions.h"
+#include "SandboxAccess.h"
 
 #include "Theme.h"
 
@@ -502,6 +503,9 @@ bool saveColorScheme(const QString &path)
 
 	QDir().mkpath(QFileInfo(path).absolutePath());
 	QSaveFile out(path);
+	// in the App Sandbox, a file the user picked alone, in a folder that
+	// takes no other file: written in place
+	out.setDirectWriteFallback(lm::inAppSandbox());
 	if (!out.open(QIODevice::WriteOnly))
 		return false;
 	out.write(file.text());

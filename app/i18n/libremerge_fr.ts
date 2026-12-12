@@ -1203,6 +1203,17 @@ Veuillez effacer le filtre d&apos;affichage ou modifier les paramètres de filtr
         <source>Failed to execute external editor: %1</source>
         <translation>Échec lors de l&apos;exécution de l&apos;éditeur externe : %1</translation>
     </message>
+    <message>
+        <source>To keep the backup beside the file, LibreMerge needs your permission to write in its folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Pour garder la sauvegarde à côté du fichier, LibreMerge a besoin de votre autorisation pour écrire dans son dossier :
+%1
+
+Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.</translation>
+    </message>
 </context>
 <context>
     <name>FilepathEdit</name>
@@ -5337,6 +5348,26 @@ Restart required.&quot;.</translatorcomment>
         <source>Detect archive type from file signature</source>
         <translation>Détecter le type d&apos;archive d&apos;après la signature du fichier</translation>
     </message>
+    <message>
+        <source>Folders LibreMerge may open</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Dossiers que LibreMerge peut ouvrir</translation>
+    </message>
+    <message>
+        <source>LibreMerge opens the files and folders you pick, drop on it or open it with, and those in these folders without asking.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge ouvre les fichiers et dossiers que vous choisissez, déposez dessus ou ouvrez avec lui, et ceux de ces dossiers sans demander.</translation>
+    </message>
+    <message>
+        <source>&amp;Add...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Ajouter...</translation>
+    </message>
+    <message>
+        <source>Re&amp;move</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>&amp;Retirer</translation>
+    </message>
 </context>
 <context>
     <name>PaneSearch</name>
@@ -5524,6 +5555,48 @@ de 2	à 2
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Échec lors de la création du fichier :
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>SandboxAccess</name>
+    <message>
+        <source>Allow</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Autoriser</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open the folder:
+%1
+
+Click Allow to let it open this folder, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge a besoin de votre autorisation pour ouvrir le dossier :
+%1
+
+Cliquez sur Autoriser pour qu&apos;il puisse ouvrir ce dossier, ou choisissez un dossier qui le contient.</translation>
+    </message>
+    <message>
+        <source>LibreMerge needs your permission to open:
+%1
+
+Click Allow to let it open the folder shown, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge a besoin de votre autorisation pour ouvrir :
+%1
+
+Cliquez sur Autoriser pour qu&apos;il puisse ouvrir le dossier affiché, ou choisissez un dossier qui le contient.</translation>
+    </message>
+    <message>
+        <source>The folder picked does not hold:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Le dossier choisi ne contient pas :
+%1</translation>
+    </message>
+    <message>
+        <source>Pick a folder for LibreMerge to open, with the files and folders in it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Choisissez un dossier que LibreMerge pourra ouvrir, avec les fichiers et dossiers qu&apos;il contient.</translation>
     </message>
 </context>
 <context>

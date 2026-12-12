@@ -18,6 +18,7 @@
 #include "HexView.h"
 #include "Icons.h"
 #include "MessageBoxes.h"
+#include "SandboxAccess.h"
 #include "Settings.h"
 #include "NewComparisonView.h"
 #include "Theme.h"
@@ -626,6 +627,9 @@ bool HexCompareView::savePane(int pane, QString *error)
 		return false;
 	}
 	QSaveFile file(path);
+	// in the App Sandbox, a file the user picked alone, in a folder that
+	// takes no other file: written in place
+	file.setDirectWriteFallback(lm::inAppSandbox());
 	if (!file.open(QIODevice::WriteOnly) || file.write(view->data()) != view->length()
 		|| !file.commit())
 	{
