@@ -175,6 +175,10 @@ bool registerShellExtension(bool unregister, QString *error = nullptr);
     instead of the file manager's; an empty function brings it back. */
 void setShellExtensionForTest(std::function<bool()> registered,
 	std::function<bool(bool unregister)> registerIt);
+/** For tests: the menu offered as outside a Flatpak sandbox (true) or
+    not, as inside one (false), wherever the tests run; std::nullopt
+    brings back the sandbox's answer. */
+void setShellExtensionAvailableForTest(std::optional<bool> available);
 
 /** OnClearAllRecentItems: the recent comparisons and the histories of the
     paths and of the file filter. */

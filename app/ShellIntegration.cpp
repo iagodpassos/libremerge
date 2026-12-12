@@ -66,6 +66,12 @@ bool &testRun()
 	return test;
 }
 
+std::optional<bool> &availableForTest()
+{
+	static std::optional<bool> available;
+	return available;
+}
+
 #ifdef Q_OS_LINUX
 /** The program the menus run: the one that registered them, as WinMerge's
     registration keeps the path of the extension it registered, unless it
@@ -373,6 +379,8 @@ bool compareAsMenuAtMouse()
 
 bool shellExtensionAvailable()
 {
+	if (availableForTest())
+		return *availableForTest();
 	static const bool sandboxed = QFile::exists(QStringLiteral("/.flatpak-info"));
 	return !sandboxed;
 }
@@ -581,6 +589,11 @@ void setShellExtensionForTest(std::function<bool()> registered,
 {
 	registeredForTest() = std::move(registered);
 	registerForTest() = std::move(registerIt);
+}
+
+void setShellExtensionAvailableForTest(std::optional<bool> available)
+{
+	availableForTest() = available;
 }
 
 void clearAllRecentItems()

@@ -18962,9 +18962,10 @@ int main(int argc, char *argv[])
 		// WinMerge's Shell Integration (PropShell, WinMergeContextMenu,
 		// CreateUserTasks, ShowCompareAsMenu): the page after Codepage with
 		// no Defaults button, its boxes only with the menu in place and each
-		// under the one before, what OK saves; the menu's states, items and
-		// commands and the arguments of a comparison; the icon menu's
-		// tasks; Clear all recent items; Compare As picked from a menu
+		// under the one before, what OK saves, the page off in a Flatpak
+		// sandbox; the menu's states, items and commands and the arguments
+		// of a comparison; the icon menu's tasks; Clear all recent items;
+		// Compare As picked from a menu
 		using lm::ShellCommand;
 		using lm::ShellMenuState;
 		using WindowType = lm::CommandLine::WindowType;
@@ -18988,6 +18989,9 @@ int main(int argc, char *argv[])
 				registered = !unregister;
 				return true;
 			});
+		// the menu offered as outside a Flatpak, whatever the tests run in;
+		// the sandbox's page is checked on its own below
+		lm::setShellExtensionAvailableForTest(true);
 		QList<QList<lm::UserTask>> applied;
 		lm::setUserTasksApplier([&applied](const QList<lm::UserTask> &tasks) { applied.append(tasks); });
 		check(applied.size() == 1 && applied.first().isEmpty(),
@@ -19102,6 +19106,25 @@ int main(int argc, char *argv[])
 					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextAdvanced"))->isChecked()
 					&& !otherPage->findChild<QCheckBox *>(QStringLiteral("contextCompareAs"))->isChecked(),
 				"Compare As with no advanced menu: shown unchecked");
+		}
+		// in a Flatpak sandbox, which reaches neither the file manager nor
+		// the launcher: a note says so, and of the page only Clear all
+		// recent items is on, even with a menu put in place from outside
+		{
+			lm::setShellExtensionAvailableForTest(false);
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::ShellPage);
+			bool off = page->findChild<QLabel *>(QStringLiteral("shellUnavailable")) != nullptr;
+			for (const char *name : { "contextAdded", "contextAdvanced", "contextCompareAs",
+					"registerShell", "unregisterShell", "userTasks" })
+			{
+				const QWidget *control = page->findChild<QWidget *>(QLatin1String(name));
+				off = off && control != nullptr && !control->isEnabled();
+			}
+			const QPushButton *clear = page->findChild<QPushButton *>(QStringLiteral("clearAllRecentItems"));
+			check(registered && off && clear != nullptr && clear->isEnabled(),
+				"Flatpak: a note, the menu's boxes, buttons and tasks off");
+			lm::setShellExtensionAvailableForTest(true);
 		}
 		// Xfce's Thunar and MATE's Caja, which have no menu of LibreMerge's:
 		// the menu neither offered nor put in place there; macOS reads no
@@ -19667,6 +19690,7 @@ int main(int argc, char *argv[])
 #endif
 
 		lm::setShellExtensionForTest({}, {});
+		lm::setShellExtensionAvailableForTest(std::nullopt);
 		lm::setUserTasksApplier({});
 		return ok ? 0 : 1;
 	}
