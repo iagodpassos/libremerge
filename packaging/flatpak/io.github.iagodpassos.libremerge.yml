@@ -107,8 +107,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/iagodpassos/libremerge.git
-        tag: v1.7.0
-        commit: f17bda7b680d61f1b114adb854b03957e4471cab
+        tag: v1.8.0
+        commit: 430ba4b17a1a8e96992572f12a82509ac5b0a8b0
       # Tree-sitter grammars at the commits and checksums pinned in
       # engine/TreeSitterGrammars.cmake.
       - type: file
