@@ -26,6 +26,10 @@
 	</array>
 	<key>LSMinimumSystemVersion</key>
 	<string>${LM_MACOS_MINIMUM}</string>
+	<!-- no Dock icon or menu bar of its own; App Store Connect asks for it
+	     (ITMS-90360) -->
+	<key>LSUIElement</key>
+	<true/>
 	<key>NSHumanReadableDescription</key>
 	<string>LibreMerge's menu in the Finder</string>
 	<!-- a Finder Sync extension: the menu on the items selected -->
