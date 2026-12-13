@@ -1,0 +1,12 @@
+Region,Product,Units,Revenue,Manager
+North,Notebook Pro,120,155880.00,A. Silva
+North,Notebook Air,352,351648.00,A. Silva
+South,Notebook Pro,95,123405.00,B. Costa
+South,Tablet 11,410,237390.00,B. Costa
+East,Notebook Air,280,279720.00,C. Rocha
+East,Tablet 11,365,218635.00,F. Alves
+West,Notebook Pro,150,194850.00,D. Lima
+West,Monitor 27,236,82364.00,D. Lima
+Central,Tablet 11,198,118602.00,E. Souza
+Central,Monitor 27,175,61075.00,E. Souza
+Central,Dock USB-C,90,13410.00,E. Souza

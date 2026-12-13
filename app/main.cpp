@@ -399,6 +399,26 @@ int runCommandLine(const lm::CommandLine &cmd)
 		window.showMaximized();
 	else
 		window.show();
+	// the App Store's pictures (packaging/appstore/make_screenshots.sh): the
+	// window as the command line opened it (descriptions, -inifile's options
+	// and all) saved to LIBREMERGE_SCREENSHOT at LIBREMERGE_SCREENSHOT_SIZE
+	// (1280x800, the store's 2560x1600 on a Retina display), and the run ends
+	const QString screenshot = qEnvironmentVariable("LIBREMERGE_SCREENSHOT");
+	if (!screenshot.isEmpty())
+	{
+		const QStringList size = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_SIZE",
+			QStringLiteral("1280x800")).split(QLatin1Char('x'));
+		const QSize target(size.value(0).toInt(), size.value(1).toInt());
+		QTimer::singleShot(1500, &window, [&window, screenshot, target]() {
+			window.showNormal();
+			window.resize(target.isValid() ? target : QSize(1280, 800));
+			// laid out at its new size, comparisons included
+			QTimer::singleShot(1000, &window, [&window, screenshot]() {
+				window.grab().save(screenshot);
+				QApplication::quit();
+			});
+		});
+	}
 	const int status = QApplication::exec();
 #ifdef Q_OS_MACOS
 	QDesktopServices::unsetUrlHandler(QStringLiteral("libremerge"));

@@ -1,0 +1,20 @@
+# Build pipeline settings
+pipeline:
+  name: web-app
+  runner: ubuntu-24.04
+  timeout: 60
+  cache: true
+
+stages:
+  - name: lint
+    command: npm run lint
+  - name: test
+    command: npm test
+    retries: 1
+  - name: build
+    command: npm run build -- --production
+
+deploy:
+  target: production
+  approvals: 2
+  notify: release@example.com

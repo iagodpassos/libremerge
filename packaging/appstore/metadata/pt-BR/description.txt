@@ -1,0 +1,31 @@
+O LibreMerge compara e mescla arquivos e pastas. Ele mostra duas ou três versões lado a lado, destaca cada mudança até o caractere e copia as diferenças de um lado para o outro com um clique.
+
+Ele traz para o Mac o motor de comparação e o visual conhecido do WinMerge, a ferramenta de comparação de código aberto do Windows.
+
+COMPARE ARQUIVOS E PASTAS
+• Texto e código-fonte lado a lado, com realce de sintaxe para dezenas de linguagens
+• Pastas e subpastas, com filtros por nome e por conteúdo
+• Arquivos compactados (zip, 7z, tar e outros), abertos como pastas
+• Imagens, com as áreas alteradas marcadas, sobreposições e zoom
+• Tabelas CSV e TSV, célula por célula
+• Arquivos binários, byte por byte
+
+MESCLE COM SEGURANÇA
+• Mesclagem de três vias com uma base comum, para resolver conflitos
+• Copie uma diferença ou todas, em qualquer direção
+• Edite direto nos painéis, com desfazer, e a comparação se atualiza enquanto você digita
+• Ignore espaços, maiúsculas e minúsculas, linhas em branco ou fins de linha
+• Localizar e Substituir, com expressões regulares
+
+FEITO PARA O MAC
+• Temas claro e escuro, seguindo o sistema se você preferir
+• Compare pelo menu de contexto do Finder
+• App universal, nativo em Macs com Apple silicon e Intel
+• Em português, inglês, espanhol, francês, alemão e catalão
+
+LIVRE E DE CÓDIGO ABERTO
+O LibreMerge é software livre, sob a Licença Pública Geral GNU, versão 3. Não há conta, anúncios nem rastreamento, e nada do que você compara sai do seu Mac. O código-fonte está no GitHub.
+
+Todos os recursos são para todos. Se o LibreMerge te ajuda, você pode deixar uma gorjeta opcional pelo menu Ajuda para apoiar o desenvolvimento.
+
+O LibreMerge é um projeto independente, sem vínculo com o projeto WinMerge.

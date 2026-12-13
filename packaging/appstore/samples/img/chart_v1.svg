@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="328" viewBox="0 0 640 420">
+  <rect width="640" height="420" rx="18" fill="#f5f7fb"/>
+  <text x="32" y="52" font-family="Helvetica" font-size="26" font-weight="bold" fill="#1f2a44">Monthly visitors</text>
+  <line x1="48" y1="360" x2="600" y2="360" stroke="#9aa4b8" stroke-width="2"/>
+  <rect x="80" y="230" width="56" height="130" rx="6" fill="#4c7cf3"/>
+  <rect x="170" y="190" width="56" height="170" rx="6" fill="#4c7cf3"/>
+  <rect x="260" y="250" width="56" height="110" rx="6" fill="#4c7cf3"/>
+  <rect x="350" y="160" width="56" height="200" rx="6" fill="#4c7cf3"/>
+  <rect x="440" y="140" width="56" height="220" rx="6" fill="#4c7cf3"/>
+  <circle cx="560" cy="110" r="26" fill="#f2a93b"/>
+  <text x="96" y="390" font-family="Helvetica" font-size="16" fill="#5b6478">Jan   Feb   Mar   Apr   May</text>
+</svg>

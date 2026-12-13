@@ -1,0 +1,11 @@
+LibreMerge compares and merges files and folders. No account or sign-in is needed, and the app makes no network connections.
+
+To try it: choose File > Open..., pick two files or two folders, and click Compare. Any two versions of a text file show the differences; two folders show a folder comparison.
+
+App Sandbox: LibreMerge reads only the files and folders the user picks in an open panel, drops on its window or opens it with. When a path comes from elsewhere (the command line, the Finder menu, a recent comparison), it asks for the folder through an open panel that explains why, and keeps the access for later runs with security-scoped bookmarks.
+
+Finder extension: it adds LibreMerge to the Finder's context menu for one to three selected items. The user turns it on in System Settings > General > Login Items & Extensions (Options > Shell Integration opens that page).
+
+In-app purchases: four consumable tips, in Help > Support LibreMerge... and in the About window. A tip unlocks nothing and changes nothing in the app: it is only a thank-you to the developer.
+
+LibreMerge is free software (GPL v3), a port of WinMerge's comparison engine. Source code: https://github.com/iagodpassos/libremerge

@@ -1,0 +1,31 @@
+LibreMerge compares and merges files and folders. It shows two or three versions side by side, highlights every change down to the character, and copies differences from one side to the other with a click.
+
+It brings the comparison engine and the familiar layout of WinMerge, the open source differencing tool for Windows, to the Mac.
+
+COMPARE FILES AND FOLDERS
+• Text and source code side by side, with syntax highlighting for dozens of languages
+• Folders and their subfolders, with filters by name and by content
+• Archives (zip, 7z, tar and more), opened as folders
+• Images, with the changed areas marked, overlays and zoom
+• CSV and TSV tables, cell by cell
+• Binary files, byte by byte
+
+MERGE WITH CONFIDENCE
+• Three-way merge with a common base, to resolve conflicts
+• Copy one difference or all of them, in either direction
+• Edit right in the panes, with undo, and the comparison updates as you type
+• Ignore whitespace, case, blank lines or line endings
+• Find and Replace, with regular expressions
+
+MADE FOR THE MAC
+• Light and dark themes, following the system if you like
+• Compare from the Finder's context menu
+• Universal app, native on Apple silicon and Intel Macs
+• In English, Portuguese, Spanish, French, German and Catalan
+
+FREE AND OPEN SOURCE
+LibreMerge is free software under the GNU General Public License, version 3. There is no account, no ads and no tracking, and nothing you compare leaves your Mac. The source code is on GitHub.
+
+Every feature is there for everyone. If LibreMerge helps you, you can leave an optional tip from the Help menu to support its development.
+
+LibreMerge is an independent project, not affiliated with the WinMerge project.

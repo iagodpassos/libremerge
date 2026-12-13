@@ -1,0 +1,1 @@
+diff,folder,directory,text,code,source,conflict,three-way,image,csv,binary,patch,changes,developer
