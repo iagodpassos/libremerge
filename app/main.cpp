@@ -138,6 +138,7 @@
 #include "OptionsDialog.h"
 #include "OptionsProject.h"
 #include "ProjectFile.h"
+#include "Screenshots.h"
 #include "Theme.h"
 #include "TipJar.h"
 #include "TipJarDialog.h"
@@ -433,7 +434,13 @@ int runCommandLine(const lm::CommandLine &cmd)
 			lm::setTipsForTest(backend);
 		}
 		const bool tips = !tipPrices.isEmpty();
-		QTimer::singleShot(1500, &window, [&window, screenshot, target, tips]() {
+		// the README's pictures (make_screenshots.sh --readme): the window
+		// framed as macOS draws it, with LIBREMERGE_SCREENSHOT_FRAME; with
+		// LIBREMERGE_SCREENSHOT_HERO, the top one, over the framed window of
+		// that picture
+		const bool frame = !qEnvironmentVariableIsEmpty("LIBREMERGE_SCREENSHOT_FRAME");
+		const QString hero = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_HERO");
+		QTimer::singleShot(1500, &window, [&window, screenshot, target, tips, frame, hero]() {
 			window.showNormal();
 			window.resize(target.isValid() ? target : QSize(1280, 800));
 			TipJarDialog *tipJar = nullptr;
@@ -443,38 +450,19 @@ int runCommandLine(const lm::CommandLine &cmd)
 				tipJar->show();
 			}
 			// laid out at its new size, comparisons included
-			QTimer::singleShot(1000, &window, [&window, screenshot, tipJar]() {
-				QPixmap picture = window.grab();
+			QTimer::singleShot(1000, &window, [&window, screenshot, tipJar, frame, hero]() {
+				QImage picture = window.grab().toImage();
 				if (tipJar != nullptr)
+					picture = lm::dialogOverWindow(picture,
+						lm::framedWindow(tipJar->grab().toImage(), tipJar->windowTitle(),
+							tipJar->palette()));
+				if (frame || !hero.isEmpty())
+					picture = lm::framedWindow(picture, window.windowTitle(), window.palette());
+				if (!hero.isEmpty())
 				{
-					// the tips' window drawn in the middle, with a title bar
-					// and a shadow: a grab holds a window's inside only
-					const QPixmap inside = tipJar->grab();
-					const QSize area = picture.deviceIndependentSize().toSize();
-					const QSize body = inside.deviceIndependentSize().toSize();
-					const int titleBar = 28;
-					const QRect frame((area.width() - body.width()) / 2,
-						(area.height() - body.height() - titleBar) / 2, body.width(),
-						body.height() + titleBar);
-					QPainter painter(&picture);
-					painter.setRenderHint(QPainter::Antialiasing);
-					painter.setPen(Qt::NoPen);
-					for (int spread = 24; spread > 0; spread -= 2)
-					{
-						painter.setBrush(QColor(0, 0, 0, 5));
-						painter.drawRoundedRect(frame.adjusted(-spread, -spread / 2,
-							spread, spread + spread / 2), 10 + spread, 10 + spread);
-					}
-					painter.setBrush(tipJar->palette().window());
-					painter.setPen(QColor(0, 0, 0, 60));
-					painter.drawRoundedRect(frame, 10, 10);
-					painter.setPen(tipJar->palette().windowText().color());
-					QFont bold = tipJar->font();
-					bold.setBold(true);
-					painter.setFont(bold);
-					painter.drawText(QRect(frame.topLeft(), QSize(frame.width(), titleBar)),
-						Qt::AlignCenter, tipJar->windowTitle());
-					painter.drawPixmap(frame.topLeft() + QPoint(0, titleBar), inside);
+					QImage back(hero);
+					back.setDevicePixelRatio(picture.devicePixelRatio());
+					picture = lm::heroPicture(back, picture);
 				}
 				picture.save(screenshot);
 				QApplication::quit();

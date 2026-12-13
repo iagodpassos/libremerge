@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The Mac App Store's screenshots, in English and in Portuguese, from the
 # synthetic samples beside this script:
-#   packaging/appstore/make_screenshots.sh [LibreMerge.app] [output folder]
+#   packaging/appstore/make_screenshots.sh [--readme] [LibreMerge.app] [output folder]
 # The app is a build that runs outside the App Sandbox (build/app's, by
 # default): the sandboxed one would ask for each sample folder. Each picture
 # is the window at 1280x800 points, 2560x1600 pixels on a Retina display
@@ -11,12 +11,24 @@
 # and focus are left alone. In review/, the tips' picture App Store Connect
 # asks of each in-app purchase: their window over a comparison, with the US
 # storefront's prices.
+# With --readme, the README's pictures instead, in docs/images: each window
+# framed as macOS draws it, at twice its size in points (Qt's scale factor,
+# so on any display), and the top picture with a window over another.
 set -euo pipefail
 
+readme=0
+if [ "${1:-}" = --readme ]; then
+	readme=1
+	shift
+fi
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 app=${1:-$root/build/app/LibreMerge.app}
-out=${2:-$root/build/appstore-screenshots}
+if [ "$readme" = 1 ]; then
+	out=${2:-$root/docs/images}
+else
+	out=${2:-$root/build/appstore-screenshots}
+fi
 [ -d "$app" ] || { echo "no app at $app" >&2; exit 1; }
 
 work=$(mktemp -d)
@@ -42,19 +54,30 @@ done < <(find "$new" -mindepth 1 -depth -print0)
 printf '[%%General]\nScrollToFirstDiff=true\n\n[Appearance]\nTheme=light\n' > "$work/light.ini"
 printf '[%%General]\nScrollToFirstDiff=true\n\n[Appearance]\nTheme=dark\n' > "$work/dark.ini"
 
-# shot <language> <folder> <name> <light|dark> <LibreMerge's arguments...>
+# shot <language> <folder> <name> <light|dark> <LibreMerge's arguments...>,
+# the window at $size points, with $tips' window over it when set; for the
+# README, framed, over the framed window of the picture $hero when set
 shot() {
 	local language=$1 folder=$2 name=$3 theme=$4
 	shift 4
 	mkdir -p "$out/$folder"
 	cp "$work/$theme.ini" "$work/run.ini"
 	rm -f "$out/$folder/$name.png"
-	open -g -n -W \
-		--env LIBREMERGE_SCREENSHOT="$out/$folder/$name.png" \
-		--env LIBREMERGE_SCREENSHOT_SIZE=1280x800 \
-		--env LIBREMERGE_LANGUAGE="$language" \
-		--env LIBREMERGE_SCREENSHOT_TIPS="$tips" \
-		-a "$app" --args -inifile "$work/run.ini" "$@"
+	local env=(--env LIBREMERGE_SCREENSHOT="$out/$folder/$name.png"
+		--env LIBREMERGE_SCREENSHOT_SIZE="$size"
+		--env LIBREMERGE_LANGUAGE="$language")
+	if [ -n "$tips" ]; then
+		env+=(--env LIBREMERGE_SCREENSHOT_TIPS="$tips")
+	fi
+	if [ "$readme" = 1 ]; then
+		# twice the points in pixels: the window's height, 620 points at
+		# most, within a 1440-pixel display's, which macOS makes it fit
+		env+=(--env QT_SCALE_FACTOR=2 --env LIBREMERGE_SCREENSHOT_FRAME=1)
+		if [ -n "$hero" ]; then
+			env+=(--env LIBREMERGE_SCREENSHOT_HERO="$hero")
+		fi
+	fi
+	open -g -n -W "${env[@]}" -a "$app" --args -inifile "$work/run.ini" "$@"
 	if [ -s "$out/$folder/$name.png" ]; then
 		sips -g pixelWidth -g pixelHeight "$out/$folder/$name.png" |
 			awk -v n="$folder/$name" '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { print n ": " w "x" h }'
@@ -66,6 +89,31 @@ shot() {
 
 s=$work
 tips=
+hero=
+if [ "$readme" = 1 ]; then
+	# the top picture: a file comparison over a folder comparison
+	size=1040x620
+	shot en . readme-hero-back light -r "$old" "$new"
+	mv "$out/readme-hero-back.png" "$work/hero-back.png"
+	hero=$work/hero-back.png
+	size=860x540
+	shot en . readme-hero light -dl inventory_v1.py -dr inventory_v2.py \
+		"$s/py/inventory_v1.py" "$s/py/inventory_v2.py"
+	hero=
+	size=1240x620
+	shot en . readme-merge light -dl mine.yaml -dm base.yaml -dr theirs.yaml \
+		"$s/merge/mine.yaml" "$s/merge/base.yaml" "$s/merge/theirs.yaml"
+	shot en . readme-folder light -r "$old" "$new"
+	shot en . readme-image light -t image -dl chart_v1.svg -dr chart_v2.svg \
+		"$s/img/chart_v1.svg" "$s/img/chart_v2.svg"
+	shot en . readme-table light -dl sales_q3.csv -dr sales_q3_revised.csv \
+		"$s/csv/sales_q3.csv" "$s/csv/sales_q3_revised.csv"
+	shot en . readme-dark dark -dl shapes_v1.cpp -dr shapes_v2.cpp \
+		"$s/cpp/shapes_v1.cpp" "$s/cpp/shapes_v2.cpp"
+	echo "==> $out"
+	exit 0
+fi
+size=1280x800
 for pair in en:en-US pt_BR:pt-BR; do
 	language=${pair%%:*}
 	folder=${pair#*:}
