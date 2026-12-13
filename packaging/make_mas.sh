@@ -129,8 +129,10 @@ else
   }
   APP_PROFILE="$(profile_named "LibreMerge App Store")"
   EXTENSION_PROFILE="$(profile_named "LibreMerge Finder Extension App Store")"
-  cp "$APP_PROFILE" "$APP/Contents/embedded.provisionprofile"
-  cp "$EXTENSION_PROFILE" "$EXTENSION/Contents/embedded.provisionprofile"
+  # without the attributes a profile downloaded with a browser carries
+  # (com.apple.quarantine among them, which App Store Connect refuses)
+  cp -X "$APP_PROFILE" "$APP/Contents/embedded.provisionprofile"
+  cp -X "$EXTENSION_PROFILE" "$EXTENSION/Contents/embedded.provisionprofile"
   SIGN=(--force -s "$IDENTITY")
   # the group the entitlements give both, for the menu's options
   for plist in "$APP/Contents/Info.plist" "$EXTENSION/Contents/Info.plist"; do
@@ -140,6 +142,10 @@ else
 fi
 
 echo "==> Signing"
+# no extended attributes in the bundle: App Store Connect refuses the
+# package with a file in quarantine (ITMS-91109), and codesign one with
+# Finder information
+xattr -cr "$APP"
 # inside out: the Tree-sitter grammar modules, the libraries and the
 # frameworks with no entitlements, then the extension and the app with
 # theirs (no --deep, which would sign the extension without its sandbox)
