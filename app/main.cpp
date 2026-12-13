@@ -440,7 +440,10 @@ int runCommandLine(const lm::CommandLine &cmd)
 		// that picture
 		const bool frame = !qEnvironmentVariableIsEmpty("LIBREMERGE_SCREENSHOT_FRAME");
 		const QString hero = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_HERO");
-		QTimer::singleShot(1500, &window, [&window, screenshot, target, tips, frame, hero]() {
+		// and GitHub's social preview, with LIBREMERGE_SCREENSHOT_SOCIAL, the
+		// icon's picture
+		const QString social = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_SOCIAL");
+		QTimer::singleShot(1500, &window, [&window, screenshot, target, tips, frame, hero, social]() {
 			window.showNormal();
 			window.resize(target.isValid() ? target : QSize(1280, 800));
 			TipJarDialog *tipJar = nullptr;
@@ -450,14 +453,16 @@ int runCommandLine(const lm::CommandLine &cmd)
 				tipJar->show();
 			}
 			// laid out at its new size, comparisons included
-			QTimer::singleShot(1000, &window, [&window, screenshot, tipJar, frame, hero]() {
+			QTimer::singleShot(1000, &window, [&window, screenshot, tipJar, frame, hero, social]() {
 				QImage picture = window.grab().toImage();
 				if (tipJar != nullptr)
 					picture = lm::dialogOverWindow(picture,
 						lm::framedWindow(tipJar->grab().toImage(), tipJar->windowTitle(),
 							tipJar->palette()));
-				if (frame || !hero.isEmpty())
+				if (frame || !hero.isEmpty() || !social.isEmpty())
 					picture = lm::framedWindow(picture, window.windowTitle(), window.palette());
+				if (!social.isEmpty())
+					picture = lm::socialPreview(picture, QImage(social));
 				if (!hero.isEmpty())
 				{
 					QImage back(hero);

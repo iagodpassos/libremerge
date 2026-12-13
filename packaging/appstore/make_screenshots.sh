@@ -13,7 +13,8 @@
 # storefront's prices.
 # With --readme, the README's pictures instead, in docs/images: each window
 # framed as macOS draws it, at twice its size in points (Qt's scale factor,
-# so on any display), and the top picture with a window over another.
+# so on any display), the top picture with a window over another, and
+# the social preview GitHub shows where the repository is linked.
 set -euo pipefail
 
 readme=0
@@ -76,6 +77,9 @@ shot() {
 		if [ -n "$hero" ]; then
 			env+=(--env LIBREMERGE_SCREENSHOT_HERO="$hero")
 		fi
+		if [ -n "$social" ]; then
+			env+=(--env LIBREMERGE_SCREENSHOT_SOCIAL="$social")
+		fi
 	fi
 	open -g -n -W "${env[@]}" -a "$app" --args -inifile "$work/run.ini" "$@"
 	if [ -s "$out/$folder/$name.png" ]; then
@@ -90,6 +94,7 @@ shot() {
 s=$work
 tips=
 hero=
+social=
 if [ "$readme" = 1 ]; then
 	# the top picture: a file comparison over a folder comparison
 	size=1040x620
@@ -110,6 +115,12 @@ if [ "$readme" = 1 ]; then
 		"$s/csv/sales_q3.csv" "$s/csv/sales_q3_revised.csv"
 	shot en . readme-dark dark -dl shapes_v1.cpp -dr shapes_v2.cpp \
 		"$s/cpp/shapes_v1.cpp" "$s/cpp/shapes_v2.cpp"
+	# GitHub's social preview (Settings > General), 1280x640
+	social=$root/packaging/linux/icons/libremerge-256.png
+	size=1040x620
+	shot en . social-preview light -dl inventory_v1.py -dr inventory_v2.py \
+		"$s/py/inventory_v1.py" "$s/py/inventory_v2.py"
+	social=
 	echo "==> $out"
 	exit 0
 fi

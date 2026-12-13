@@ -138,6 +138,47 @@ QImage heroPicture(const QImage &back, const QImage &front)
 	return picture;
 }
 
+QImage socialPreview(const QImage &window, const QImage &icon)
+{
+	const QSizeF area(1280, 640);
+	QImage picture = canvas(area, 1);
+	QPainter painter(&picture);
+	painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform
+		| QPainter::TextAntialiasing);
+	QLinearGradient sky(QPointF(0, 0), QPointF(area.width(), area.height()));
+	sky.setColorAt(0, QColor(0x6c, 0xc4, 0xd2));
+	sky.setColorAt(0.5, QColor(0x35, 0x86, 0xa6));
+	sky.setColorAt(1, QColor(0x22, 0x45, 0x6c));
+	painter.fillRect(QRectF(QPointF(0, 0), area), sky);
+
+	// the window, at 85% of its size in points, from the middle on and
+	// running off the right and bottom edges
+	const QSizeF size = window.deviceIndependentSize() * 0.85;
+	painter.drawImage(QRectF(QPointF(584, 92), size), window);
+
+	const qreal left = 64;
+	painter.drawImage(QRectF(left - 10, 64, 120, 120), icon);
+	QFont font = QApplication::font();
+	const auto text = [&](qreal pixels, QFont::Weight weight, qreal alpha, const QRectF &box,
+						  const QString &line) {
+		font.setPixelSize(int(pixels));
+		font.setWeight(weight);
+		painter.setFont(font);
+		QColor white(Qt::white);
+		white.setAlphaF(float(alpha));
+		painter.setPen(white);
+		painter.drawText(box, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, line);
+	};
+	text(72, QFont::Bold, 1, QRectF(left, 200, 520, 90), QStringLiteral("LibreMerge"));
+	text(32, QFont::DemiBold, 1, QRectF(left, 296, 480, 44), QStringLiteral("WinMerge, beyond Windows."));
+	text(22, QFont::Normal, 0.88, QRectF(left, 352, 460, 120),
+		QStringLiteral("Compare and merge files, folders, images and tables, with "
+					   "WinMerge's own engine and a native Qt 6 interface."));
+	text(20, QFont::DemiBold, 0.9, QRectF(left, 556, 480, 30),
+		QStringLiteral("macOS \u00b7 Linux \u00b7 free and open source"));
+	return picture;
+}
+
 QImage dialogOverWindow(const QImage &window, const QImage &dialog)
 {
 	QImage picture = window.convertToFormat(QImage::Format_ARGB32_Premultiplied);

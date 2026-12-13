@@ -24,6 +24,11 @@ QImage framedWindow(const QImage &inside, const QString &title, const QPalette &
     over it. */
 QImage heroPicture(const QImage &back, const QImage &front);
 
+/** GitHub's social preview, 1280x640 pixels: icon, LibreMerge's name and
+    what it does on the left, window (framedWindow) on the right, running
+    off the edge, on the card of heroPicture. */
+QImage socialPreview(const QImage &window, const QImage &icon);
+
 /** dialog (framedWindow) in the middle of window, the picture window's
     size: the tips' window as their review picture shows it. */
 QImage dialogOverWindow(const QImage &window, const QImage &dialog);
