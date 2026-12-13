@@ -8,7 +8,9 @@
 # is the window at 1280x800 points, 2560x1600 pixels on a Retina display
 # (1280x800 elsewhere, which the store takes too). LibreMerge opens in the
 # background (open -g) on a settings file of its own: the user's settings
-# and focus are left alone.
+# and focus are left alone. In review/, the tips' picture App Store Connect
+# asks of each in-app purchase: their window over a comparison, with the US
+# storefront's prices.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -51,6 +53,7 @@ shot() {
 		--env LIBREMERGE_SCREENSHOT="$out/$folder/$name.png" \
 		--env LIBREMERGE_SCREENSHOT_SIZE=1280x800 \
 		--env LIBREMERGE_LANGUAGE="$language" \
+		--env LIBREMERGE_SCREENSHOT_TIPS="$tips" \
 		-a "$app" --args -inifile "$work/run.ini" "$@"
 	if [ -s "$out/$folder/$name.png" ]; then
 		sips -g pixelWidth -g pixelHeight "$out/$folder/$name.png" |
@@ -62,6 +65,7 @@ shot() {
 }
 
 s=$work
+tips=
 for pair in en:en-US pt_BR:pt-BR; do
 	language=${pair%%:*}
 	folder=${pair#*:}
@@ -77,4 +81,7 @@ for pair in en:en-US pt_BR:pt-BR; do
 	shot "$language" "$folder" 6-table light -dl sales_q3.csv -dr sales_q3_revised.csv \
 		"$s/csv/sales_q3.csv" "$s/csv/sales_q3_revised.csv"
 done
+tips='$1.99,$4.99,$9.99,$19.99'
+shot en review tips light -dl inventory_v1.py -dr inventory_v2.py \
+	"$s/py/inventory_v1.py" "$s/py/inventory_v2.py"
 echo "==> $out"

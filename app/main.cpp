@@ -409,12 +409,74 @@ int runCommandLine(const lm::CommandLine &cmd)
 		const QStringList size = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_SIZE",
 			QStringLiteral("1280x800")).split(QLatin1Char('x'));
 		const QSize target(size.value(0).toInt(), size.value(1).toInt());
-		QTimer::singleShot(1500, &window, [&window, screenshot, target]() {
+		// the tips' review picture: LIBREMERGE_SCREENSHOT_TIPS, their prices
+		// as the App Store shows them, comma separated, smallest first; the
+		// tips' window over LibreMerge's, a store answering those prices in
+		// place of the App Store's
+		const QStringList tipPrices = qEnvironmentVariable("LIBREMERGE_SCREENSHOT_TIPS")
+			.split(QLatin1Char(','), Qt::SkipEmptyParts);
+		if (!tipPrices.isEmpty())
+		{
+			lm::TipBackend backend;
+			backend.load = [tipPrices](
+							   std::function<void(const QList<lm::Tip> &, const QString &)> done) {
+				const QStringList ids = lm::tipProductIds();
+				QList<lm::Tip> tips;
+				for (int i = 0; i < ids.size() && i < tipPrices.size(); ++i)
+					tips.append({ ids.at(i), tipPrices.at(i).trimmed() });
+				done(tips, QString());
+			};
+			backend.purchase = [](const QString &,
+								   std::function<void(lm::TipOutcome, const QString &)> done) {
+				done(lm::TipOutcome::Cancelled, QString());
+			};
+			lm::setTipsForTest(backend);
+		}
+		const bool tips = !tipPrices.isEmpty();
+		QTimer::singleShot(1500, &window, [&window, screenshot, target, tips]() {
 			window.showNormal();
 			window.resize(target.isValid() ? target : QSize(1280, 800));
+			TipJarDialog *tipJar = nullptr;
+			if (tips)
+			{
+				tipJar = new TipJarDialog(&window);
+				tipJar->show();
+			}
 			// laid out at its new size, comparisons included
-			QTimer::singleShot(1000, &window, [&window, screenshot]() {
-				window.grab().save(screenshot);
+			QTimer::singleShot(1000, &window, [&window, screenshot, tipJar]() {
+				QPixmap picture = window.grab();
+				if (tipJar != nullptr)
+				{
+					// the tips' window drawn in the middle, with a title bar
+					// and a shadow: a grab holds a window's inside only
+					const QPixmap inside = tipJar->grab();
+					const QSize area = picture.deviceIndependentSize().toSize();
+					const QSize body = inside.deviceIndependentSize().toSize();
+					const int titleBar = 28;
+					const QRect frame((area.width() - body.width()) / 2,
+						(area.height() - body.height() - titleBar) / 2, body.width(),
+						body.height() + titleBar);
+					QPainter painter(&picture);
+					painter.setRenderHint(QPainter::Antialiasing);
+					painter.setPen(Qt::NoPen);
+					for (int spread = 24; spread > 0; spread -= 2)
+					{
+						painter.setBrush(QColor(0, 0, 0, 5));
+						painter.drawRoundedRect(frame.adjusted(-spread, -spread / 2,
+							spread, spread + spread / 2), 10 + spread, 10 + spread);
+					}
+					painter.setBrush(tipJar->palette().window());
+					painter.setPen(QColor(0, 0, 0, 60));
+					painter.drawRoundedRect(frame, 10, 10);
+					painter.setPen(tipJar->palette().windowText().color());
+					QFont bold = tipJar->font();
+					bold.setBold(true);
+					painter.setFont(bold);
+					painter.drawText(QRect(frame.topLeft(), QSize(frame.width(), titleBar)),
+						Qt::AlignCenter, tipJar->windowTitle());
+					painter.drawPixmap(frame.topLeft() + QPoint(0, titleBar), inside);
+				}
+				picture.save(screenshot);
 				QApplication::quit();
 			});
 		});
