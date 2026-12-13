@@ -61,6 +61,8 @@
 #include "ShellIntegration.h"
 #include "StarPrompt.h"
 #include "Theme.h"
+#include "TipJar.h"
+#include "TipJarDialog.h"
 #ifdef Q_OS_MACOS
 #include "MacPlatform.h"
 #endif
@@ -1113,6 +1115,14 @@ MainWindow::MainWindow(QWidget *parent)
 	addMenuAction(helpMenu, tr("Help &Translate"), QKeySequence(),
 		[]() { lm::openProjectPage(lm::projectTranslationsPage()); })
 		->setObjectName(QStringLiteral("helpTranslate"));
+	// the Mac App Store edition's tips (TipJar.cpp), LibreMerge's own
+	if (lm::tipsAvailable())
+		addMenuAction(helpMenu, tr("&Support LibreMerge..."), QKeySequence(),
+			[this]() {
+				TipJarDialog dialog(this);
+				dialog.exec();
+			})
+			->setObjectName(QStringLiteral("helpSupport"));
 	helpMenu->addSeparator();
 	QAction *aboutAction = helpMenu->addAction(tr("&About LibreMerge"));
 	aboutAction->setMenuRole(QAction::AboutRole);

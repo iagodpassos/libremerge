@@ -62,6 +62,8 @@ qt_add_executable(LibreMerge
   ShellMenus.cpp
   FileOps.cpp
   SandboxAccess.cpp
+  TipJar.cpp
+  TipJarDialog.cpp
   GoToDialog.cpp
   FindText.cpp
   PaneSearch.cpp
@@ -179,6 +181,48 @@ if(CMAKE_OSX_DEPLOYMENT_TARGET)
   set(LM_MACOS_MINIMUM "${CMAKE_OSX_DEPLOYMENT_TARGET}")
 else()
   set(LM_MACOS_MINIMUM "14.4")
+endif()
+
+if(APPLE)
+  # the Mac App Store edition's tips (TipJar.cpp): StoreKit 2, which only
+  # Swift reaches, in StoreTips.swift. swiftc builds it for each
+  # architecture and lipo joins them, CMake building Swift for one
+  # architecture only with Ninja; the Swift runtime is macOS's own
+  execute_process(COMMAND xcrun --find swiftc
+    OUTPUT_VARIABLE LM_SWIFTC OUTPUT_STRIP_TRAILING_WHITESPACE)
+  execute_process(COMMAND xcrun --show-sdk-path
+    OUTPUT_VARIABLE LM_MACOS_SDK OUTPUT_STRIP_TRAILING_WHITESPACE)
+  if(NOT LM_SWIFTC OR NOT LM_MACOS_SDK)
+    message(FATAL_ERROR "swiftc and the macOS SDK are needed (xcode-select --install)")
+  endif()
+  set(LM_SWIFT_ARCHS ${CMAKE_OSX_ARCHITECTURES})
+  if(NOT LM_SWIFT_ARCHS)
+    set(LM_SWIFT_ARCHS ${CMAKE_HOST_SYSTEM_PROCESSOR})
+  endif()
+  set(LM_STORE_TIPS_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/StoreTips.swift)
+  set(LM_STORE_TIPS_OBJECTS)
+  foreach(_arch ${LM_SWIFT_ARCHS})
+    set(_object ${CMAKE_CURRENT_BINARY_DIR}/StoreTips-${_arch}.o)
+    add_custom_command(OUTPUT ${_object}
+      COMMAND ${LM_SWIFTC} -parse-as-library -O -whole-module-optimization
+        -swift-version 5 -module-name LibreMergeStoreTips
+        -target ${_arch}-apple-macos${LM_MACOS_MINIMUM} -sdk ${LM_MACOS_SDK}
+        -c ${LM_STORE_TIPS_SOURCE} -o ${_object}
+      DEPENDS ${LM_STORE_TIPS_SOURCE}
+      COMMENT "Building Swift object StoreTips-${_arch}.o"
+      VERBATIM)
+    list(APPEND LM_STORE_TIPS_OBJECTS ${_object})
+  endforeach()
+  set(LM_STORE_TIPS_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/StoreTips.o)
+  add_custom_command(OUTPUT ${LM_STORE_TIPS_OBJECT}
+    COMMAND lipo -create ${LM_STORE_TIPS_OBJECTS} -output ${LM_STORE_TIPS_OBJECT}
+    DEPENDS ${LM_STORE_TIPS_OBJECTS}
+    VERBATIM)
+  set_source_files_properties(${LM_STORE_TIPS_OBJECT}
+    PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+  target_sources(LibreMerge PRIVATE ${LM_STORE_TIPS_OBJECT})
+  target_link_options(LibreMerge PRIVATE "-L${LM_MACOS_SDK}/usr/lib/swift")
+  target_link_libraries(LibreMerge PRIVATE "-framework StoreKit")
 endif()
 
 set_target_properties(LibreMerge PROPERTIES

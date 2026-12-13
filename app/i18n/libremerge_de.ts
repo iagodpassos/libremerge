@@ -46,6 +46,11 @@
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Version %1 (%2)</translation>
     </message>
+    <message>
+        <source>Support LibreMerge...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge unterstützen...</translation>
+    </message>
 </context>
 <context>
     <name>ComparisonResultFilterDialog</name>
@@ -3918,6 +3923,11 @@ Patches sind nicht betroffen.</translation>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Alle %1 Vergleichs-Tabs schließen?</translation>
     </message>
+    <message>
+        <source>&amp;Support LibreMerge...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge &amp;unterstützen...</translation>
+    </message>
 </context>
 <context>
     <name>MatchInsideDialog</name>
@@ -6106,6 +6116,89 @@ Bitte deaktivieren Sie den Anzeigefilter oder passen Sie die Filtereinstellungen
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
+    </message>
+</context>
+<context>
+    <name>TipJarDialog</name>
+    <message>
+        <source>Support LibreMerge</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge unterstützen</translation>
+    </message>
+    <message>
+        <source>LibreMerge is free software, and every part of it is there for everyone. If it helps you, you can leave a tip to support its development. A tip unlocks nothing: it is a thank-you.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>LibreMerge ist freie Software, und alles daran steht allen zur Verfügung. Wenn es Ihnen hilft, können Sie ein Trinkgeld geben, um seine Entwicklung zu unterstützen. Ein Trinkgeld schaltet nichts frei: Es ist ein Dankeschön.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <source>Small Tip</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Kleines Trinkgeld</translation>
+    </message>
+    <message>
+        <source>Medium Tip</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Mittleres Trinkgeld</translation>
+    </message>
+    <message>
+        <source>Large Tip</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Großes Trinkgeld</translation>
+    </message>
+    <message>
+        <source>Generous Tip</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Großzügiges Trinkgeld</translation>
+    </message>
+    <message>
+        <source>Asking the App Store for the prices...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Die Preise werden im App Store abgefragt...</translation>
+    </message>
+    <message>
+        <source>The App Store has no tips for LibreMerge at the moment.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Der App Store hat derzeit keine Trinkgelder für LibreMerge.</translation>
+    </message>
+    <message>
+        <source>The App Store could not be reached: %1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Der App Store ist nicht erreichbar: %1</translation>
+    </message>
+    <message>
+        <source>Purchases are turned off on this Mac, in Screen Time&apos;s content and privacy restrictions.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Käufe sind auf diesem Mac in den Beschränkungen für Inhalte und Datenschutz der Bildschirmzeit deaktiviert.</translation>
+    </message>
+    <message>
+        <source>Waiting for the App Store...</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Warten auf den App Store...</translation>
+    </message>
+    <message>
+        <source>Thank you for your tip!</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Vielen Dank für Ihr Trinkgeld!</translation>
+    </message>
+    <message>
+        <source>Your tip is waiting for approval, and goes through once it is approved.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Ihr Trinkgeld wartet auf Genehmigung und wird ausgeführt, sobald es genehmigt ist.</translation>
+    </message>
+    <message>
+        <source>The tip did not go through.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Das Trinkgeld wurde nicht ausgeführt.</translation>
+    </message>
+    <message>
+        <source>The tip did not go through: %1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Das Trinkgeld wurde nicht ausgeführt: %1</translation>
     </message>
 </context>
 </TS>

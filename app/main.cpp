@@ -139,6 +139,8 @@
 #include "OptionsProject.h"
 #include "ProjectFile.h"
 #include "Theme.h"
+#include "TipJar.h"
+#include "TipJarDialog.h"
 #ifdef LM_HAVE_PORTAL
 #include "PortalAppearance.h"
 #include <QDBusConnection>
@@ -577,6 +579,9 @@ int main(int argc, char *argv[])
 	// in the App Sandbox, the folders the user let LibreMerge open, the
 	// temporary and backup ones among them, open from the start
 	lm::startAllowedFolders();
+	// in the Mac App Store edition, the tips the App Store hands over
+	// outside a purchase, finished as early as can be (TipJar.cpp)
+	lm::startTipListener();
 	// this run's temp folder (CMergeApp::SetupTempPath), gone with it, and
 	// those of runs that ended without removing theirs (ExitInstance)
 	lm::setupTempPath();
@@ -717,6 +722,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestSandboxAccessOpt(QStringLiteral("selftest-sandbox-access"),
 		QStringLiteral("Exercise the App Sandbox's way to the files (Mac App Store edition): what was opened kept, what was not asked for, the allowed folders, a backup's folder (for testing)"));
 	parser.addOption(selftestSandboxAccessOpt);
+	QCommandLineOption selftestTipJarOpt(QStringLiteral("selftest-tip-jar"),
+		QStringLiteral("Exercise the Mac App Store edition's tips: Help > Support LibreMerge, the prices in order, a purchase's ends (for testing)"));
+	parser.addOption(selftestTipJarOpt);
 	QCommandLineOption selftestEolOpt(QStringLiteral("selftest-eol"),
 		QStringLiteral("Exercise the line endings: files of mixed endings kept, real endings compared and the question about files that end their lines otherwise (for testing)"));
 	parser.addOption(selftestEolOpt);
@@ -1683,12 +1691,15 @@ int main(int argc, char *argv[])
 			const char *const names[] = { "helpProjectPage", "helpReportProblem", "helpTranslate" };
 			const QUrl pages[] = { lm::projectPage(), lm::projectIssuesPage(),
 				lm::projectTranslationsPage() };
-			bool fine = items.size() == 5 && items.at(3)->isSeparator()
-				&& items.at(4)->menuRole() == QAction::AboutRole;
+			// (and, in the Mac App Store edition, its tips' item under them)
+			const int tips = lm::tipsAvailable() ? 1 : 0;
+			bool fine = items.size() == 5 + tips && items.at(3 + tips)->isSeparator()
+				&& items.at(4 + tips)->menuRole() == QAction::AboutRole
+				&& (tips == 0 || items.at(3)->objectName() == QLatin1String("helpSupport"));
 			QSet<QChar> mnemonics;
-			for (int i = 0; fine && i < 5; ++i)
+			for (int i = 0; fine && i < 5 + tips; ++i)
 			{
-				if (i == 3)
+				if (i == 3 + tips)
 					continue;
 				// (one letter each, to pick the item from the keyboard)
 				const QString label = items.at(i)->text();
@@ -20340,6 +20351,238 @@ int main(int argc, char *argv[])
 #endif
 		lm::setSandboxForTest(std::nullopt);
 		QSettings().remove(QStringLiteral("Sandbox"));
+		return ok ? 0 : 1;
+	}
+	if (parser.isSet(selftestTipJarOpt))
+	{
+		// the Mac App Store edition's tips (TipJar.cpp, TipJarDialog.cpp), on
+		// a store of the test's own: Help > Support LibreMerge and the About
+		// box's button there only, the prices in the tips' order, the ends
+		// of a purchase. LibreMerge's own, WinMerge taking no money
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto settle = []() {
+			for (int i = 0; i < 5; ++i)
+				QCoreApplication::processEvents();
+		};
+		const auto said = [](const char *text) {
+			return QCoreApplication::translate("TipJarDialog", text);
+		};
+
+		// outside the Mac App Store edition, none of it
+		if (!lm::tipsAvailable())
+		{
+			MainWindow window;
+			AboutDialog about;
+			check(window.findChild<QAction *>(QStringLiteral("helpSupport")) == nullptr
+					&& about.findChild<QPushButton *>(QStringLiteral("aboutSupport")) == nullptr,
+				"outside the Mac App Store edition: no tips in Help nor About");
+		}
+
+		const QStringList ids = lm::tipProductIds();
+		check(ids.size() == 4 && ids.at(0) == QLatin1String("org.libremerge.LibreMerge.tip.small")
+				&& ids.at(1).endsWith(QLatin1String(".tip.medium"))
+				&& ids.at(2).endsWith(QLatin1String(".tip.large"))
+				&& ids.at(3).endsWith(QLatin1String(".tip.huge")),
+			"four tips, smallest first, App Store Connect's product ids");
+
+		// the test's store: the tips it is given, answered later as the
+		// App Store's are
+		const QList<lm::Tip> allTips = { { ids.at(3), QStringLiteral("$19.99") },
+			{ QStringLiteral("org.libremerge.LibreMerge.other"), QStringLiteral("$1.00") },
+			{ ids.at(0), QStringLiteral("$1.99") }, { ids.at(2), QStringLiteral("$9.99") },
+			{ ids.at(1), QStringLiteral("$4.99") } };
+		QList<lm::Tip> stock = allTips;
+		QString loadError;
+		QStringList bought;
+		lm::TipOutcome outcome = lm::TipOutcome::Thanked;
+		QString outcomeMessage;
+		bool hold = false;
+		std::function<void(lm::TipOutcome, const QString &)> held;
+		lm::TipBackend backend;
+		backend.load = [&](std::function<void(const QList<lm::Tip> &, const QString &)> done) {
+			const QList<lm::Tip> tips = loadError.isEmpty() ? stock : QList<lm::Tip>();
+			const QString error = loadError;
+			QTimer::singleShot(0, [done, tips, error]() { done(tips, error); });
+		};
+		backend.purchase = [&](const QString &id,
+							   std::function<void(lm::TipOutcome, const QString &)> done) {
+			bought.append(id);
+			if (hold)
+			{
+				held = done;
+				return;
+			}
+			const lm::TipOutcome end = outcome;
+			const QString message = outcomeMessage;
+			QTimer::singleShot(0, [done, end, message]() { done(end, message); });
+		};
+		lm::setTipsForTest(backend);
+
+		{
+			MainWindow window;
+			const QAction *item = window.findChild<QAction *>(QStringLiteral("helpSupport"));
+			AboutDialog about;
+			check(lm::tipsAvailable() && item != nullptr
+					&& item->text() == MainWindow::tr("&Support LibreMerge...")
+					&& about.findChild<QPushButton *>(QStringLiteral("aboutSupport")) != nullptr,
+				"in the Mac App Store edition: Help > Support LibreMerge, About's button");
+		}
+
+		const char *const sizes[] = { "small", "medium", "large", "huge" };
+		const QString prices[] = { QStringLiteral("$1.99"), QStringLiteral("$4.99"),
+			QStringLiteral("$9.99"), QStringLiteral("$19.99") };
+		const auto button = [](TipJarDialog &dialog, const char *size) {
+			return dialog.findChild<QPushButton *>(QStringLiteral("tip_") + QLatin1String(size));
+		};
+		const auto tipsEnabled = [&](TipJarDialog &dialog, bool enabled) {
+			bool all = true;
+			for (const char *size : sizes)
+				all = all && button(dialog, size)->isEnabled() == enabled;
+			return all;
+		};
+		{
+			TipJarDialog dialog;
+			check(dialog.statusForTest() == said("Asking the App Store for the prices...")
+					&& tipsEnabled(dialog, false),
+				"while the App Store answers: no tip to pick");
+			settle();
+			bool shown = dialog.statusForTest().isEmpty() && tipsEnabled(dialog, true);
+			for (int i = 0; i < 4; ++i)
+				shown = shown && !button(dialog, sizes[i])->isHidden()
+					&& button(dialog, sizes[i])->text()
+						== TipJarDialog::tipName(ids.at(i)) + QLatin1Char('\n') + prices[i];
+			check(shown, "then each tip with its name and price, a tip unknown left out");
+			check(TipJarDialog::tipName(ids.at(0)) == said("Small Tip")
+					&& TipJarDialog::tipName(ids.at(3)) == said("Generous Tip"),
+				"the tips' names are LibreMerge's, in its language");
+
+			button(dialog, "small")->click();
+			check(dialog.statusForTest() == said("Waiting for the App Store...")
+					&& tipsEnabled(dialog, false) && bought == QStringList { ids.at(0) },
+				"a tip picked: bought from the App Store, the others waiting");
+			settle();
+			check(dialog.statusForTest() == said("Thank you for your tip!")
+					&& tipsEnabled(dialog, true),
+				"paid: thanked, the tips there for another");
+
+			outcome = lm::TipOutcome::Cancelled;
+			button(dialog, "medium")->click();
+			settle();
+			check(bought.last() == ids.at(1) && dialog.statusForTest().isEmpty()
+					&& tipsEnabled(dialog, true),
+				"cancelled: nothing said");
+
+			outcome = lm::TipOutcome::Pending;
+			button(dialog, "large")->click();
+			settle();
+			check(bought.last() == ids.at(2)
+					&& dialog.statusForTest()
+						== said("Your tip is waiting for approval, and goes through once it is approved."),
+				"waiting for approval (Ask to Buy): said so");
+
+			outcome = lm::TipOutcome::Failed;
+			outcomeMessage = QStringLiteral("no network");
+			button(dialog, "huge")->click();
+			settle();
+			const bool withMessage = bought.last() == ids.at(3)
+				&& dialog.statusForTest() == said("The tip did not go through: %1").arg(outcomeMessage);
+			outcomeMessage.clear();
+			button(dialog, "huge")->click();
+			settle();
+			check(withMessage && dialog.statusForTest() == said("The tip did not go through.")
+					&& tipsEnabled(dialog, true),
+				"failed: said so, with the App Store's reason when it gives one");
+
+			outcome = lm::TipOutcome::Cancelled;
+			button(dialog, "small")->click();
+			settle();
+			emit lm::TipEvents::instance()->tipFinished(ids.at(1));
+			check(dialog.statusForTest() == said("Thank you for your tip!"),
+				"a tip finished later (Ask to Buy approved): thanked");
+		}
+		{
+			loadError = QStringLiteral("offline");
+			TipJarDialog dialog;
+			settle();
+			QPushButton *retry = dialog.findChild<QPushButton *>(QStringLiteral("tipRetry"));
+			check(dialog.statusForTest() == said("The App Store could not be reached: %1").arg(loadError)
+					&& !retry->isHidden() && tipsEnabled(dialog, false),
+				"the App Store not reached: why, and Try Again");
+			loadError.clear();
+			retry->click();
+			settle();
+			check(retry->isHidden() && dialog.statusForTest().isEmpty() && tipsEnabled(dialog, true),
+				"Try Again asks again");
+		}
+		{
+			stock.clear();
+			TipJarDialog dialog;
+			settle();
+			QPushButton *retry = dialog.findChild<QPushButton *>(QStringLiteral("tipRetry"));
+			check(dialog.statusForTest() == said("The App Store has no tips for LibreMerge at the moment.")
+					&& !retry->isHidden(),
+				"no tips in the App Store: said so, and Try Again");
+			stock = { allTips.at(2), allTips.at(3) };
+			retry->click();
+			settle();
+			check(!button(dialog, "small")->isHidden() && !button(dialog, "large")->isHidden()
+					&& button(dialog, "medium")->isHidden() && button(dialog, "huge")->isHidden()
+					&& button(dialog, "small")->isEnabled() && button(dialog, "large")->isEnabled(),
+				"only the tips the App Store has");
+			stock = allTips;
+		}
+		{
+			lm::TipBackend noPayments = backend;
+			noPayments.canPay = false;
+			lm::setTipsForTest(noPayments);
+			TipJarDialog dialog;
+			settle();
+			check(dialog.statusForTest()
+						== said("Purchases are turned off on this Mac, in Screen Time's content "
+								"and privacy restrictions.")
+					&& tipsEnabled(dialog, false)
+					&& button(dialog, "small")->text().endsWith(prices[0]),
+				"purchases turned off on the Mac: the prices, no tip to pick");
+			lm::setTipsForTest(backend);
+		}
+		{
+			// the window closed before the App Store answers
+			auto *dialog = new TipJarDialog;
+			delete dialog;
+			settle();
+			hold = true;
+			dialog = new TipJarDialog;
+			settle();
+			button(*dialog, "small")->click();
+			delete dialog;
+			if (held)
+				held(lm::TipOutcome::Thanked, QString());
+			hold = false;
+			check(bool(held), "a window closed before the App Store answers: no answer there");
+		}
+		lm::setTipsForTest(std::nullopt);
+#ifdef Q_OS_MACOS
+		// the bridge to StoreKit (StoreTips.swift), out of the App Store:
+		// an answer of the App Store, whatever it is
+		{
+			QObject receiver;
+			bool answered = false;
+			QEventLoop loop;
+			lm::loadTips(&receiver, [&](const QList<lm::Tip> &, const QString &) {
+				answered = true;
+				loop.quit();
+			});
+			QTimer::singleShot(30000, &loop, &QEventLoop::quit);
+			if (!answered)
+				loop.exec();
+			check(answered, "StoreKit answers the C++ side (StoreTips.swift)");
+		}
+#endif
 		return ok ? 0 : 1;
 	}
 	if (parser.isSet(selftestBackupOpt))

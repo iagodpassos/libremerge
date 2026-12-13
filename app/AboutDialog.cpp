@@ -16,6 +16,8 @@
 #include <QVBoxLayout>
 
 #include "ProjectLinks.h"
+#include "TipJar.h"
+#include "TipJarDialog.h"
 
 namespace
 {
@@ -188,6 +190,18 @@ AboutDialog::AboutDialog(QWidget *parent)
 	connect(contributors, &QPushButton::clicked, this,
 		&AboutDialog::showContributors);
 	buttons->addWidget(contributors);
+	// the Mac App Store edition's tips (TipJar.cpp), LibreMerge's own
+	if (lm::tipsAvailable())
+	{
+		auto *support = new QPushButton(tr("Support LibreMerge..."), this);
+		support->setObjectName(QStringLiteral("aboutSupport"));
+		support->setAutoDefault(false);
+		connect(support, &QPushButton::clicked, this, [this]() {
+			TipJarDialog dialog(this);
+			dialog.exec();
+		});
+		buttons->addWidget(support);
+	}
 	buttons->addStretch(1);
 	auto *homepage = new QLabel(link.arg(homepageUrl().toString(),
 		tr("Visit the LibreMerge page on GitHub!")), this);
