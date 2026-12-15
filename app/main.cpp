@@ -3,9 +3,11 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <ctime>
 #include <QHash>
 #include <QApplication>
 #include <QClipboard>
+#include <QMimeData>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QCommandLineParser>
@@ -111,6 +113,9 @@
 #include "FileOps.h"
 #include "FolderCompareDriver.h"
 #include "FolderCompareView.h"
+#include "PatchDialog.h"
+#include "PatchTool.h"
+#include "WindowListWidget.h"
 #include <archive.h>
 #include <archive_entry.h>
 #include <sys/stat.h>
@@ -788,6 +793,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestBackupOpt(QStringLiteral("selftest-backup"),
 		QStringLiteral("Exercise Options > Backup Files: where a backup goes, its name, the question when one fails, and the backups of a save and of a folder copy (for testing)"));
 	parser.addOption(selftestBackupOpt);
+	QCommandLineOption selftestPatchOpt(QStringLiteral("selftest-patch"),
+		QStringLiteral("Exercise Tools > Generate Patch: the patch in each style, two folders' files, the dialog, and the items of a folder comparison and of the open ones (for testing)"));
+	parser.addOption(selftestPatchOpt);
 	QCommandLineOption selftestOptionsFileOpt(QStringLiteral("selftest-options-file"),
 		QStringLiteral("Exercise the Import and Export buttons of the Options: a file with every option, read back and from WinMerge (for testing)"));
 	parser.addOption(selftestOptionsFileOpt);
@@ -3371,8 +3379,10 @@ int main(int argc, char *argv[])
 			// since 0.9.x, the one after a failed backup
 			// (IDS_BACKUP_FAILED_PROMPT), the question about files whose
 			// lines end otherwise (IDS_SUGGEST_IGNOREEOL) and the one before
-			// Copy All (IDS_CONFIRM_COPY_ALL_DIFFS)
-			check(rows.size() == lm::hideableMessages().size() && rows.size() == 8
+			// Copy All (IDS_CONFIRM_COPY_ALL_DIFFS); then the folder window's
+			// question before a patch (IDS_ONLYDIFFITEMS_CONFIRM) and the
+			// patch dialog's three
+			check(rows.size() == lm::hideableMessages().size() && rows.size() == 12
 				&& same == 1 && !rows.at(same).second && saved
 				&& !lm::messageHidden(QStringLiteral("FilesSame"))
 				&& !dialog.messageBoxesForTest().at(same).second,
@@ -20660,6 +20670,490 @@ int main(int argc, char *argv[])
 #endif
 		return ok ? 0 : 1;
 	}
+	if (parser.isSet(selftestPatchOpt))
+	{
+		// WinMerge's Tools > Generate Patch (CPatchTool, CPatchDlg,
+		// CWindowListCtrl, CDirView::OnToolsGeneratePatch): the patch
+		// written in each style, the pairs of two folders, the dialog's
+		// fields and checks, and the items of a folder comparison and of
+		// the open comparisons
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		const auto write = [](const QString &path, const QByteArray &bytes) {
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size())
+				std::exit(2);
+		};
+		const auto read = [](const QString &path) {
+			QFile f(path);
+			return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<missing>");
+		};
+		const auto settle = []() {
+			for (int i = 0; i < 6; ++i)
+			{
+				QCoreApplication::processEvents();
+				QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+			}
+		};
+		QStringList messages;
+		lm::setMessageSinkForTest([&messages](const QString &text) { messages.append(text); });
+		QStringList questions;
+		bool answerYes = true;
+		lm::setQuestionSinkForTest([&questions, &answerYes](const QString &text, bool *) {
+			questions.append(text);
+			return answerYes;
+		});
+		COptionsMgr *mgr = GetOptionsMgr();
+		// the texts as the run's language has them
+		const auto dialogText = [](const char *text) {
+			return QCoreApplication::translate("PatchDialog", text);
+		};
+		const auto boxText = [](const char *text) {
+			return QCoreApplication::translate("MessageBoxes", text);
+		};
+
+		check(mgr->GetDefault<int>(OPT_PATCHCREATOR_PATCH_STYLE) == 0
+				&& mgr->GetDefault<int>(OPT_PATCHCREATOR_CONTEXT_LINES) == 0
+				&& !mgr->GetDefault<bool>(OPT_PATCHCREATOR_OPEN_TO_EDITOR)
+				&& !mgr->GetDefault<bool>(OPT_PATCHCREATOR_INCLUDE_CMD_LINE)
+				&& !mgr->GetDefault<bool>(OPT_PATCHCREATOR_COPY_TO_CLIPBOARD)
+				&& !mgr->GetDefault<bool>(OPT_PATCHCREATOR_APPEND_FILE),
+			"WinMerge's defaults: Normal, no context, every box off");
+		mgr->Set(OPT_PATCHCREATOR_PATCH_STYLE, 8);
+		check(mgr->GetInt(OPT_PATCHCREATOR_PATCH_STYLE) == 8,
+			"the HTML style (8) is kept: no 0..3 range resets it");
+		mgr->Reset(OPT_PATCHCREATOR_PATCH_STYLE);
+
+		// --- the patch file, in each style ---
+		const QString a = dir.filePath(QStringLiteral("left/x.txt"));
+		const QString b = dir.filePath(QStringLiteral("right/x.txt"));
+		write(a, "a\nb\nc\n");
+		write(b, "a\nB\nc\n");
+		const QString out = dir.filePath(QStringLiteral("out/p.diff"));
+		QDir().mkpath(QFileInfo(out).path());
+		lm::PatchSettings settings;
+		settings.resultFile = out;
+		lm::PatchFiles pair;
+		pair.lfile = a;
+		pair.rfile = b;
+		lm::PatchWriteResult result = lm::writePatchFile({ pair }, settings);
+		check(result.writeFileCount == 1 && !result.diffFailed && !result.patchFileFailed
+				&& !result.binaryFound && read(out) == "2c2\n< b\n---\n> B\n",
+			"Normal: diff's normal output");
+
+		settings.outputStyle = 2;
+		settings.contextLines = 1;
+		pair.pathLeft = QStringLiteral("a/x.txt");
+		pair.pathRight = QStringLiteral("b/x.txt");
+		lm::writePatchFile({ pair }, settings);
+		QByteArray patch = read(out);
+		check(patch.startsWith("--- a/x.txt\t") && patch.contains("\n+++ b/x.txt\t")
+				&& patch.endsWith("@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n"),
+			"Unified: the names the patch gives, one line of context");
+
+		settings.outputStyle = 1;
+		lm::writePatchFile({ pair }, settings);
+		patch = read(out);
+		check(patch.startsWith("*** a/x.txt\t") && patch.contains("\n--- b/x.txt\t")
+				&& patch.contains("***************\n*** 1,3 ****\n  a\n! b\n  c\n--- 1,3 ----\n  a\n! B\n  c\n"),
+			"Context: the names and the hunk");
+
+		settings.outputStyle = 2;
+		settings.contextLines = 3;
+		settings.includeCmdLine = true;
+		lm::writePatchFile({ pair }, settings);
+		check(read(out).startsWith("diff -U 3 a/x.txt b/x.txt\n--- a/x.txt\t"),
+			"Include command line: diff's switches and the names, first");
+		settings.includeCmdLine = false;
+
+		// the null device for a missing side, its time the epoch
+		lm::PatchFiles added;
+		added.rfile = b;
+		added.pathRight = QStringLiteral("b/x.txt");
+		lm::writePatchFile({ added }, settings);
+		patch = read(out);
+		const time_t epoch = 0;
+		check(patch.startsWith(QByteArray("--- /dev/null\t") + std::ctime(&epoch)) && patch.contains("\n+++ b/x.txt\t")
+				&& patch.endsWith("@@ -0,0 +1,3 @@\n+a\n+B\n+c\n"),
+			"a file on one side only: /dev/null on the other, at the epoch");
+		lm::PatchFiles typedNul;
+		typedNul.lfile = a;
+		typedNul.rfile = QStringLiteral("NUL");
+		lm::writePatchFile({ typedNul }, settings);
+		check(read(out).contains("\n+++ /dev/null\t"), "NUL typed, Windows' null device, is /dev/null");
+
+		// appended: the file kept, the patch after it
+		settings.outputStyle = 0;
+		lm::writePatchFile({ pair }, settings);
+		settings.appendFile = true;
+		lm::writePatchFile({ pair }, settings);
+		check(read(out) == "2c2\n< b\n---\n> B\n2c2\n< b\n---\n> B\n", "Append to existing file: one patch after the other");
+		settings.appendFile = false;
+
+		// binary files are left out, and only them
+		const QString binLeft = dir.filePath(QStringLiteral("left/bin.dat"));
+		const QString binRight = dir.filePath(QStringLiteral("right/bin.dat"));
+		write(binLeft, QByteArray("\x00\x01\x02 one", 7));
+		write(binRight, QByteArray("\x00\x01\x02 two", 7));
+		lm::PatchFiles binary;
+		binary.lfile = binLeft;
+		binary.rfile = binRight;
+		result = lm::writePatchFile({ binary, pair }, settings);
+		check(result.binaryFound && result.writeFileCount == 1 && read(out) == "2c2\n< b\n---\n> B\n",
+			"a binary pair left out, the text pair after it written");
+
+		// what cannot be written or compared
+		lm::PatchFiles folders;
+		folders.lfile = dir.filePath(QStringLiteral("left"));
+		folders.rfile = b;
+		result = lm::writePatchFile({ folders }, settings);
+		check(result.diffFailed && result.writeFileCount == 0, "a folder against a file: an error, no crash");
+		lm::PatchSettings unwritable = settings;
+		unwritable.resultFile = dir.filePath(QStringLiteral("out"));
+		result = lm::writePatchFile({ pair }, unwritable);
+		check(result.patchFileFailed, "a patch file that cannot be written: its error");
+
+		settings.outputStyle = 8;
+		lm::writePatchFile({ pair }, settings);
+		patch = read(out);
+		check(patch.contains("<title>LibreMerge File Compare Report</title>") && patch.contains("</html>")
+				&& patch.contains("a/x.txt"),
+			"HTML: LibreMerge's report, the files' names in it");
+		settings.outputStyle = 0;
+
+		// --- two folders walked, subfolders first, by name ---
+		const QString lroot = dir.filePath(QStringLiteral("walk/left"));
+		const QString rroot = dir.filePath(QStringLiteral("walk/right"));
+		write(lroot + QStringLiteral("/b.txt"), "1\n");
+		write(rroot + QStringLiteral("/B.txt"), "2\n");
+		write(lroot + QStringLiteral("/only-left.txt"), "l\n");
+		write(rroot + QStringLiteral("/a-right.txt"), "r\n");
+		write(lroot + QStringLiteral("/sub/in.txt"), "x\n");
+		write(rroot + QStringLiteral("/sub/in.txt"), "y\n");
+		write(rroot + QStringLiteral("/right-dir/deep.txt"), "d\n");
+		lm::PatchFiles walk;
+		walk.lfile = lroot;
+		walk.rfile = rroot;
+		lm::PatchFiles unchecked = pair;
+		unchecked.checked = false;
+		QList<lm::PatchFiles> work = lm::patchWorkList({ unchecked, walk });
+		QStringList names;
+		for (const lm::PatchFiles &item : work)
+			names.append(QFileInfo(item.lfile).fileName() + QLatin1Char('|') + QFileInfo(item.rfile).fileName());
+		printf("  %s\n", qPrintable(names.join(QStringLiteral(", "))));
+		check(names == QStringList{ QStringLiteral("|deep.txt"), QStringLiteral("in.txt|in.txt"),
+				QStringLiteral("|a-right.txt"), QStringLiteral("b.txt|B.txt"), QStringLiteral("only-left.txt|") },
+			"folders: subfolders first, files paired without regard to case");
+		check(work.size() == 5 && work.at(1).pathLeft == lroot + QStringLiteral("/sub/in.txt")
+				&& work.at(0).pathRight == rroot + QStringLiteral("/right-dir/deep.txt"),
+			"folders typed: the files named by their full paths");
+		walk.pathLeft = QStringLiteral("left");
+		walk.pathRight = QStringLiteral("right");
+		work = lm::patchWorkList({ walk });
+		check(work.size() == 5 && work.at(1).pathLeft == QStringLiteral("left/sub/in.txt")
+				&& work.at(1).pathRight == QStringLiteral("right/sub/in.txt"),
+			"folders of a comparison: the files named under them");
+
+		// --- the dialog ---
+		const auto noRowsChecked = [](PatchDialog &dialog) {
+			return dialog.listForTest()->checkedCount() == 0;
+		};
+		{
+			PatchDialog dialog;
+			lm::PatchFiles first = pair;
+			first.title = QStringLiteral("first");
+			lm::PatchFiles second;
+			second.lfile = binLeft;
+			second.rfile = binRight;
+			second.title = QStringLiteral("second");
+			second.checked = false;
+			dialog.addItem(first);
+			dialog.addItem(second);
+			dialog.initializeForTest();
+			WindowListWidget *list = dialog.listForTest();
+			check(list->count() == 2 && list->isRowChecked(0) && !list->isRowChecked(1)
+					&& dialog.file1Field()->currentText() == a && dialog.file2Field()->currentText() == b,
+				"one row checked: its files in File1 and File2");
+			check(dialog.resultField()->currentText().isEmpty()
+					&& dialog.styleField()->currentText() == dialogText("Normal")
+					&& !dialog.contextField()->isEnabled() && dialog.contextField()->count() == 5,
+				"opening: no result, Normal, the context off with 0 1 3 5 7");
+			list->item(1)->setCheckState(Qt::Checked);
+			settle();
+			const QString twoSelected = dialogText("[%1 files selected]").arg(2);
+			check(dialog.file1Field()->currentText() == twoSelected
+					&& dialog.file2Field()->currentText() == twoSelected,
+				"two rows checked: [2 files selected] in both");
+			list->selectAll();
+			list->item(0)->setCheckState(Qt::Unchecked);
+			settle();
+			check(noRowsChecked(dialog) && dialog.file1Field()->currentText().isEmpty(),
+				"a selected row's box goes for the whole selection");
+			list->clearSelection();
+			list->item(1)->setCheckState(Qt::Checked);
+			settle();
+			check(list->isRowChecked(1) && !list->isRowChecked(0)
+					&& dialog.file1Field()->currentText() == binLeft,
+				"an unselected row's box goes for that row only");
+			dialog.typeFileForTest(1, a);
+			check(noRowsChecked(dialog) && dialog.file1Field()->currentText() == a
+					&& dialog.file2Field()->currentText().isEmpty(),
+				"typing a file: every row cleared, the other field emptied");
+			dialog.file2Field()->setEditText(b);
+			dialog.swapForTest();
+			check(dialog.file1Field()->currentText() == b && dialog.file2Field()->currentText() == a
+					&& dialog.items().at(0).lfile == b && dialog.items().at(0).pathLeft == QStringLiteral("b/x.txt"),
+				"Swap: the fields and every pair's sides");
+			dialog.styleField()->setCurrentIndex(2);
+			emit dialog.styleField()->activated(2);
+			check(dialog.contextField()->isEnabled() && dialog.contextField()->currentText() == QStringLiteral("3"),
+				"a style with context: the field on, 3 lines");
+			dialog.styleField()->setCurrentIndex(0);
+			emit dialog.styleField()->activated(0);
+			check(!dialog.contextField()->isEnabled() && dialog.contextField()->currentText() == QStringLiteral("0"),
+				"Normal: no context, the field off");
+		}
+		{
+			// the typed pair, a result in the temp folder, the options kept
+			PatchDialog dialog;
+			dialog.initializeForTest();
+			dialog.file1Field()->setEditText(a);
+			dialog.file2Field()->setEditText(b);
+			dialog.styleField()->setCurrentIndex(2);
+			emit dialog.styleField()->activated(2);
+			dialog.contextField()->setEditText(QStringLiteral("5 lines"));
+			dialog.findChild<QCheckBox *>(QStringLiteral("patchIncludeCmdLine"))->setChecked(true);
+			dialog.accept();
+			const lm::PatchSettings chosen = dialog.settings();
+			check(dialog.result() == QDialog::Accepted && dialog.itemCount() == 1
+					&& dialog.items().at(0).lfile == a && dialog.items().at(0).rfile == b,
+				"no row checked: the typed pair");
+			check(chosen.outputStyle == 2 && chosen.contextLines == 5 && chosen.includeCmdLine
+					&& QFileInfo(chosen.resultFile).fileName().startsWith(QStringLiteral("pat"))
+					&& chosen.resultFile.endsWith(QStringLiteral(".diff"))
+					&& chosen.resultFile.startsWith(lm::tempPath()),
+				"no result: pat*.diff in the run's temp folder; 5 lines read");
+			check(mgr->GetInt(OPT_PATCHCREATOR_PATCH_STYLE) == 2 && mgr->GetInt(OPT_PATCHCREATOR_CONTEXT_LINES) == 5
+					&& mgr->GetBool(OPT_PATCHCREATOR_INCLUDE_CMD_LINE),
+				"OK saves the options");
+			check(lm::fileFilterHistory(QStringLiteral("Files/DiffFile1")).value(0) == a
+					&& lm::fileFilterHistory(QStringLiteral("Files/DiffFile2")).value(0) == b
+					&& lm::fileFilterHistory(QStringLiteral("Files/DiffFileResult")).value(0) == chosen.resultFile
+					&& lm::fileFilterHistory(QStringLiteral("PatchCreator/DiffContext")).value(0) == QStringLiteral("5 lines"),
+				"OK keeps the fields' histories");
+		}
+		{
+			// opening again: the options, a style or context out of range
+			PatchDialog dialog;
+			dialog.initializeForTest();
+			check(dialog.styleField()->currentText() == dialogText("Unified")
+					&& dialog.contextField()->currentText() == QStringLiteral("5 lines")
+					&& dialog.contextField()->isEnabled() && dialog.resultField()->currentText().isEmpty()
+					&& dialog.file1Field()->currentText().isEmpty(),
+				"reopened: Unified and 5, the result field empty");
+			dialog.defaultsForTest();
+			check(dialog.styleField()->currentText() == dialogText("Normal")
+					&& dialog.contextField()->currentText() == QStringLiteral("0")
+					&& !dialog.findChild<QCheckBox *>(QStringLiteral("patchIncludeCmdLine"))->isChecked(),
+				"Defaults: Normal, 0, the boxes off");
+		}
+		mgr->SaveOption(OPT_PATCHCREATOR_PATCH_STYLE, 5);
+		mgr->SaveOption(OPT_PATCHCREATOR_CONTEXT_LINES, 60);
+		{
+			PatchDialog dialog;
+			dialog.initializeForTest();
+			check(dialog.styleField()->currentText() == dialogText("Normal")
+					&& dialog.contextField()->currentText() == QStringLiteral("0"),
+				"a saved style or context out of range: Normal, 0");
+			// a relative result is refused, the typed pair not added
+			messages.clear();
+			dialog.file1Field()->setEditText(a);
+			dialog.file2Field()->setEditText(b);
+			dialog.resultField()->setEditText(QStringLiteral("relative.diff"));
+			dialog.accept();
+			check(dialog.result() != QDialog::Accepted && dialog.itemCount() == 0
+					&& messages == QStringList{ dialogText("Output path is not absolute: %1").arg(QStringLiteral("relative.diff")) },
+				"a relative result: its error, the dialog stays");
+			// an existing file: asked, No stays
+			questions.clear();
+			answerYes = false;
+			dialog.resultField()->setEditText(out);
+			dialog.accept();
+			check(dialog.result() != QDialog::Accepted && questions == QStringList{
+					boxText("Patch file already exists. Overwrite?") },
+				"an existing file: asked, No keeps the dialog");
+			dialog.contextField()->setEditText(QStringLiteral("99"));
+			dialog.findChild<QCheckBox *>(QStringLiteral("patchAppend"))->setChecked(true);
+			questions.clear();
+			dialog.accept();
+			check(dialog.result() == QDialog::Accepted && questions.isEmpty()
+					&& dialog.settings().contextLines == 0 && dialog.itemCount() == 1,
+				"appended: not asked; a context past 50 is none");
+			answerYes = true;
+		}
+
+		// --- the whole of it: dialog, patch, message, clipboard ---
+		std::function<void(PatchDialog *)> fill;
+		QList<lm::PatchFiles> offered;
+		lm::setPatchDialogForTest([&fill, &offered](PatchDialog *dialog) {
+			dialog->initializeForTest();
+			offered = dialog->items();
+			if (!fill)
+				return false;
+			fill(dialog);
+			dialog->accept();
+			return dialog->result() == QDialog::Accepted;
+		});
+		mgr->Reset(OPT_PATCHCREATOR_PATCH_STYLE);
+		mgr->Reset(OPT_PATCHCREATOR_CONTEXT_LINES);
+		mgr->Reset(OPT_PATCHCREATOR_APPEND_FILE);
+		mgr->Reset(OPT_PATCHCREATOR_INCLUDE_CMD_LINE);
+		const QString made = dir.filePath(QStringLiteral("made/new.patch"));
+		fill = [&made](PatchDialog *dialog) {
+			dialog->resultField()->setEditText(made);
+			dialog->findChild<QCheckBox *>(QStringLiteral("patchCopyToClipboard"))->setChecked(true);
+		};
+		messages.clear();
+		check(lm::createPatch(nullptr, { pair }) && read(made) == "2c2\n< b\n---\n> B\n"
+				&& messages == QStringList{ boxText("Patch file written.") + QLatin1Char('\n') + made },
+			"Generate: the folder made, the patch, its message");
+		const QMimeData *copied = QApplication::clipboard()->mimeData();
+		check(copied != nullptr && copied->text() == QStringLiteral("2c2\n< b\n---\n> B\n")
+				&& copied->urls() == QList<QUrl>{ QUrl::fromLocalFile(made) },
+			"Copy to clipboard: the patch's text and its file");
+		messages.clear();
+		fill = [&made](PatchDialog *dialog) { dialog->resultField()->setEditText(made); };
+		check(!lm::createPatch(nullptr, { binary })
+				&& messages == QStringList{ boxText("Cannot create patch from binary files.") },
+			"only binary files: that message, no other");
+		messages.clear();
+		fill = [&a](PatchDialog *dialog) { dialog->resultField()->setEditText(a); };
+		write(a, "a\nb\nc\n");
+		check(!lm::createPatch(nullptr, { pair }) && messages.size() == 1
+				&& messages.at(0) == QCoreApplication::translate("PatchTool",
+					"The patch file cannot be one of the compared files:\n%1").arg(QDir::toNativeSeparators(a))
+				&& read(a) == "a\nb\nc\n",
+			"the patch on one of its files: refused, the file kept");
+		fill = nullptr;
+
+		// --- a folder comparison's selection ---
+		{
+			const QString left = dir.filePath(QStringLiteral("cmp/left"));
+			const QString right = dir.filePath(QStringLiteral("cmp/right"));
+			write(left + QStringLiteral("/same.txt"), "same\n");
+			write(right + QStringLiteral("/same.txt"), "same\n");
+			write(left + QStringLiteral("/diff.txt"), "one\n");
+			write(right + QStringLiteral("/diff.txt"), "two\n");
+			write(left + QStringLiteral("/only-left.txt"), "l\n");
+			write(left + QStringLiteral("/sub/in.txt"), "x\n");
+			write(right + QStringLiteral("/sub/in.txt"), "y\n");
+			write(left + QStringLiteral("/sub/same-in.txt"), "s\n");
+			write(right + QStringLiteral("/sub/same-in.txt"), "s\n");
+			FolderCompareView view;
+			view.start(QStringList{ left, right });
+			for (int i = 0; i < 400 && view.isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+			const auto titles = [](const QList<lm::PatchFiles> &items) {
+				QStringList list;
+				for (const lm::PatchFiles &item : items)
+					list.append(item.title);
+				return list;
+			};
+			view.selectRowsForTest({ QStringLiteral("diff.txt"), QStringLiteral("only-left.txt") });
+			check(!view.selectionHasIdenticalOrSkipped(), "differences only: nothing to ask");
+			QList<lm::PatchFiles> items = view.patchItems(true);
+			check(titles(items) == QStringList{ QStringLiteral("diff.txt"), QStringLiteral("only-left.txt") }
+					&& items.at(0).lfile == left + QStringLiteral("/diff.txt")
+					&& items.at(0).pathRight == QStringLiteral("diff.txt")
+					&& items.at(1).rfile.isEmpty() && items.at(1).pathRight.isEmpty()
+					&& items.at(0).diffStatus == static_cast<int>(lm::DiffImage::TextDiff),
+				"the selected files, named under the compared folders");
+			view.selectRowsForTest({ QStringLiteral("same.txt"), QStringLiteral("sub") });
+			check(view.selectionHasIdenticalOrSkipped(), "an identical file selected: the question is due");
+			check(titles(view.patchItems(true)) == QStringList{ QStringLiteral("sub/in.txt") }
+					&& titles(view.patchItems(false)) == QStringList{ QStringLiteral("same.txt"),
+						QStringLiteral("sub/in.txt"), QStringLiteral("sub/same-in.txt") },
+				"a folder by its files; the identical ones only if asked");
+			questions.clear();
+			answerYes = false;
+			offered.clear();
+			view.generatePatch();
+			check(questions.size() == 1 && questions.at(0) == boxText(
+					"Some selected items are identical or skipped.\nProcess only items with differences?")
+					&& offered.size() == 3,
+				"Generate Patch: asked, No takes every file");
+			answerYes = true;
+		}
+
+		// --- the open comparisons ---
+		{
+			const QString c = dir.filePath(QStringLiteral("left/y.txt"));
+			const QString d = dir.filePath(QStringLiteral("right/y.txt"));
+			write(c, "same\n");
+			write(d, "same\n");
+			write(a, "a\nb\nc\n");
+			MainWindow window;
+			auto *generate = window.findChild<QAction *>(QStringLiteral("toolsGeneratePatch"));
+			offered.clear();
+			bool called = false;
+			lm::setPatchDialogForTest([&offered, &called](PatchDialog *dialog) {
+				called = true;
+				dialog->initializeForTest();
+				offered = dialog->items();
+				return false;
+			});
+			if (generate != nullptr)
+				generate->trigger();
+			check(generate != nullptr && generate->isEnabled() && called && offered.isEmpty(),
+				"Tools > Generate Patch with nothing open: an empty list");
+			window.openFileComparison(a, b);
+			settle();
+			window.openFileComparison(c, d);
+			settle();
+			called = false;
+			generate->trigger();
+			check(called && offered.size() == 2 && offered.at(0).lfile == a && offered.at(0).rfile == b
+					&& !offered.at(0).checked && offered.at(1).checked
+					&& offered.at(0).diffStatus == static_cast<int>(lm::DiffImage::TextDiff)
+					&& offered.at(1).diffStatus == static_cast<int>(lm::DiffImage::TextSame),
+				"every comparison in the list, the one in front checked");
+			auto views = window.findChildren<FileCompareView *>();
+			if (views.isEmpty())
+				return 2;
+			views.first()->typeAtForTest(0, 0, QStringLiteral("x"));
+			settle();
+			called = false;
+			messages.clear();
+			generate->trigger();
+			check(!called && messages == QStringList{ MainWindow::tr(
+					"Save all files first.\n\nCreating a patch requires no unsaved changes.") },
+				"an unsaved comparison: save first, no dialog");
+		}
+		lm::setPatchDialogForTest(nullptr);
+
+		// Clear all recent items empties the dialog's histories
+		lm::clearAllRecentItems();
+		bool emptied = true;
+		for (const QString &key : lm::patchHistoryKeys())
+			emptied = emptied && lm::fileFilterHistory(key).isEmpty();
+		check(emptied, "Clear all recent items empties the patch dialog's histories");
+
+		lm::setMessageSinkForTest(nullptr);
+		lm::setQuestionSinkForTest(nullptr);
+		return ok ? 0 : 1;
+	}
+
 	if (parser.isSet(selftestBackupOpt))
 	{
 		// WinMerge's Backup Files page (PropBackups) and CMergeApp::

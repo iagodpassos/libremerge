@@ -10,6 +10,7 @@
 #include <QTemporaryDir>
 #include <QWidget>
 #include "FolderCompareDriver.h"
+#include "PatchTool.h"
 
 class DisplayFilterBar;
 class QAction;
@@ -117,6 +118,20 @@ public:
 	/** Whether a row, by file name, is listed (for tests). */
 	bool rowShownForTest(const QString &name) const;
 	int hiddenRowsForTest() const { return m_hiddenRows; }
+
+	// --- WinMerge's Tools > Generate Patch from the list ---
+
+	/** CDirView::OnToolsGeneratePatch: the files of the selected items in
+	    the patch dialog, the identical and skipped ones only if the user
+	    wants them. */
+	void generatePatch();
+	/** Whether a selected item, or a file in a selected folder, is
+	    identical, skipped or in error (DirActions::IsItemIdenticalOrSkipped). */
+	bool selectionHasIdenticalOrSkipped() const;
+	/** CreatePatchItems: the selected items' files, a folder's in it, as
+	    pairs named by their paths in the compared folders; the ones with
+	    differences only, or every one. */
+	QList<lm::PatchFiles> patchItems(bool diffsOnly) const;
 
 	// --- WinMerge's hidden items (CDiffContext::m_vCurrentlyHiddenItems):
 	// items the user took out of the list, kept out across recompares ---

@@ -177,6 +177,9 @@ private slots:
 	void openProject();
 	void showOptions();
 	void showFilters();
+	/** CMainFrame::OnToolsGeneratePatch, or the folder comparison's in
+	    front: the patch dialog with the comparisons' files. */
+	void generatePatch();
 	void closeTab(int index);
 
 private:

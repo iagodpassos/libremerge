@@ -2,6 +2,9 @@
 #include "pch.h"
 
 #include "FolderCompareView.h"
+#include "DiffContext.h"
+#include "DiffItem.h"
+#include "paths.h"
 #include "DisplayFilterBar.h"
 #include "EngineOptions.h"
 #include "FileFilterHelper.h"
@@ -171,16 +174,16 @@ QString categoryText(lm::FolderCompareItem::Category category,
 
 /** GetColImage: WinMerge's image of an item, by its result and, for
     files a content compare took, their kind. */
-QIcon categoryIcon(lm::FolderCompareItem::Category category,
+lm::DiffImage categoryImage(lm::FolderCompareItem::Category category,
 	lm::FolderCompareItem::FileType type, bool isDir)
 {
 	using Item = lm::FolderCompareItem;
 	using D = lm::DiffImage;
-	const auto image = [isDir](D dir, D file) { return lm::diffImage(isDir ? dir : file); };
+	const auto image = [isDir](D dir, D file) { return isDir ? dir : file; };
 	switch (category)
 	{
-	case Item::Error: return lm::diffImage(D::Error);
-	case Item::Aborted: return lm::diffImage(D::Abort);
+	case Item::Error: return D::Error;
+	case Item::Aborted: return D::Abort;
 	case Item::Skipped: return image(D::DirSkip, D::Skip);
 	case Item::LeftOnly: return image(D::LDirUnique, D::LUnique);
 	case Item::MiddleOnly: return image(D::MDirUnique, D::MUnique);
@@ -211,6 +214,12 @@ QIcon categoryIcon(lm::FolderCompareItem::Category category,
 	}
 	// DIFFIMG_DIR, DIFFIMG_FILE: no result
 	return image(D::Dir, D::File);
+}
+
+QIcon categoryIcon(lm::FolderCompareItem::Category category,
+	lm::FolderCompareItem::FileType type, bool isDir)
+{
+	return lm::diffImage(categoryImage(category, type, isDir));
 }
 
 /** WinMerge's COMPAREFLAGS3WAY suffix on the Result column. */
@@ -2100,4 +2109,121 @@ void FolderCompareView::selectRowsForTest(const QStringList &names)
 	for (const QString &name : names)
 		if (QTreeWidgetItem *row = findRowByName(name))
 			row->setSelected(true);
+}
+
+// --- WinMerge's Tools > Generate Patch from the list ---
+
+namespace
+{
+
+/** DirActions::IsItemIdenticalOrSkipped: a file identical, skipped or in
+    error; a folder when one in it is. */
+bool identicalOrSkipped(const DIFFITEM &di)
+{
+	if (!di.HasChildren())
+		return di.diffcode.diffcode != 0 && (di.diffcode.isResultSame()
+			|| di.diffcode.isResultFiltered() || di.diffcode.isResultError());
+	for (DIFFITEM *child = di.GetFirstChild(); child != nullptr; child = child->GetFwdSiblingLink())
+		if (identicalOrSkipped(*child))
+			return true;
+	return false;
+}
+
+/** IsItemNavigableDiff: an item with differences, one on some side only
+    among them. */
+bool navigableDiff(const DIFFITEM &di)
+{
+	if (di.diffcode.diffcode == 0)
+		return false;
+	if (di.diffcode.isResultFiltered() || di.diffcode.isResultError())
+		return false;
+	if (!di.diffcode.isResultDiff() && di.diffcode.existAll())
+		return false;
+	return true;
+}
+
+} // namespace
+
+bool FolderCompareView::selectionHasIdenticalOrSkipped() const
+{
+	for (QTreeWidgetItem *row : selectedResultRows())
+	{
+		const lm::FolderCompareItem *item = resultItem(row);
+		if (item != nullptr && item->engineItem != nullptr && identicalOrSkipped(*item->engineItem))
+			return true;
+	}
+	return false;
+}
+
+QList<lm::PatchFiles> FolderCompareView::patchItems(bool diffsOnly) const
+{
+	QList<lm::PatchFiles> items;
+	const CDiffContext *context = m_result.context.get();
+	if (context == nullptr)
+		return items;
+	// each engine item's place in the result, for its image
+	QHash<const DIFFITEM *, int> places;
+	for (int i = 0; i < m_result.items.size(); ++i)
+		if (m_result.items.at(i).engineItem != nullptr)
+			places.insert(m_result.items.at(i).engineItem, i);
+
+	// AddPatchItem: a folder by the items in it, the first two sides only
+	std::function<void(const DIFFITEM &)> add = [&](const DIFFITEM &di) {
+		if (di.diffcode.diffcode == 0)
+			return;
+		if (di.diffcode.isDirectory())
+		{
+			for (DIFFITEM *child = di.GetFirstChild(); child != nullptr; child = child->GetFwdSiblingLink())
+				add(*child);
+			return;
+		}
+		if (diffsOnly && !navigableDiff(di))
+			return;
+		if (!di.diffcode.exists(0) && !di.diffcode.exists(1))
+			return;
+		lm::PatchFiles files;
+		for (int side = 0; side < 2; ++side)
+		{
+			if (!di.diffcode.exists(side))
+				continue;
+			const String &name = di.diffFileInfo[side].filename.get();
+			const String &subdir = di.diffFileInfo[side].path.get();
+			const QString patchName = QString::fromStdString(
+				subdir.empty() ? name : paths::ConcatPath(subdir, name));
+			const QString file = QString::fromStdString(paths::ConcatPath(
+				di.getFilepath(side, context->GetNormalizedPath(side)), name));
+			(side == 0 ? files.pathLeft : files.pathRight) = patchName;
+			(side == 0 ? files.lfile : files.rfile) = file;
+		}
+		files.title = !files.pathLeft.isEmpty() ? files.pathLeft : files.pathRight;
+		const auto place = places.constFind(&di);
+		if (place != places.constEnd())
+		{
+			const lm::FolderCompareItem &item = m_result.items.at(*place);
+			files.diffStatus = static_cast<int>(categoryImage(item.category, item.fileType, item.isDir));
+		}
+		items.append(files);
+	};
+	for (QTreeWidgetItem *row : selectedResultRows())
+	{
+		const lm::FolderCompareItem *item = resultItem(row);
+		if (item != nullptr && item->engineItem != nullptr && !item->removed)
+			add(*item->engineItem);
+	}
+	return items;
+}
+
+void FolderCompareView::generatePatch()
+{
+	// PromptPatchOnlyDiffItems: asked only when some selected item would
+	// be left out
+	bool diffsOnly = true;
+	if (selectionHasIdenticalOrSkipped())
+	{
+		const std::optional<bool> answer = lm::askOnlyDiffItems(this);
+		if (!answer.has_value())
+			return;
+		diffsOnly = *answer;
+	}
+	lm::createPatch(this, patchItems(diffsOnly));
 }

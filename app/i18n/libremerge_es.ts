@@ -3885,6 +3885,10 @@ El archivo puede ser de solo lectura.</translation>
 %1</translation>
     </message>
     <message>
+        <source>&amp;Generate Patch...</source>
+        <translation>&amp;Generar corrección...</translation>
+    </message>
+    <message>
         <source>This comparison has unsaved changes. Save the checked files before closing?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Esta comparación tiene cambios sin guardar. ¿Desea guardar los archivos marcados antes de cerrar?</translation>
@@ -3923,6 +3927,14 @@ El archivo puede ser de solo lectura.</translation>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <source>Save all files first.
+
+Creating a patch requires no unsaved changes.</source>
+        <translation>Guarde primero todos los archivos.
+
+Para crear una corrección es necesario que no haya cambios sin guardar.</translation>
     </message>
     <message>
         <source>Select Files or Folders</source>
@@ -4045,6 +4057,24 @@ Nota: si desea tratar siempre todos los tipos de saltos de línea como equivalen
     <message>
         <source>Copy all differences to other file?</source>
         <translation>¿Copiar todas las diferencias al otro archivo?</translation>
+    </message>
+    <message>
+        <source>Some selected items are identical or skipped.
+Process only items with differences?</source>
+        <translation>Algunos elementos seleccionados son idénticos o se han omitido.
+¿Procesar solo los elementos que presentan diferencias?</translation>
+    </message>
+    <message>
+        <source>Cannot create patch from binary files.</source>
+        <translation>No se puede crear un archivo de corrección a partir de archivos binarios.</translation>
+    </message>
+    <message>
+        <source>Patch file already exists. Overwrite?</source>
+        <translation>El archivo de corrección ya existe. ¿Desea sobrescribirlo?</translation>
+    </message>
+    <message>
+        <source>Patch file written.</source>
+        <translation>Archivo de corrección escrito correctamente.</translation>
     </message>
     <message>
         <source>Create matching folder:
@@ -5396,6 +5426,164 @@ Restart required.&quot;.</translatorcomment>
         <source>Cannot find string &quot;%1&quot;.</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cannot find string &quot;%s&quot;.&quot;.</translatorcomment>
         <translation>Imposible encontrar la cadena &quot;%1&quot;.</translation>
+    </message>
+</context>
+<context>
+    <name>PatchDialog</name>
+    <message>
+        <source>Patch Generator</source>
+        <translation>Generador de corrección</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translation>Las comparaciones deben incluir:</translation>
+    </message>
+    <message>
+        <source>File...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;File&quot;.</translatorcomment>
+        <translation>Archivo...</translation>
+    </message>
+    <message>
+        <source>Folder...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Folder&quot;.</translatorcomment>
+        <translation>Carpeta...</translation>
+    </message>
+    <message>
+        <source>File&amp;1:</source>
+        <translation>Archivo &amp;1:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;Browse...&quot;.</translatorcomment>
+        <translation>E&amp;xaminar...</translation>
+    </message>
+    <message>
+        <source>File&amp;2:</source>
+        <translation>Archivo &amp;2:</translation>
+    </message>
+    <message>
+        <source>Br&amp;owse...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Br&amp;owse...&quot;.</translatorcomment>
+        <translation>Exa&amp;minar...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copiar al Portapapeles</translation>
+    </message>
+    <message>
+        <source>&amp;Swap</source>
+        <translation>&amp;Intercambiar</translation>
+    </message>
+    <message>
+        <source>&amp;Append to existing file</source>
+        <translation>&amp;Anexar a archivo existente</translation>
+    </message>
+    <message>
+        <source>&amp;Result:</source>
+        <translation>&amp;Resultado:</translation>
+    </message>
+    <message>
+        <source>Bro&amp;wse...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Bro&amp;wse...&quot;.</translatorcomment>
+        <translation>Exami&amp;nar...</translation>
+    </message>
+    <message>
+        <source>&amp;Format</source>
+        <translation>&amp;Formato</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Context</source>
+        <translation>Contexto</translation>
+    </message>
+    <message>
+        <source>Unified</source>
+        <translation>Unificado</translation>
+    </message>
+    <message>
+        <source>St&amp;yle:</source>
+        <translation>Es&amp;tilo:</translation>
+    </message>
+    <message>
+        <source>&amp;Context:</source>
+        <translation>&amp;Contexto:</translation>
+    </message>
+    <message>
+        <source>Inclu&amp;de command line</source>
+        <translation>Incluir línea de coman&amp;dos</translation>
+    </message>
+    <message>
+        <source>Open in e&amp;xternal editor</source>
+        <translation>Abrir en editor e&amp;xterno</translation>
+    </message>
+    <message>
+        <source>Defaults</source>
+        <translation>Predeterminados</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>Aceptar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>[%1 files selected]</source>
+        <translation>[%1 archivos seleccionados]</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Todos los archivos (*.*) |*.*| |&quot;.</translatorcomment>
+        <translation>Todos los archivos (*)</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Guardar como</translation>
+    </message>
+    <message>
+        <source>Output path is not absolute: %1</source>
+        <translation>La ruta de salida especificada no es absoluta: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PatchTool</name>
+    <message>
+        <source>To write the patch file, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Para escribir el archivo de corrección, LibreMerge necesita su permiso para escribir en esta carpeta:
+%1
+
+Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>La carpeta no existe.</translation>
+    </message>
+    <message>
+        <source>The patch file cannot be one of the compared files:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El archivo de corrección no puede ser uno de los archivos comparados:
+%1</translation>
+    </message>
+    <message>
+        <source>An error occurred while comparing files.</source>
+        <translation>Ocurrió un error cuando se estaban comparando los archivos.</translation>
+    </message>
+    <message>
+        <source>Could not write to file %1.</source>
+        <translation>No se puede escribir en el archivo %1.</translation>
     </message>
 </context>
 <context>

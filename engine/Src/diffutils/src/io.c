@@ -999,7 +999,13 @@ static int const primes[] =
 
 static int isnulldev(const char* filename)
 {
-    return (_stricmp(filename, "NUL") == 0 || _stricmp(filename, "\\\\.\\NUL") == 0);
+    return (_stricmp(filename, "NUL") == 0 || _stricmp(filename, "\\\\.\\NUL") == 0
+#ifndef _WIN32
+        /* LibreMerge: the null device here, a character device that the
+           check below takes for a pipe */
+        || strcmp(filename, "/dev/null") == 0
+#endif
+        );
 }
 
 /* Given a vector of two file_data objects, read the file associated

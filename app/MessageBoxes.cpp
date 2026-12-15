@@ -22,6 +22,10 @@ const QString kFileChangedRescan = QStringLiteral("FileChangedRescan"); // IDS_F
 const QString kBackupFailedPrompt = QStringLiteral("BackupFailedPrompt"); // IDS_BACKUP_FAILED_PROMPT
 const QString kSuggestIgnoreEol = QStringLiteral("SuggestIgnoreEol"); // IDS_SUGGEST_IGNOREEOL
 const QString kConfirmCopyAllDiffs = QStringLiteral("ConfirmCopyAllDiffs"); // IDS_CONFIRM_COPY_ALL_DIFFS
+const QString kOnlyDiffItemsConfirm = QStringLiteral("OnlyDiffItemsConfirm"); // IDS_ONLYDIFFITEMS_CONFIRM
+const QString kCannotCreateBinaryPatch = QStringLiteral("CannotCreateBinaryPatch"); // IDS_CANNOT_CREATE_BINARYPATCH
+const QString kDiffFileOverwrite = QStringLiteral("DiffFileOverwrite"); // IDS_DIFF_FILEOVERWRITE
+const QString kDiffSucceeded = QStringLiteral("DiffSucceeded"); // IDS_DIFF_SUCCEEDED
 
 std::function<void(const QString &)> &sink()
 {
@@ -60,6 +64,27 @@ QString suggestIgnoreEolText()
 	return QCoreApplication::translate("MessageBoxes", "Files use different EOL.\n\n"
 		"Treat all EOL as equivalent?\n\n"
 		"Set 'Ignore EOL differences (Windows/Unix/Mac)' in Compare section of Options.");
+}
+
+QString onlyDiffItemsText()
+{
+	return QCoreApplication::translate("MessageBoxes",
+		"Some selected items are identical or skipped.\nProcess only items with differences?");
+}
+
+QString cannotCreateBinaryPatchText()
+{
+	return QCoreApplication::translate("MessageBoxes", "Cannot create patch from binary files.");
+}
+
+QString diffFileOverwriteText()
+{
+	return QCoreApplication::translate("MessageBoxes", "Patch file already exists. Overwrite?");
+}
+
+QString diffSucceededText()
+{
+	return QCoreApplication::translate("MessageBoxes", "Patch file written.");
 }
 
 QString createPairFolderText()
@@ -167,14 +192,15 @@ QString identityText(Identity identity)
     again": ticking it hides the message under its key. While a check is
     pending the box shows its first text and switches on completion. */
 void showHideable(QWidget *parent, const QString &key, const QString &text,
-	QFuture<Identity> *pending = nullptr)
+	QFuture<Identity> *pending = nullptr,
+	QMessageBox::Icon icon = QMessageBox::Information)
 {
 	if (sink())
 	{
 		sink()(pending != nullptr ? identityText(pending->result()) : text);
 		return;
 	}
-	QMessageBox box(QMessageBox::Information, QStringLiteral("LibreMerge"), text,
+	QMessageBox box(icon, QStringLiteral("LibreMerge"), text,
 		QMessageBox::Ok, parent);
 	box.setWindowModality(Qt::WindowModal);
 	auto *dontShow = new QCheckBox(QCoreApplication::translate("MessageBoxes", "Don't display this message again."), &box);
@@ -220,6 +246,11 @@ QList<HideableMessage> hideableMessages()
 		{ kBackupFailedPrompt, backupFailedText(), { AnswerYes, AnswerNo } },
 		{ kSuggestIgnoreEol, suggestIgnoreEolText(), { AnswerYes, AnswerNo } },
 		{ kConfirmCopyAllDiffs, confirmCopyAllDiffsText(), { AnswerYes, AnswerNo } },
+		{ kOnlyDiffItemsConfirm, onlyDiffItemsText(), { AnswerYes, AnswerNo } },
+		// the patch dialog's
+		{ kCannotCreateBinaryPatch, cannotCreateBinaryPatchText(), { AnswerOk } },
+		{ kDiffFileOverwrite, diffFileOverwriteText(), { AnswerYes, AnswerNo } },
+		{ kDiffSucceeded, diffSucceededText(), { AnswerOk } },
 	};
 }
 
@@ -413,6 +444,57 @@ bool askSuggestIgnoreEol(QWidget *parent, bool *remembered)
 bool askCopyAllDiffs(QWidget *parent)
 {
 	return askYesNo(parent, confirmCopyAllDiffsText(), kConfirmCopyAllDiffs, true);
+}
+
+std::optional<bool> askOnlyDiffItems(QWidget *parent)
+{
+	const MessageAnswer remembered = rememberedAnswer(kOnlyDiffItemsConfirm);
+	if (remembered == AnswerYes || remembered == AnswerNo)
+		return remembered == AnswerYes;
+	bool yes = false;
+	bool dontAskAgain = false;
+	if (questionSink())
+	{
+		yes = questionSink()(onlyDiffItemsText(), &dontAskAgain);
+	}
+	else
+	{
+		QMessageBox box(QMessageBox::Warning, QStringLiteral("LibreMerge"), onlyDiffItemsText(),
+			QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, parent);
+		box.setWindowModality(Qt::WindowModal);
+		auto *dontAsk = new QCheckBox(QCoreApplication::translate("MessageBoxes",
+			"Don't ask this question again."), &box);
+		box.setCheckBox(dontAsk);
+		const int answer = box.exec();
+		// Cancel, or the box closed: nothing kept
+		if (answer != QMessageBox::Yes && answer != QMessageBox::No)
+			return std::nullopt;
+		yes = answer == QMessageBox::Yes;
+		dontAskAgain = dontAsk->isChecked();
+	}
+	if (dontAskAgain)
+		setRememberedAnswer(kOnlyDiffItemsConfirm, yes ? AnswerYes : AnswerNo);
+	return yes;
+}
+
+bool askOverwritePatchFile(QWidget *parent)
+{
+	return askYesNo(parent, diffFileOverwriteText(), kDiffFileOverwrite);
+}
+
+void showPatchWritten(QWidget *parent, const QString &path)
+{
+	if (!messageHidden(kDiffSucceeded))
+		showHideable(parent, kDiffSucceeded, diffSucceededText() + QLatin1Char('\n') + path);
+}
+
+void showCannotCreateBinaryPatch(QWidget *parent)
+{
+	// with WinMerge's "Don't display this message again", which its
+	// Options page offers for it, although its box has none
+	if (!messageHidden(kCannotCreateBinaryPatch))
+		showHideable(parent, kCannotCreateBinaryPatch, cannotCreateBinaryPatchText(),
+			nullptr, QMessageBox::Warning);
 }
 
 bool askQuestion(QWidget *parent, const QString &text)

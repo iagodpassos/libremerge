@@ -50,6 +50,8 @@
 #include "BinaryFiles.h"
 #include "ImageFormats.h"
 #include "MessageBoxes.h"
+#include "Icons.h"
+#include "PatchTool.h"
 #include "ProjectFile.h"
 #include "SandboxAccess.h"
 #include "OptionsDialog.h"
@@ -1100,6 +1102,10 @@ MainWindow::MainWindow(QWidget *parent)
 	QMenu *toolsMenu = menuBar()->addMenu(tr("&Tools"));
 	addMenuAction(toolsMenu, tr("&Filters..."), QKeySequence(),
 		[this]() { showFilters(); });
+	// always on, with a comparison or none, as in WinMerge
+	addMenuAction(toolsMenu, tr("&Generate Patch..."), QKeySequence(),
+		[this]() { generatePatch(); })
+		->setObjectName(QStringLiteral("toolsGeneratePatch"));
 
 	QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
 	m_helpMenu = helpMenu;
@@ -2340,6 +2346,45 @@ void MainWindow::rescanFileComparisons()
 		else if (auto *table = qobject_cast<TableCompareView *>(page))
 			table->refreshByUser();
 	}
+}
+
+/** WinMerge's Tools > Generate Patch (CMainFrame::OnToolsGeneratePatch,
+    or CDirView's for a folder comparison in front). */
+void MainWindow::generatePatch()
+{
+	if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget()))
+	{
+		folder->generatePatch();
+		return;
+	}
+	// every comparison of text or of a table, the one in front checked:
+	// their files as they are on disk, the first two of three
+	QList<lm::PatchFiles> items;
+	bool modified = false;
+	for (int i = 0; i < m_tabs->count(); ++i)
+	{
+		QWidget *page = m_tabs->widget(i);
+		auto *file = qobject_cast<FileCompareView *>(page);
+		auto *table = qobject_cast<TableCompareView *>(page);
+		if (file == nullptr && table == nullptr)
+			continue;
+		const QStringList paths = file != nullptr ? file->paths() : table->paths();
+		modified = modified || (file != nullptr ? file->isModified() : table->isModified());
+		lm::PatchFiles item;
+		item.lfile = paths.value(0);
+		item.rfile = paths.value(1);
+		item.title = file != nullptr ? file->tabTitle() : table->tabTitle();
+		item.checked = page == m_tabs->currentWidget();
+		const int diffs = file != nullptr ? file->diffCount() : table->diffCount();
+		item.diffStatus = static_cast<int>(diffs == 0 ? lm::DiffImage::TextSame : lm::DiffImage::TextDiff);
+		items.append(item);
+	}
+	if (modified)
+	{
+		lm::showError(this, tr("Save all files first.\n\nCreating a patch requires no unsaved changes."));
+		return;
+	}
+	lm::createPatch(this, items);
 }
 
 /** WinMerge's Tools > Filters (CMainFrame::OnToolsFilters): the file, line

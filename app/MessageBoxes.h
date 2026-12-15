@@ -2,6 +2,7 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -92,6 +93,21 @@ bool askSuggestIgnoreEol(QWidget *parent, bool *remembered);
 /** WinMerge's question before Copy All (IDS_CONFIRM_COPY_ALL_DIFFS), No
     the default, with "Don't ask this question again". */
 bool askCopyAllDiffs(QWidget *parent);
+/** CDirView::PromptPatchOnlyDiffItems' question (IDS_ONLYDIFFITEMS_CONFIRM):
+    some selected items are identical or skipped, take only the ones with
+    differences? Yes, No or Cancel (no value), with "Don't ask this
+    question again" keeping Yes or No. */
+std::optional<bool> askOnlyDiffItems(QWidget *parent);
+/** The patch dialog's question when its result file exists
+    (IDS_DIFF_FILEOVERWRITE), with "Don't ask this question again". */
+bool askOverwritePatchFile(QWidget *parent);
+/** "Patch file written." and the file (IDS_DIFF_SUCCEEDED), with "Don't
+    display this message again". */
+void showPatchWritten(QWidget *parent, const QString &path);
+/** The warning that binary files make no patch
+    (IDS_CANNOT_CREATE_BINARYPATCH), with "Don't display this message
+    again". */
+void showCannotCreateBinaryPatch(QWidget *parent);
 /** A plain Yes/No question (upstream's MB_YESNO box). */
 bool askQuestion(QWidget *parent, const QString &text);
 /** CMergeDoc::DoSave's question before writing over a file another

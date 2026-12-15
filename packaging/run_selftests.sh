@@ -76,6 +76,7 @@ run_one selftest-auto-indent
 run_one selftest-window-placement
 run_one selftest-trash-portal
 run_one selftest-backup
+run_one selftest-patch
 run_one selftest-options-file
 run_one selftest-shell-integration
 run_one selftest-sandbox-access

@@ -61,6 +61,8 @@ the shortcuts are meant to be the same.
   line endings or comments left out on request.
 - **Syntax highlighting** for 48 languages with WinMerge's own parsers, and
   23 more through Tree-sitter; WinMerge's color schemes, for light and dark.
+- **Patches**: diff's normal, context or unified output, or WinMerge's HTML,
+  from the open comparisons or the files picked in a folder comparison.
 - **At home with WinMerge's files**: its command line, its `.WinMerge`
   projects, its options exported and imported in its format, and a Finder,
   Dolphin, Nemo or Nautilus menu like its shell extension.
@@ -265,7 +267,7 @@ stay on your computer. See the [privacy policy](PRIVACY.md).
 
 The comparisons come from WinMerge's own engine, checked against its test
 suite, and the windows, menus, options and shortcuts follow WinMerge's.
-Missing for now: HTML reports, patch generation, auto-merge and plugins.
+Missing for now: HTML reports, auto-merge and plugins.
 </details>
 
 <details>
@@ -363,7 +365,7 @@ The name and the icon are original to this project.
 
 ## Roadmap and contributing
 
-Next: HTML reports and patch generation, Linux packages (the AUR first),
+Next: HTML reports, Linux packages (the AUR first),
 and, if it proves itself, offering the portable engine fixes back to
 WinMerge ([WinMerge/winmerge#141](https://github.com/WinMerge/winmerge/issues/141)
 tracks the idea of a cross-platform interface).

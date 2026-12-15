@@ -64,6 +64,9 @@ qt_add_executable(LibreMerge
   SandboxAccess.cpp
   TipJar.cpp
   TipJarDialog.cpp
+  PatchDialog.cpp
+  PatchTool.cpp
+  WindowListWidget.cpp
   Screenshots.cpp
   GoToDialog.cpp
   FindText.cpp

@@ -8,6 +8,7 @@
 #include "NewComparisonView.h"
 #include "SandboxAccess.h"
 #include "ShellMenus.h"
+#include "PatchTool.h"
 #ifdef Q_OS_MACOS
 #include "MacPlatform.h"
 #endif
@@ -629,6 +630,9 @@ void clearAllRecentItems()
 	settings.remove(QStringLiteral("RecentComparisons/List"));
 	settings.remove(fileFilterHistoryKey());
 	NewComparisonView::clearSavedHistory();
+	// and those of Tools > Generate Patch
+	for (const QString &key : patchHistoryKeys())
+		settings.remove(key);
 	// in the App Sandbox, the access kept to what was opened, too
 	forgetRememberedPaths();
 	// the fields that show them, at once

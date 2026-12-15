@@ -3875,6 +3875,10 @@ Patches sind nicht betroffen.</translation>
 %1</translation>
     </message>
     <message>
+        <source>&amp;Generate Patch...</source>
+        <translation>&amp;Patch generieren...</translation>
+    </message>
+    <message>
         <source>This comparison has unsaved changes. Save the checked files before closing?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Dieser Vergleich enthält ungespeicherte Änderungen. Die markierten Dateien vor dem Schließen speichern?</translation>
@@ -3913,6 +3917,14 @@ Patches sind nicht betroffen.</translation>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <source>Save all files first.
+
+Creating a patch requires no unsaved changes.</source>
+        <translation>Bitte speichern Sie zuerst alle Dateien.
+
+Das Erzeugen eines Patches erfordert, dass keine ungespeicherten Änderungen in den Dateien existieren.</translation>
     </message>
     <message>
         <source>Select Files or Folders</source>
@@ -4036,6 +4048,24 @@ Hinweis: Wenn Sie immer alle Zeilenumbruchformate als gleichwertig behandeln wol
     <message>
         <source>Copy all differences to other file?</source>
         <translation>Wollen Sie wirklich alle Unterschiede in die andere Datei kopieren?</translation>
+    </message>
+    <message>
+        <source>Some selected items are identical or skipped.
+Process only items with differences?</source>
+        <translation>Einige ausgewählte Elemente sind identisch oder wurden übersprungen.
+Nur Elemente mit Unterschieden verarbeiten?</translation>
+    </message>
+    <message>
+        <source>Cannot create patch from binary files.</source>
+        <translation>Kann keine Patchdatei von Binärdateien erzeugen.</translation>
+    </message>
+    <message>
+        <source>Patch file already exists. Overwrite?</source>
+        <translation>Die Patchdatei existiert bereits. Überschreiben?</translation>
+    </message>
+    <message>
+        <source>Patch file written.</source>
+        <translation>Die Patchdatei wurde erfolgreich geschrieben.</translation>
     </message>
     <message>
         <source>Create matching folder:
@@ -5392,6 +5422,162 @@ Restart required.&quot;.</translatorcomment>
         <source>Cannot find string &quot;%1&quot;.</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cannot find string &quot;%s&quot;.&quot;.</translatorcomment>
         <translation>Kann &quot;%1&quot; nicht finden.</translation>
+    </message>
+</context>
+<context>
+    <name>PatchDialog</name>
+    <message>
+        <source>Patch Generator</source>
+        <translation>Patch-Generator</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translation>Zu berücksichtigende Vergleiche:</translation>
+    </message>
+    <message>
+        <source>File...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;File&quot;.</translatorcomment>
+        <translation>Datei...</translation>
+    </message>
+    <message>
+        <source>Folder...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Folder&quot;.</translatorcomment>
+        <translation>Ordner...</translation>
+    </message>
+    <message>
+        <source>File&amp;1:</source>
+        <translation>Datei &amp;1:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Suchen...</translation>
+    </message>
+    <message>
+        <source>File&amp;2:</source>
+        <translation>Datei &amp;2:</translation>
+    </message>
+    <message>
+        <source>Br&amp;owse...</source>
+        <translation>Su&amp;chen...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>In die &amp;Zwischenablage kopieren</translation>
+    </message>
+    <message>
+        <source>&amp;Swap</source>
+        <translation>Ver&amp;tauschen</translation>
+    </message>
+    <message>
+        <source>&amp;Append to existing file</source>
+        <translation>A&amp;n vorhandene Datei anfügen</translation>
+    </message>
+    <message>
+        <source>&amp;Result:</source>
+        <translation>&amp;Ergebnis:</translation>
+    </message>
+    <message>
+        <source>Bro&amp;wse...</source>
+        <translation>Suc&amp;hen...</translation>
+    </message>
+    <message>
+        <source>&amp;Format</source>
+        <translation>&amp;Format</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Context</source>
+        <translation>Kontext</translation>
+    </message>
+    <message>
+        <source>Unified</source>
+        <translation>Einheitlich</translation>
+    </message>
+    <message>
+        <source>St&amp;yle:</source>
+        <translation>Sti&amp;l:</translation>
+    </message>
+    <message>
+        <source>&amp;Context:</source>
+        <translation>&amp;Kontext:</translation>
+    </message>
+    <message>
+        <source>Inclu&amp;de command line</source>
+        <translation>&amp;Befehlszeile einfügen</translation>
+    </message>
+    <message>
+        <source>Open in e&amp;xternal editor</source>
+        <translation>Im e&amp;xternen Editor öffnen</translation>
+    </message>
+    <message>
+        <source>Defaults</source>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;Vorgaben&quot;.</translatorcomment>
+        <translation>Voreinstellungen</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>[%1 files selected]</source>
+        <translation>[%1 Dateien ausgewählt]</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Öffnen</translation>
+    </message>
+    <message>
+        <source>All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Alle Dateien (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Speichern unter</translation>
+    </message>
+    <message>
+        <source>Output path is not absolute: %1</source>
+        <translation>Der angegebene Ausgabepfad ist kein absoluter Pfad: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PatchTool</name>
+    <message>
+        <source>To write the patch file, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Um die Patchdatei zu schreiben, benötigt LibreMerge Ihre Erlaubnis, in diesen Ordner zu schreiben:
+%1
+
+Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordneten Ordner.</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>Der Ordner existiert nicht.</translation>
+    </message>
+    <message>
+        <source>The patch file cannot be one of the compared files:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Die Patchdatei darf keine der verglichenen Dateien sein:
+%1</translation>
+    </message>
+    <message>
+        <source>An error occurred while comparing files.</source>
+        <translation>Beim Vergleichen der Dateien ist ein Fehler aufgetreten.</translation>
+    </message>
+    <message>
+        <source>Could not write to file %1.</source>
+        <translation>Konnte nicht in die Datei %1 schreiben.</translation>
     </message>
 </context>
 <context>

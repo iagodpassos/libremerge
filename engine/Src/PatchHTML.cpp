@@ -37,7 +37,8 @@ print_html_header (void)
     "<!DOCTYPE html PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">\n"
    "<html>\n"
    "<head>\n"
-   "<title>WinMerge File Compare Report</title>\n"
+   /* LibreMerge: its own name in the title */
+   "<title>LibreMerge File Compare Report</title>\n"
    "</head>\n"
    "<style type=\"text/css\">\n"
    "<!--\n"

@@ -4157,6 +4157,10 @@ Potser el fitxer és només de lectura?</translation>
 %1</translation>
     </message>
     <message>
+        <source>&amp;Generate Patch...</source>
+        <translation>&amp;Genera un pedaç...</translation>
+    </message>
+    <message>
         <source>This comparison has unsaved changes. Save the checked files before closing?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Aquesta comparació té canvis sense desar. Voleu desar els fitxers marcats abans de tancar?</translation>
@@ -4195,6 +4199,14 @@ Potser el fitxer és només de lectura?</translation>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <source>Save all files first.
+
+Creating a patch requires no unsaved changes.</source>
+        <translation>Deseu tots els fitxers primer.
+
+Cal que no hi hagi cap fitxer pendent de desar per tal de crear un pedaç.</translation>
     </message>
     <message>
         <source>Select Files or Folders</source>
@@ -4324,6 +4336,25 @@ Nota: Si voleu tractar els salts de línia sempre com a equivalents, especifique
     <message>
         <source>Copy all differences to other file?</source>
         <translation>Esteu segur que voleu copiar totes les diferències a l&apos;altre fitxer?</translation>
+    </message>
+    <message>
+        <source>Some selected items are identical or skipped.
+Process only items with differences?</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Alguns elements seleccionats són idèntics o s&apos;han omès.
+Voleu processar només els elements amb diferències?</translation>
+    </message>
+    <message>
+        <source>Cannot create patch from binary files.</source>
+        <translation>No es pot crear un pedaç de fitxers binaris.</translation>
+    </message>
+    <message>
+        <source>Patch file already exists. Overwrite?</source>
+        <translation>El fitxer de pedaç ja existeix. El voleu sobreescriure?</translation>
+    </message>
+    <message>
+        <source>Patch file written.</source>
+        <translation>El pedaç s&apos;ha generat satisfactòriament.</translation>
     </message>
     <message>
         <source>Create matching folder:
@@ -5708,6 +5739,166 @@ Restart required.&quot;.</translatorcomment>
         <source>Cannot find string &quot;%1&quot;.</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cannot find string &quot;%s&quot;.&quot;.</translatorcomment>
         <translation>No s&apos;ha trobat la cadena &quot;%1&quot;.</translation>
+    </message>
+</context>
+<context>
+    <name>PatchDialog</name>
+    <message>
+        <source>Patch Generator</source>
+        <translation>Generador de pedaços</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Comparacions a incloure:</translation>
+    </message>
+    <message>
+        <source>File...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;File&quot;.</translatorcomment>
+        <translation>Fitxer...</translation>
+    </message>
+    <message>
+        <source>Folder...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Folder&quot;.</translatorcomment>
+        <translation>Directori...</translation>
+    </message>
+    <message>
+        <source>File&amp;1:</source>
+        <translation>Fitxer &amp;1:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Navega...</translation>
+    </message>
+    <message>
+        <source>File&amp;2:</source>
+        <translation>Fitxer &amp;2:</translation>
+    </message>
+    <message>
+        <source>Br&amp;owse...</source>
+        <translation>N&amp;avega...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copia al Porta-retalls</translation>
+    </message>
+    <message>
+        <source>&amp;Swap</source>
+        <translation>Inter&amp;canvia</translation>
+    </message>
+    <message>
+        <source>&amp;Append to existing file</source>
+        <translation>A&amp;fegeix al final del fitxer existent</translation>
+    </message>
+    <message>
+        <source>&amp;Result:</source>
+        <translation>&amp;Resultat:</translation>
+    </message>
+    <message>
+        <source>Bro&amp;wse...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;N&amp;avega...&quot;.</translatorcomment>
+        <translation>Na&amp;vega...</translation>
+    </message>
+    <message>
+        <source>&amp;Format</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Format&quot;.</translatorcomment>
+        <translation>&amp;Format</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Context</source>
+        <translation>Context</translation>
+    </message>
+    <message>
+        <source>Unified</source>
+        <translation>Unificat</translation>
+    </message>
+    <message>
+        <source>St&amp;yle:</source>
+        <translation>E&amp;stil:</translation>
+    </message>
+    <message>
+        <source>&amp;Context:</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Context:&quot;.</translatorcomment>
+        <translation>C&amp;ontext:</translation>
+    </message>
+    <message>
+        <source>Inclu&amp;de command line</source>
+        <translation>Inc&amp;lou-hi la línia d&apos;ordres</translation>
+    </message>
+    <message>
+        <source>Open in e&amp;xternal editor</source>
+        <translation>Obre-ho en un &amp;editor extern</translation>
+    </message>
+    <message>
+        <source>Defaults</source>
+        <translation>Predeterminats</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>D&apos;acord</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel·la</translation>
+    </message>
+    <message>
+        <source>[%1 files selected]</source>
+        <translation>[%1 fitxers seleccionats]</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Obre</translation>
+    </message>
+    <message>
+        <source>All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Tots els fitxers (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Tots els fitxers (*)</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Anomena i desa</translation>
+    </message>
+    <message>
+        <source>Output path is not absolute: %1</source>
+        <translation>El camí de sortida especificat no és un camí absolut: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PatchTool</name>
+    <message>
+        <source>To write the patch file, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Per a escriure el fitxer de pedaç, el LibreMerge necessita el vostre permís per a escriure en aquesta carpeta:
+%1
+
+Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>El directori no existeix.</translation>
+    </message>
+    <message>
+        <source>The patch file cannot be one of the compared files:
+%1</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>El fitxer de pedaç no pot ser un dels fitxers comparats:
+%1</translation>
+    </message>
+    <message>
+        <source>An error occurred while comparing files.</source>
+        <translation>S&apos;ha produït un error en comparar els fitxers.</translation>
+    </message>
+    <message>
+        <source>Could not write to file %1.</source>
+        <translatorcomment>After WinMerge&apos;s &quot;No s&apos;ha pogut escriure al fitxer  %1.&quot;.</translatorcomment>
+        <translation>No s&apos;ha pogut escriure al fitxer %1.</translation>
     </message>
 </context>
 <context>

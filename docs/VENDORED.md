@@ -450,6 +450,18 @@ branch), `DirScan.cpp` (Plugins/MergeAppCOMClass), `DiffWrapper.cpp`
   char
 - `DiffWrapper.cpp`: static `linelen` renamed `linelen_dw` (collides with
   coretools under tchar_t == char)
+- `DiffWrapper.cpp` (the patch file, Tools > Generate Patch):
+  `SetCreatePatchFile` turns `/` into `\` on Windows only (elsewhere it
+  made the path one that does not open); the "Include command line" line
+  prints its switches with `%s` where `String` is `char` (`%S` is a wide
+  string there, undefined with a narrow one); and a side read from the
+  null device gets no time, the epoch, as Windows' `NUL` gives it
+  (`/dev/null` answers with the device node's)
+- `PatchHTML.cpp`: the HTML patch's title is "LibreMerge File Compare
+  Report"
+- `diffutils/src/io.c`: `isnulldev` also knows `/dev/null` off Windows
+  (a side of a patch with no file; a character device, it failed an
+  assertion meant for pipes)
 - `Logger.h/.cpp`: `std::string` overload is `_UNICODE`-only (same
   signature as `String` otherwise)
 - `UnicodeString.h`: `%lld`/`%llu` instead of MSVC `%I64d`/`%I64u` on

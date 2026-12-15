@@ -102,7 +102,9 @@ void CDiffWrapper::SetCreatePatchFile(const String &filename)
 	{
 		m_bCreatePatchFile = true;
 		m_sPatchFile = filename;
+#ifdef _WIN32
 		strutils::replace(m_sPatchFile, _T("/"), _T("\\"));
+#endif
 	}
 }
 
@@ -1960,19 +1962,33 @@ void CDiffWrapper::WritePatchFile(struct change * script, file_data * inf)
 	{
 		free((void *)inf_patch[0].name);
 		inf_patch[0].name = strdup("/dev/null");
+#ifndef _WIN32
+		// LibreMerge: the null device's time is none, as Windows' NUL
+		// gives (the epoch); /dev/null has the device node's
+		inf_patch[0].stat.st_mtime = 0;
+#endif
 	}
 	if (paths::IsNullDeviceName(ucr::toTString(inf[1].name)))
 	{
 		free((void *)inf_patch[1].name);
 		inf_patch[1].name = strdup("/dev/null");
+#ifndef _WIN32
+		inf_patch[1].stat.st_mtime = 0;
+#endif
 	}
 
 	// Print "command line"
 	if (m_bAddCmdLine && output_style != OUTPUT_HTML)
 	{
 		String switches = FormatSwitchString();
+#ifdef _WIN32
 		fprintf(outfile, "diff%S %s %s\n",
 			switches.c_str(), inf_patch[0].name, inf_patch[1].name);
+#else
+		// LibreMerge: String is char here, where %S is a wide string
+		fprintf(outfile, "diff%s %s %s\n",
+			switches.c_str(), inf_patch[0].name, inf_patch[1].name);
+#endif
 	}
 
 	// Output patchfile

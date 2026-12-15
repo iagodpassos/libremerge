@@ -3505,6 +3505,10 @@ O arquivo pode ser somente leitura.</translation>
         <translation>F&amp;iltros...</translation>
     </message>
     <message>
+        <source>&amp;Generate Patch...</source>
+        <translation>&amp;Gerar Patch...</translation>
+    </message>
+    <message>
         <source>Could not reload:
 %1</source>
         <translation>Não foi possível recarregar:
@@ -3543,6 +3547,14 @@ O arquivo pode ser somente leitura.</translation>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <source>Save all files first.
+
+Creating a patch requires no unsaved changes.</source>
+        <translation>Salve todos os arquivos primeiro.
+
+A criação de um patch requer que não haja alterações não salvas.</translation>
     </message>
     <message>
         <source>Select Files or Folders</source>
@@ -3703,6 +3715,24 @@ Mas diferem no nível binário.</translation>
     <message>
         <source>Copy all differences to other file?</source>
         <translation>Copiar todas as diferenças para o outro arquivo?</translation>
+    </message>
+    <message>
+        <source>Some selected items are identical or skipped.
+Process only items with differences?</source>
+        <translation>Alguns itens selecionados são idênticos ou pulados.
+Processar apenas os itens com diferenças?</translation>
+    </message>
+    <message>
+        <source>Cannot create patch from binary files.</source>
+        <translation>Não é possível criar patch a partir de arquivos binários.</translation>
+    </message>
+    <message>
+        <source>Patch file already exists. Overwrite?</source>
+        <translation>O arquivo de patch já existe. Sobrescrever?</translation>
+    </message>
+    <message>
+        <source>Patch file written.</source>
+        <translation>Arquivo de patch gravado.</translation>
     </message>
     <message>
         <source>Create matching folder:
@@ -4955,6 +4985,156 @@ $linenum: Número da linha atual do cursor</translation>
     <message>
         <source>Cannot find string &quot;%1&quot;.</source>
         <translation>Não é possível encontrar a string “%1”.</translation>
+    </message>
+</context>
+<context>
+    <name>PatchDialog</name>
+    <message>
+        <source>Patch Generator</source>
+        <translation>Gerador de Patches</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translation>Comparações a incluir:</translation>
+    </message>
+    <message>
+        <source>File...</source>
+        <translation>Arquivo...</translation>
+    </message>
+    <message>
+        <source>Folder...</source>
+        <translation>Pasta...</translation>
+    </message>
+    <message>
+        <source>File&amp;1:</source>
+        <translation>Arquivo&amp;1:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Navegar...</translation>
+    </message>
+    <message>
+        <source>File&amp;2:</source>
+        <translation>Arquivo&amp;2:</translation>
+    </message>
+    <message>
+        <source>Br&amp;owse...</source>
+        <translation>Na&amp;vegar...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>C&amp;opiar para a área de transferência</translation>
+    </message>
+    <message>
+        <source>&amp;Swap</source>
+        <translation>&amp;Trocar</translation>
+    </message>
+    <message>
+        <source>&amp;Append to existing file</source>
+        <translation>&amp;Anexar ao arquivo existente</translation>
+    </message>
+    <message>
+        <source>&amp;Result:</source>
+        <translation>&amp;Resultado:</translation>
+    </message>
+    <message>
+        <source>Bro&amp;wse...</source>
+        <translation>Nav&amp;egar...</translation>
+    </message>
+    <message>
+        <source>&amp;Format</source>
+        <translation>&amp;Formato</translation>
+    </message>
+    <message>
+        <source>Normal</source>
+        <translation>Normal</translation>
+    </message>
+    <message>
+        <source>Context</source>
+        <translation>Contexto</translation>
+    </message>
+    <message>
+        <source>Unified</source>
+        <translation>Unificado</translation>
+    </message>
+    <message>
+        <source>St&amp;yle:</source>
+        <translation>E&amp;stilo:</translation>
+    </message>
+    <message>
+        <source>&amp;Context:</source>
+        <translation>&amp;Contexto:</translation>
+    </message>
+    <message>
+        <source>Inclu&amp;de command line</source>
+        <translation>Inclu&amp;ir linha de comando</translation>
+    </message>
+    <message>
+        <source>Open in e&amp;xternal editor</source>
+        <translation>Abrir no e&amp;ditor externo</translation>
+    </message>
+    <message>
+        <source>Defaults</source>
+        <translation>Padrões</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>[%1 files selected]</source>
+        <translation>[%1 arquivos selecionados]</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>All Files (*)</source>
+        <translation>Todos os Arquivos (*)</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Salvar Como</translation>
+    </message>
+    <message>
+        <source>Output path is not absolute: %1</source>
+        <translation>O caminho de saída não é absoluto: %1</translation>
+    </message>
+</context>
+<context>
+    <name>PatchTool</name>
+    <message>
+        <source>To write the patch file, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translation>Para gravar o arquivo de patch, o LibreMerge precisa da sua permissão para gravar nesta pasta:
+%1
+
+Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>A pasta não existe.</translation>
+    </message>
+    <message>
+        <source>The patch file cannot be one of the compared files:
+%1</source>
+        <translation>O arquivo de patch não pode ser um dos arquivos comparados:
+%1</translation>
+    </message>
+    <message>
+        <source>An error occurred while comparing files.</source>
+        <translation>Ocorreu um erro ao comparar os arquivos.</translation>
+    </message>
+    <message>
+        <source>Could not write to file %1.</source>
+        <translation>Não foi possível gravar no arquivo %1.</translation>
     </message>
 </context>
 <context>
