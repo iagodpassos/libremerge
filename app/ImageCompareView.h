@@ -18,6 +18,7 @@ class QSpinBox;
 class QSplitter;
 class QTimer;
 class CImgMergeBuffer;
+namespace lm { struct ReportContext; }
 class FilepathEdit;
 class ImagePane;
 class DiffMapWidget;
@@ -47,6 +48,9 @@ public:
 
 	bool isModified() const;
 	int diffCount() const;
+	/** CImgMergeFrame::GenerateReport: the difference images saved next to
+	    the report page, and the page's part of them (FileReport.cpp). */
+	bool generateReport(lm::ReportContext &context);
 	int paneCount() const { return m_paneCount; }
 	QStringList paths() const;
 	QString tabTitle() const;

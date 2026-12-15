@@ -28,6 +28,7 @@ class QTextBlockFormat;
 class QTextCursor;
 class QVBoxLayout;
 class DiffTextEdit;
+namespace lm { struct ReportContext; }
 class DisplayFilterBar;
 class FilepathEdit;
 class LineFilterHelper;
@@ -77,6 +78,9 @@ public:
 
 	bool isModified() const;
 	int diffCount() const { return m_diffCount; }
+	/** CMergeDoc::GenerateReport: the comparison's part of a report page,
+	    the lines as the panes show them (FileReport.cpp). */
+	bool generateReport(lm::ReportContext &context);
 	/** The differences the compare options ignore (shown in their own
 	    color, skipped by the navigation). */
 	int ignoredDiffCount() const

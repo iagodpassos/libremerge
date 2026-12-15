@@ -1219,6 +1219,72 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
     </message>
 </context>
 <context>
+    <name>FileReport</name>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Fehler beim Erzeugen des Berichtes:
+%1</translation>
+    </message>
+    <message>
+        <source>Cannot open file
+%1
+
+%2</source>
+        <translation>Kann Datei nicht öffnen
+%1
+
+%2</translation>
+    </message>
+</context>
+<context>
+    <name>FileReportDialog</name>
+    <message>
+        <source>File Compare Report</source>
+        <translation>Dateivergleichsbericht</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translation>Zu berücksichtigende Vergleiche:</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>&amp;Berichtsdatei:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Suchen...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>In die &amp;Zwischenablage kopieren</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translation>Bericht nach dem &amp;Erstellen öffnen</translation>
+    </message>
+    <message>
+        <source>&amp;Include all image pages</source>
+        <translation>Alle B&amp;ildseiten einbinden</translation>
+    </message>
+    <message>
+        <source>\u24D8 The report uses the current comparison settings.</source>
+        <translation>\u24D8 Der Bericht verwendet die aktuellen Vergleichseinstellungen.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Speichern unter</translation>
+    </message>
+</context>
+<context>
     <name>FilepathEdit</name>
     <message>
         <source>Copy</source>
@@ -1990,11 +2056,17 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
     </message>
     <message>
         <source>Browse...</source>
-        <translation>&amp;Suchen...</translation>
+        <translatorcomment>WinMerge&apos;s &quot;&amp;Suchen...&quot; takes the S of &quot;&amp;Stil:&quot;: left without an access key, as in English.</translatorcomment>
+        <translation>Suchen...</translation>
     </message>
     <message>
         <source>&amp;Style:</source>
         <translation>&amp;Stil:</translation>
+    </message>
+    <message>
+        <source>&amp;Include file compare report</source>
+        <translatorcomment>WinMerge&apos;s is &quot;Dateivergleichsbericht einschließen&quot;, with no access key: one added.</translatorcomment>
+        <translation>Dateivergleichsbericht e&amp;inschließen</translation>
     </message>
     <message>
         <source>&amp;Copy to clipboard</source>
@@ -3531,6 +3603,10 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
         <translation>&amp;Markierungen...</translation>
     </message>
     <message>
+        <source>Report created successfully.</source>
+        <translation>Der Bericht wurde erfolgreich geschrieben.</translation>
+    </message>
+    <message>
         <source>&amp;File</source>
         <translation>&amp;Datei</translation>
     </message>
@@ -3801,6 +3877,17 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
         <source>Re&amp;compare</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Neu ver&amp;gleichen</translation>
+    </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Um den Bericht zu schreiben, benötigt LibreMerge Ihre Erlaubnis, in diesen Ordner zu schreiben:
+%1
+
+Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordneten Ordner.</translation>
     </message>
     <message>
         <source>&amp;Image</source>

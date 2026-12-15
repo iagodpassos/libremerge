@@ -40,10 +40,29 @@ QString emptyKey()
 	return lm::reportHistoryGroup() + QStringLiteral("/Empty");
 }
 
+} // namespace
+
+namespace lm
+{
+
+QStringList reportFileHistory()
+{
+	QStringList history;
+	for (const QString &entry : QSettings().value(itemsKey()).toStringList())
+		if (!entry.isEmpty() && !history.contains(entry))
+			history.append(entry);
+	return history;
+}
+
+bool reportFileLeftEmpty()
+{
+	return QSettings().value(emptyKey(), false).toBool();
+}
+
 /** CSuperComboBox::SaveState with "can be empty": what the field holds
     first, then the rest of the list without it, and whether the field
     was left empty. */
-void saveHistory(const QString &text)
+void saveReportFileHistory(const QString &text)
 {
 	const QString current = text.trimmed();
 	QStringList history;
@@ -60,7 +79,7 @@ void saveHistory(const QString &text)
 	settings.setValue(emptyKey(), current.isEmpty());
 }
 
-} // namespace
+} // namespace lm
 
 namespace lm
 {
@@ -145,6 +164,16 @@ FolderReportDialog::FolderReportDialog(QWidget *parent)
 	styleRow->addWidget(m_style, 1);
 	layout->addLayout(styleRow);
 
+	// the files' own reports, linked from the rows: Simple HTML only
+	m_includeFileReport = new QCheckBox(tr("&Include file compare report"), this);
+	m_includeFileReport->setObjectName(QStringLiteral("reportIncludeFileReport"));
+	layout->addWidget(m_includeFileReport);
+	const auto syncInclude = [this]() {
+		m_includeFileReport->setEnabled(
+			m_style->currentData().toInt() == static_cast<int>(lm::ReportType::SimpleHtml));
+	};
+	connect(m_style, &QComboBox::currentIndexChanged, this, syncInclude);
+
 	m_copyToClipboard = new QCheckBox(tr("&Copy to clipboard"), this);
 	m_copyToClipboard->setObjectName(QStringLiteral("reportCopyToClipboard"));
 	// a double click on it empties the report file's field
@@ -174,17 +203,16 @@ FolderReportDialog::FolderReportDialog(QWidget *parent)
 	// OnInitDialog: the history in the list, the last file in the field
 	// unless it was left empty; the saved style; the boxes
 	const QSignalBlocker blocker(m_file);
-	QStringList history;
-	for (const QString &entry : QSettings().value(itemsKey()).toStringList())
-		if (!entry.isEmpty() && !history.contains(entry))
-			history.append(entry);
+	const QStringList history = lm::reportFileHistory();
 	m_file->addItems(history);
-	if (!history.isEmpty() && !QSettings().value(emptyKey(), false).toBool())
+	if (!history.isEmpty() && !lm::reportFileLeftEmpty())
 		m_file->setCurrentIndex(0);
 	else
 		m_file->setEditText(QString());
 	const int style = m_style->findData(static_cast<int>(m_settings.type));
 	m_style->setCurrentIndex(style >= 0 ? style : 0);
+	m_includeFileReport->setChecked(m_settings.includeFileReport);
+	syncInclude();
 	m_copyToClipboard->setChecked(m_settings.copyToClipboard);
 	m_openReport->setChecked(m_settings.openReport);
 }
@@ -217,11 +245,14 @@ void FolderReportDialog::accept()
 	m_settings.file = file;
 	m_settings.copyToClipboard = copy;
 	m_settings.openReport = m_openReport->isChecked();
-	saveHistory(file);
+	// kept, and saved, while the style leaves it off
+	m_settings.includeFileReport = m_includeFileReport->isChecked();
+	lm::saveReportFileHistory(file);
 	COptionsMgr *options = GetOptionsMgr();
 	options->SaveOption(OPT_REPORTFILES_REPORTTYPE, static_cast<int>(m_settings.type));
 	options->SaveOption(OPT_REPORTFILES_COPYTOCLIPBOARD, m_settings.copyToClipboard);
 	options->SaveOption(OPT_REPORTFILES_OPENREPORTFILE, m_settings.openReport);
+	options->SaveOption(OPT_REPORTFILES_INCLUDEFILECMPREPORT, m_settings.includeFileReport);
 	QDialog::accept();
 }
 

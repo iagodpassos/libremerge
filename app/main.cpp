@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QApplication>
 #include <QClipboard>
+#include <QBuffer>
 #include <QMimeData>
 #include <QGuiApplication>
 #include <QScreen>
@@ -116,6 +117,8 @@
 #include "PatchDialog.h"
 #include "FolderReport.h"
 #include "FolderReportDialog.h"
+#include "FileReport.h"
+#include "FileReportDialog.h"
 #include "PatchTool.h"
 #include "WindowListWidget.h"
 #include <archive.h>
@@ -798,6 +801,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestPatchOpt(QStringLiteral("selftest-patch"),
 		QStringLiteral("Exercise Tools > Generate Patch: the patch in each style, two folders' files, the dialog, and the items of a folder comparison and of the open ones (for testing)"));
 	parser.addOption(selftestPatchOpt);
+	QCommandLineOption selftestFileReportOpt(QStringLiteral("selftest-file-report"),
+		QStringLiteral("Exercise Tools > Generate Report of file comparisons, -or of one and the folder report's file reports (for testing)"));
+	parser.addOption(selftestFileReportOpt);
 	QCommandLineOption selftestFolderReportOpt(QStringLiteral("selftest-folder-report"),
 		QStringLiteral("Exercise Tools > Generate Report of a folder comparison and -or: the four styles, the list they take, the dialog and the clipboard (for testing)"));
 	parser.addOption(selftestFolderReportOpt);
@@ -1398,6 +1404,13 @@ int main(int argc, char *argv[])
 			});
 			search->editMark();
 			TextMarkerDialog::setPresenterForTest({});
+			// the report dialogs, the folder's and the files'
+			{
+				FolderReportDialog folderReport;
+				report(QStringLiteral("Folder Compare Report dialog"), dialogLabels(&folderReport), true);
+				FileReportDialog fileReport({});
+				report(QStringLiteral("File Compare Report dialog"), dialogLabels(&fileReport), true);
+			}
 			// the context menus of a pane and of a table's cell, on the sides
 			// they differ on
 			const auto reportMenu = [&](const QString &where, QMenu &menu) {
@@ -21157,6 +21170,350 @@ int main(int argc, char *argv[])
 
 		lm::setMessageSinkForTest(nullptr);
 		lm::setQuestionSinkForTest(nullptr);
+		return ok ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestFileReportOpt))
+	{
+		// WinMerge's file compare report (CFileCmpReport, FileCmpReportDlg,
+		// CMainFrame::OnToolsGenerateReport, GetHTMLLine and the views'
+		// GenerateReport), -or of a file comparison and the folder report's
+		// "Include file compare report"
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		const auto write = [](const QString &path, const QByteArray &bytes) {
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size())
+				std::exit(2);
+		};
+		const auto read = [](const QString &path) {
+			QFile f(path);
+			return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QStringLiteral("<missing>");
+		};
+		QStringList messages;
+		lm::setMessageSinkForTest([&messages](const QString &text) { messages.append(text); });
+		namespace R = lm::report;
+		const lm::DiffColors &C = lm::diffColors();
+		const auto hex = [](const QColor &c) {
+			return QString::asprintf("#%02x%02x%02x", c.red(), c.green(), c.blue());
+		};
+
+		// --- CCrystalTextView's pieces ---
+		check(R::columnName(0) == QStringLiteral("A") && R::columnName(25) == QStringLiteral("Z")
+				&& R::columnName(26) == QStringLiteral("AA") && R::columnName(675) == QStringLiteral("YZ")
+				&& R::columnName(676) == QStringLiteral("A@A"),
+			"column names: A..Z, AA..ZZ, and upstream's A@A at 676");
+		{
+			bool space = false;
+			int count = 0;
+			const QString escaped = R::escapeHtml(QStringLiteral(" a  b&<>\"'·c"), &space, &count);
+			bool space2 = false;
+			int count2 = 0;
+			const QString long40 = R::escapeHtml(QString(45, QLatin1Char('x')), &space2, &count2);
+			check(escaped == QStringLiteral("&nbsp;a &nbsp;b&amp;&lt;&gt;\"'·<wbr>c")
+					&& long40 == QString(39, QLatin1Char('x')) + QStringLiteral("<wbr>") + QString(6, QLatin1Char('x')),
+				"EscapeHTML: spaces, & < >, the glyphs' and every 39th <wbr>");
+		}
+		check(R::intermediateColor(QColor(0, 0, 0), QColor(255, 255, 255), 0.333f) == QColor(171, 171, 171)
+				&& R::intermediateColor(QColor(255, 0, 0), QColor(0, 0, 255), 0.333f) == QColor(84, 0, 171),
+			"GetIntermediateColor, truncated toward zero");
+		{
+			const R::TextBlocks parsed{ { 0, 3, 2 }, { 4, 7, 2 } };
+			const R::TextBlocks words{ { 0, 0, 0 }, { 2, R::kApplyForce | 17, R::kApplyForce | 16 }, { 6, 0, 0 } };
+			const R::TextBlocks merged = R::mergeTextBlocks(parsed, words);
+			const auto same = [](const R::TextBlock &b, int pos, int color, int bg) {
+				return b.pos == pos && b.color == color && b.bgColor == bg;
+			};
+			// the block at 4 takes the word difference's colors and goes
+			// as the one before it has them
+			check(merged.size() == 3 && same(merged[0], 0, 3, 2)
+					&& same(merged[1], 2, R::kApplyForce | 17, R::kApplyForce | 16)
+					&& same(merged[2], 6, 7, 2),
+				"MergeTextBlocks: a word difference over the syntax's blocks");
+		}
+		check(R::htmlAttribute(3, 2, QColor(), QColor()) == QStringLiteral("class=\"sf3b2\"")
+				&& R::htmlAttribute(R::kApplyForce | 17, R::kApplyForce | 16, Qt::black, Qt::yellow)
+					== QStringLiteral("class=\"sf17b16\"")
+				&& R::htmlAttribute(3 | R::kIntermediateColor, 2, QColor(), QColor()) == QStringLiteral("class=\"sf3b2i\"")
+				&& R::htmlAttribute(3, 2, QColor(1, 2, 3), QColor(4, 5, 6))
+					== QStringLiteral("style=\"color: #010203; background-color: #040506; \""),
+			"GetHTMLAttribute: classes, forced or plain; a line's own colors");
+		{
+			const QString styles = R::htmlStyles();
+			check(styles.count(QStringLiteral(" {color: ")) == 156
+					&& styles.contains(QStringLiteral(".sf17b16 {color: "))
+					&& styles.contains(QStringLiteral(".sf3b2i {color: "))
+					&& styles.contains(QStringLiteral(".ln {text-align: right; word-break: normal; ")),
+				"GetHTMLStyles: 156 rules, the numbers' and the columns'");
+		}
+		{
+			R::HtmlLine line;
+			line.chars = QStringLiteral("same");
+			line.length = line.textLength = 4;
+			line.blocks = { { 0, 3, 2 } };
+			const QString common = R::htmlLine(line, QStringLiteral("td"));
+			R::HtmlLine filler;
+			filler.text = QColor(0, 0, 0);
+			filler.background = QColor(0xc0, 0xc0, 0xc0);
+			filler.blocks = { { 0, 3, 2 } };
+			const QString ghost = R::htmlLine(filler, QStringLiteral("td"));
+			R::HtmlLine word;
+			word.chars = QStringLiteral("old");
+			word.length = word.textLength = 3;
+			word.text = QColor(0, 0, 0);
+			word.background = QColor(0xef, 0xcb, 0x05);
+			word.blocks = { { 0, 3, 2 }, { 0, R::kApplyForce | 17, R::kApplyForce | 16 }, { 3, 3, 2 } };
+			const QString different = R::htmlLine(word, QStringLiteral("td"));
+			check(common == QStringLiteral("<td class=\"sf3b2\"><code><span class=\"sf3b2\">same</span></code></td>")
+					&& ghost == QStringLiteral("<td style=\"color: #000000; background-color: #c0c0c0; \"><code>&nbsp;</code></td>")
+					&& different == QStringLiteral("<td style=\"color: #000000; background-color: #efcb05; \"><code><span class=\"sf17b16\">old</span>&nbsp;</code></td>"),
+				"GetHTMLLine: the spec's three examples, byte for byte");
+			R::HtmlLine tabs;
+			tabs.chars = QStringLiteral("a\tb\x1b");
+			tabs.length = tabs.textLength = 4;
+			tabs.tabSize = 4;
+			tabs.blocks = { { 0, 3, 2 } };
+			R::HtmlLine shown = tabs;
+			shown.viewTabs = true;
+			shown.viewEols = true;
+			shown.chars += QLatin1Char('\n');
+			shown.length = 5;
+			shown.eolGlyph = QString(QChar(0xB6));
+			shown.blocks = R::mergeTextBlocks(shown.blocks, R::whitespaceTextBlocks(shown.chars, 4));
+			check(R::htmlLine(tabs, QStringLiteral("td")).contains(QStringLiteral(">a &nbsp; b\t1B</span>"))
+					&& R::htmlLine(shown, QStringLiteral("td")).contains(QStringLiteral("<span class=\"sf3b2i\">»<wbr> &nbsp; </span>"))
+					&& R::htmlLine(shown, QStringLiteral("td")).contains(QStringLiteral("<span class=\"sf3b2i\">¶</span>")),
+				"tabs to their stop (from each block's start), control chars, glyphs");
+			R::HtmlLine cells;
+			cells.table = true;
+			cells.chars = QStringLiteral("a,\"b,c\"");
+			cells.length = cells.textLength = 7;
+			cells.delimiter = QLatin1Char(',');
+			cells.quote = QLatin1Char('"');
+			cells.columnCount = 2;
+			cells.columnCountMax = 4;
+			cells.blocks = { { 0, 3, 2 } };
+			check(R::htmlLine(cells, QStringLiteral("td")) == QStringLiteral(
+					"<td class=\"sf3b2\"><code><span class=\"sf3b2\">a,</span></code></td>"
+					"<td colspan=\"3\" class=\"sf3b2\"><code><span class=\"sf3b2\">\"b,c\"</span></code></td>"),
+				"the table's cells: raw text, quotes kept, the last one spanning");
+		}
+
+		// --- the comparisons' reports ---
+		const QString l = dir.filePath(QStringLiteral("left.txt"));
+		const QString r = dir.filePath(QStringLiteral("right.txt"));
+		write(l, "same\nold & <x>\nend\n");
+		write(r, "same\nnew & <x>\nadded\nend\n");
+		FileCompareView text;
+		QString error;
+		if (!text.compare(QStringList{ l, r }, &error))
+			return 2;
+		const QString one = dir.filePath(QStringLiteral("one.html"));
+		const lm::FileReportOptions options = lm::fileReportOptions();
+		check(lm::writeFileReport({ &text }, one, options, &error), "a text comparison's report written");
+		const QString page = read(one);
+		check(page.startsWith(QStringLiteral("<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"UTF-8\">\n<title>LibreMerge File Compare Report</title>\n"))
+				&& page.endsWith(QStringLiteral("</tbody>\n</table>\n</body>\n</html>\n"))
+				&& !page.contains(QLatin1Char('\r')) && !page.contains(QStringLiteral("toc")),
+			"one comparison: LibreMerge's title, no contents, LF, the footer");
+		check(page.contains(QStringLiteral("<table class=\"cmp-table-text cmp-table-full cmp-table-2\">\n<colgroup>\n<col style=\"width: 1.2em;\" />\n<col style=\"width: calc(100% / 2 - 1.2em);\" />\n"))
+				&& page.contains(QStringLiteral("<th colspan=\"2\" class=\"title title-left\">")
+					+ QDir::toNativeSeparators(l).toHtmlEscaped() + QStringLiteral("</th>\n")),
+			"the text table: its columns, each pane's title");
+		check(page.contains(QStringLiteral("<td class=\"ln\">1</td><td class=\"sf3b2\"><code><span class=\"sf3b2\">same</span></code></td>\n"))
+				&& page.contains(QStringLiteral("<td class=\"ln\"><a id=\"d1_1\" href=\"#d1_1\">2</a></td>"))
+				&& page.contains(QStringLiteral(">&nbsp;&amp; &lt;x&gt;</span>"))
+				&& page.contains(QStringLiteral("<td class=\"ln\"></td><td style=\"color: ") + hex(C.diffText)
+					+ QStringLiteral("; background-color: ")),
+			"lines: common in classes, an anchor on the difference, a filler");
+		check(page.count(QStringLiteral("class=\"sf3b2\"")) > 0 && page.count(QStringLiteral(".sf3b2 {")) == 1
+				&& !page.contains(QStringLiteral("data-group")),
+			"the styles once; no scroll script without a table or an image");
+
+		// a table, a binary and an image with it: contents and sections
+		const QString lc = dir.filePath(QStringLiteral("a.csv"));
+		const QString rc = dir.filePath(QStringLiteral("b.csv"));
+		write(lc, "k,v\nx,1\n");
+		write(rc, "k,v\nx,2\ny,3,4\n");
+		TableCompareView table;
+		const bool tableOpen = table.compare(QStringList{ lc, rc }, &error);
+		const QString lb = dir.filePath(QStringLiteral("a.bin"));
+		const QString rb = dir.filePath(QStringLiteral("b.bin"));
+		write(lb, QByteArray("\x00\x01\x02", 3));
+		write(rb, QByteArray("\x00\x01\x03", 3));
+		HexCompareView binary;
+		const bool binaryOpen = binary.compare(QStringList{ lb, rb }, &error);
+		const auto png = [](bool red) {
+			QImage image(8, 6, QImage::Format_RGB32);
+			image.fill(Qt::white);
+			if (red)
+				image.setPixel(2, 2, qRgb(255, 0, 0));
+			QByteArray bytes;
+			QBuffer buffer(&bytes);
+			buffer.open(QIODevice::WriteOnly);
+			image.save(&buffer, "PNG");
+			return bytes;
+		};
+		const QString li = dir.filePath(QStringLiteral("a.png"));
+		const QString ri = dir.filePath(QStringLiteral("b.png"));
+		write(li, png(false));
+		write(ri, png(true));
+		ImageCompareView image;
+		const bool imageOpen = image.compare(QStringList{ li, ri }, &error);
+		check(tableOpen && binaryOpen && imageOpen, "a table, a binary and an image comparison open");
+		const QString four = dir.filePath(QStringLiteral("four #1.html"));
+		check(lm::writeFileReport({ &text, &table, &binary, &image }, four, options, &error),
+			"four comparisons in one report");
+		const QString all = read(four);
+		check(all.contains(QStringLiteral("<nav id=\"toc\">\n<ol id=\"toc-list\"></ol>\n</nav>\n"))
+				&& all.contains(QStringLiteral("<section id=\"doc0\" class=\"report-section\">\n<table class=\"cmp-table-text"))
+				&& all.contains(QStringLiteral("<section id=\"doc2\" class=\"report-section\">\n</section>\n"))
+				&& all.contains(QStringLiteral("const syncing = new WeakSet();")),
+			"contents, a section each, the binary's empty, the scroll script");
+		check(all.contains(QStringLiteral("<div class=\"cmp-grid cmp-grid-2\">\n<div class=\"title title-left\">"))
+				&& all.contains(QStringLiteral("<tr class=\"cmp-table-header\"><th class=\"cn\"></th><th class=\"cn\">A</th><th class=\"cn\">B</th></tr>"))
+				&& all.contains(QStringLiteral("<th class=\"cn\">C</th></tr>"))
+				&& all.contains(QStringLiteral("<div data-group=\"2\" class=\"cmp-scroll\">")),
+			"the table: titles, letters for the columns of each side");
+		check(all.contains(QStringLiteral("<img src=\"four %231.files/4_1_1.png\" alt=\"four #1.files/4_1_1.png\">"))
+				&& QFileInfo::exists(dir.filePath(QStringLiteral("four #1.files/4_1_1.png")))
+				&& QFileInfo::exists(dir.filePath(QStringLiteral("four #1.files/4_2_1.png"))),
+			"the image: its difference pictures in <report>.files, linked");
+		check(!lm::writeFileReport({ &text }, dir.filePath(QStringLiteral("no/such/r.html")), options, &error)
+				&& error.startsWith(QCoreApplication::translate("FileReport", "Error creating the report:\n%1").section(QLatin1Char('%'), 0, 0)),
+			"a folder that is not there: Error creating the report");
+		check(lm::fileComparisonKind({ li, ri }) == lm::FileComparisonKind::Image
+				&& lm::fileComparisonKind({ lc, rc }) == lm::FileComparisonKind::Table
+				&& lm::fileComparisonKind({ lb, rb }) == lm::FileComparisonKind::Binary
+				&& lm::fileComparisonKind({ l, r }) == lm::FileComparisonKind::Text
+				&& lm::fileComparisonKind({ lc, rc }, true) == lm::FileComparisonKind::Text,
+			"which comparison a pair of files opens");
+
+		// --- the dialog and Tools > Generate Report ---
+		{
+			MainWindow window;
+			window.openFileComparison(QStringList{ l, r });
+			window.openTableComparison(QStringList{ lc, rc });
+			auto *report = window.findChild<QAction *>(QStringLiteral("toolsGenerateReport"));
+			for (QMenu *menu : window.findChildren<QMenu *>())
+				if (report != nullptr && menu->actions().contains(report))
+					emit menu->aboutToShow();
+			check(report != nullptr && report->isEnabled(), "Tools > Generate Report: on in a file comparison");
+			QStringList titles;
+			QList<bool> checks;
+			QString info;
+			const QString chosen = dir.filePath(QStringLiteral("chosen.html"));
+			lm::setFileReportDialogForTest([&](FileReportDialog *dialog) {
+				WindowListWidget *list = dialog->listForTest();
+				for (int i = 0; i < list->count(); ++i)
+				{
+					titles.append(list->item(i)->text());
+					checks.append(list->isRowChecked(i));
+				}
+				info = dialog->infoLabel()->text();
+				dialog->setRowCheckedForTest(0, true);
+				dialog->fileField()->setEditText(chosen);
+				dialog->accept();
+				return true;
+			});
+			messages.clear();
+			if (report != nullptr)
+				report->trigger();
+			check(titles.size() == 2 && checks == QList<bool>({ false, true })
+					&& info.startsWith(QChar(0x24D8)) && !info.contains(QStringLiteral("\\u")),
+				"the dialog: every comparison, the one in front checked; the sign");
+			const QString written = read(chosen);
+			check(written.count(QStringLiteral("<section id=")) == 2
+					&& written.indexOf(QStringLiteral("cmp-table-text")) < written.indexOf(QStringLiteral("cmp-table-table"))
+					&& messages == QStringList{ QCoreApplication::translate("MainWindow", "Report created successfully.") },
+				"OK: the two checked, in the list's order; Report created");
+			check(QSettings().value(QStringLiteral("ReportFiles/Items")).toStringList().value(0) == chosen,
+				"the file joins the report files' history (the folder report's)");
+			// the clipboard alone: a temporary .html, its file and its text
+			lm::setFileReportDialogForTest([](FileReportDialog *dialog) {
+				dialog->fileField()->setEditText(QString());
+				dialog->copyToClipboardBox()->setChecked(true);
+				dialog->accept();
+				return true;
+			});
+			report->trigger();
+			const QMimeData *copied = QApplication::clipboard()->mimeData();
+			const QString temp = copied != nullptr && !copied->urls().isEmpty()
+				? copied->urls().at(0).toLocalFile() : QString();
+			check(temp.endsWith(QStringLiteral(".html")) && QFileInfo::exists(temp)
+					&& copied->text() == read(temp) && copied->hasHtml(),
+				"the clipboard alone: a temporary .html, as a file, text and HTML");
+			lm::setFileReportDialogForTest(nullptr);
+			GetOptionsMgr()->SaveOption(OPT_REPORTFILES_COPYTOCLIPBOARD, false);
+		}
+
+		// --- -or of a file comparison ---
+		{
+			const QString orFile = dir.filePath(QStringLiteral("or.html"));
+			const lm::CommandLine cmd = lm::CommandLine::parse({ QStringLiteral("-or"), orFile, l, r });
+			MainWindow window;
+			messages.clear();
+			window.openFromCommandLine(cmd);
+			for (int i = 0; i < 20 && !QFileInfo::exists(orFile); ++i)
+				QCoreApplication::processEvents();
+			check(read(orFile).contains(QStringLiteral("cmp-table-text")) && messages.isEmpty(),
+				"-or: the comparison's report as it opens, nothing said");
+		}
+
+		// --- the folder report's "Include file compare report" ---
+		{
+			const QString left = dir.filePath(QStringLiteral("fl"));
+			const QString right = dir.filePath(QStringLiteral("fr"));
+			write(left + QStringLiteral("/same.txt"), "s\n");
+			write(right + QStringLiteral("/same.txt"), "s\n");
+			write(left + QStringLiteral("/sub/diff.txt"), "a\n");
+			write(right + QStringLiteral("/sub/diff.txt"), "b\n");
+			write(right + QStringLiteral("/new.txt"), "n\n");
+			{
+				FolderReportDialog dialog;
+				dialog.styleField()->setCurrentIndex(0);
+				const bool offForLists = !dialog.includeFileReportBox()->isEnabled();
+				dialog.styleField()->setCurrentIndex(2);
+				check(offForLists && dialog.includeFileReportBox()->isEnabled(),
+					"Include file compare report: for Simple HTML only");
+			}
+			FolderCompareView view;
+			view.start(QStringList{ left, right });
+			for (int i = 0; i < 400 && view.isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+			lm::ReportSettings settings;
+			settings.type = lm::ReportType::SimpleHtml;
+			settings.includeFileReport = true;
+			settings.file = dir.filePath(QStringLiteral("folder.report.html"));
+			messages.clear();
+			view.writeReport(settings, true);
+			const QString folderPage = read(settings.file);
+			const QDir files(dir.filePath(QStringLiteral("folder.report.files")));
+			const QStringList made = files.entryList(QDir::Files);
+			printf("  %s\n", qPrintable(made.join(QStringLiteral(", "))));
+			const QString diffLink = made.filter(QStringLiteral("_sub_diff.txt.html")).value(0);
+			const QString newLink = made.filter(QStringLiteral("_new.txt.html")).value(0);
+			check(made.size() == 2 && !diffLink.isEmpty() && !newLink.isEmpty()
+					&& made.filter(QStringLiteral("same")).isEmpty(),
+				"a report for the file that differs and the one a side misses");
+			check(folderPage.contains(QStringLiteral("<a href=\"folder.report.files/") + diffLink + QStringLiteral("\">diff.txt</a>"))
+					&& !folderPage.contains(QStringLiteral(">same.txt</a>"))
+					&& read(files.filePath(diffLink)).contains(QStringLiteral("cmp-table-text")),
+				"their rows link to them; each is the file's own report");
+		}
+
+		lm::setMessageSinkForTest(nullptr);
 		return ok ? 0 : 1;
 	}
 

@@ -10,7 +10,9 @@
 #include "FileFilterHelper.h"
 #include "FileFilterMenu.h"
 #include "FileFilters.h"
+#include "ArchiveCompare.h"
 #include "FileOps.h"
+#include "FileReport.h"
 #include "Icons.h"
 #include "MessageBoxes.h"
 #include "SandboxAccess.h"
@@ -2257,7 +2259,7 @@ QString headerText(const QTreeWidget *tree, int column)
 
 } // namespace
 
-lm::FolderReportData FolderCompareView::reportData() const
+lm::FolderReportData FolderCompareView::reportData(QList<QTreeWidgetItem *> *items) const
 {
 	lm::FolderReportData data;
 	// SetRootPaths: the folders, an archive's by its own path
@@ -2305,6 +2307,8 @@ lm::FolderReportData FolderCompareView::reportData() const
 		row.indent = level;
 		row.parentFolder = item->data(0, RoleParentFolder).toBool();
 		data.rows.append(row);
+		if (items != nullptr)
+			items->append(item);
 		if (item->isExpanded())
 			for (int i = 0; i < item->childCount(); ++i)
 				add(item->child(i), level + 1);
@@ -2316,7 +2320,8 @@ lm::FolderReportData FolderCompareView::reportData() const
 
 bool FolderCompareView::writeReport(const lm::ReportSettings &settings, bool fromCommandLine)
 {
-	const lm::FolderReportData data = reportData();
+	QList<QTreeWidgetItem *> items;
+	lm::FolderReportData data = reportData(&items);
 	const bool html = settings.type == lm::ReportType::SimpleHtml;
 	QString path = settings.file;
 	// the clipboard alone: a temporary file of the style's extension
@@ -2334,6 +2339,8 @@ bool FolderCompareView::writeReport(const lm::ReportSettings &settings, bool fro
 			"to write in this folder:\n%1\n\n"
 			"Click Allow to give it, or pick a folder above it."));
 	}
+	if (html && settings.includeFileReport)
+		writeFileReports(path, items, &data);
 	QString error;
 	bool ok = lm::writeFolderReport(data, settings.type, path, &error);
 	if (ok && settings.copyToClipboard && !lm::copyReportToClipboard(path, html))
@@ -2360,6 +2367,62 @@ bool FolderCompareView::writeReport(const lm::ReportSettings &settings, bool fro
 			lm::openInExternalEditor(this, path, 1);
 	}
 	return true;
+}
+
+void FolderCompareView::writeFileReports(const QString &path,
+	const QList<QTreeWidgetItem *> &items, lm::FolderReportData *data)
+{
+	// DirCmpReport: "<report>.files" next to the report, made before the
+	// rows even if none gets a report
+	const QFileInfo info(path);
+	const QString name = info.fileName();
+	const int dot = name.lastIndexOf(QLatin1Char('.'));
+	data->linkFolder = (dot >= 0 ? name.left(dot) : name) + QStringLiteral(".files");
+	const QString destination = info.path() + QLatin1Char('/') + data->linkFolder;
+	QDir().mkpath(destination);
+	const lm::FileReportOptions options = lm::fileReportOptions();
+	for (int i = 0; i < data->rows.size() && i < items.size(); ++i)
+	{
+		// FileCmpReport: the files that differ or that a side misses
+		// (IsItemNavigableDiff), not an archive
+		QTreeWidgetItem *item = items.at(i);
+		if (data->rows.at(i).parentFolder || !item->data(0, RoleIsFile).toBool())
+			continue;
+		using Cat = lm::FolderCompareItem::Category;
+		const auto category = static_cast<Cat>(item->data(0, RoleCategory).toInt());
+		if (category == Cat::Identical || category == Cat::Skipped || category == Cat::Error
+			|| category == Cat::NotCompared || category == Cat::Aborted)
+			continue;
+		QStringList paths;
+		QString existing;
+		for (int side = 0; side < m_sides; ++side)
+		{
+			paths.append(sidePath(item, side));
+			if (existing.isEmpty())
+				existing = paths.back();
+		}
+		if (lm::isArchiveFile(intendedSidePath(item, 0)) || existing.isEmpty())
+			continue;
+		// "<row>_<the item's path, its slashes as underscores>.html"
+		const QString folder = item->data(0, RoleFolder).toString();
+		QString relative = QFileInfo(existing).fileName();
+		if (!folder.isEmpty())
+			relative = folder + QLatin1Char('/') + relative;
+		relative.replace(QLatin1Char('/'), QLatin1Char('_'));
+		const QString link = QString::number(i) + QLatin1Char('_') + relative + QStringLiteral(".html");
+		// opened out of sight (upstream opens each in a window and closes
+		// it); its errors only on the terminal, as upstream's go to the log
+		QString error;
+		std::unique_ptr<QWidget> view = lm::openReportComparison(paths, &error);
+		if (view == nullptr || !lm::writeFileReport({ view.get() },
+				destination + QLatin1Char('/') + link, options, &error))
+		{
+			if (!error.isEmpty())
+				fprintf(stderr, "%s\n", qPrintable(error));
+			continue;
+		}
+		(*data).rows[i].link = link;
+	}
 }
 
 void FolderCompareView::generateReport()

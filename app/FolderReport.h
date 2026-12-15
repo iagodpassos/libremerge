@@ -40,11 +40,15 @@ struct FolderReportData
 		QColor background;
 		int image = -1;     ///< the lm::DiffImage the row shows
 		int indent = 0;     ///< its level in the tree
-		bool parentFolder = false; ///< the ".." row, which no report lists
+		bool parentFolder = false;
+		/** The row's own file report, in linkFolder (Include file compare
+		    report): its first cell links to it. */
+		QString link; ///< the ".." row, which no report lists
 	};
 	QStringList roots;  ///< the folders compared, as they are shown
 	QList<Column> columns;
 	QList<Row> rows;
+	QString linkFolder; ///< "<report>.files", relative to the report
 };
 
 /** "Compare %1 with %2", or "... and %3" for three (SetRootPaths). */

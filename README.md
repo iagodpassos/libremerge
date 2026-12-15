@@ -63,8 +63,11 @@ the shortcuts are meant to be the same.
   23 more through Tree-sitter; WinMerge's color schemes, for light and dark.
 - **Patches**: diff's normal, context or unified output, or WinMerge's HTML,
   from the open comparisons or the files picked in a folder comparison.
-- **Reports** of a folder comparison, as WinMerge writes them: a comma- or
-  tab-separated list, HTML in the list's colors and icons, or its XML.
+- **Reports** as WinMerge writes them: of a folder comparison, a comma- or
+  tab-separated list, HTML in the list's colors and icons (with a page for
+  each file that differs, if asked) or its XML; of the open file
+  comparisons, one HTML page with their texts, tables and images side by
+  side.
 - **At home with WinMerge's files**: its command line, its `.WinMerge`
   projects, its options exported and imported in its format, and a Finder,
   Dolphin, Nemo or Nautilus menu like its shell extension.
@@ -228,8 +231,9 @@ window type (`-t`), the compare method (`-m`), the subfolders (`-r`, `-r-`),
 the file filter (`-f`), the line and character to go to (`-l`, `-c`),
 `-fileext`, the codepage (`-cp`), the table switches, the compare options
 (`-ignorews` and the like, and any option of the Options by WinMerge's name
-with `-cfg`), the output file (`-o`), a folder comparison's report
-(`-or`, in the style last picked in Tools > Generate Report), `-noprefs`,
+with `-cfg`), the output file (`-o`), the comparison's report (`-or`: of
+a folder comparison, in the style last picked in Tools > Generate Report; of
+a file comparison, its HTML page), `-noprefs`,
 `-inifile`, `-self-compare`, `-new`, `-minimize`, `-maximize`,
 `-show-dialog`, `-show-compare-as-menu` (the window the paths compare in,
 picked from a menu) and `-set-usertasks-to-jumplist` (the tasks of
@@ -241,8 +245,7 @@ a window where Qt's offscreen platform is there, and `-enableexitcode` makes
 the exit code 0 for identical files or folders, 1 for different ones and 2
 on an error.
 
-Not yet: `-or` of a file comparison, auto-merge (`-al`, `-am`, `-ar`) and
-plugins; LibreMerge says so on the terminal when it meets them. Windows' own
+Not yet: auto-merge (`-al`, `-am`, `-ar`) and plugins; LibreMerge says so on the terminal when it meets them. Windows' own
 switches for a single instance (`-s`, `-sw`, `-g`) are taken and have no
 effect: each run is a separate LibreMerge, which a caller waits for anyway.
 </details>
@@ -270,7 +273,7 @@ stay on your computer. See the [privacy policy](PRIVACY.md).
 
 The comparisons come from WinMerge's own engine, checked against its test
 suite, and the windows, menus, options and shortcuts follow WinMerge's.
-Missing for now: file compare reports, auto-merge and plugins.
+Missing for now: auto-merge and plugins.
 </details>
 
 <details>
@@ -368,7 +371,7 @@ The name and the icon are original to this project.
 
 ## Roadmap and contributing
 
-Next: file compare reports, Linux packages (the AUR first),
+Next: Linux packages (the AUR first),
 and, if it proves itself, offering the portable engine fixes back to
 WinMerge ([WinMerge/winmerge#141](https://github.com/WinMerge/winmerge/issues/141)
 tracks the idea of a cross-platform interface).

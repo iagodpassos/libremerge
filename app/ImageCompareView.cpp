@@ -4,6 +4,7 @@
 #include "ImageCompareView.h"
 
 #include <QApplication>
+#include <QDir>
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
@@ -30,6 +31,7 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include "FileReport.h"
 #include "FilepathEdit.h"
 #include "Icons.h"
 #include "ImagePane.h"
@@ -39,6 +41,8 @@
 #include "Theme.h"
 
 #include "ImgMergeBuffer.hpp"
+
+#include <array>
 
 namespace
 {
@@ -1820,4 +1824,67 @@ void ImageCompareView::syncPanel()
 	m_spnPage->setValue(m_buffer->GetCurrentMaxPage() + 1);
 	m_spnPage->setEnabled(m_buffer->GetMaxPageCount() > 1);
 	m_syncingPanel = false;
+}
+
+// --- Tools > Generate Report (CImgMergeFrame::GenerateReport) ---
+
+bool ImageCompareView::generateReport(lm::ReportContext &context)
+{
+	QString &out = *context.out;
+	const QString directory = context.outputDirectory;
+	const QString folder = QFileInfo(directory).fileName();
+	QDir().mkpath(directory);
+	const int panes = m_paneCount;
+	QString titles[3];
+	std::vector<std::array<QString, 3>> files;
+	int pages[3] = {};
+	for (int pane = 0; pane < panes; ++pane)
+		pages[pane] = m_buffer->GetCurrentPage(pane);
+	const auto save = [&](std::array<QString, 3> &names) {
+		for (int pane = 0; pane < panes; ++pane)
+		{
+			const QStringList paneFiles = paths();
+			titles[pane] = lm::report::reportPaneTitle(m_descriptions[pane], paneFiles.value(pane));
+			const QString name = QStringLiteral("%1_%2_%3.png").arg(context.index + 1)
+				.arg(pane + 1).arg(m_buffer->GetCurrentPage(pane) + 1);
+			names[pane] = folder + QLatin1Char('/') + name;
+			m_buffer->SaveDiffImageAs(pane,
+				(directory + QLatin1Char('/') + name).toStdWString().c_str());
+		}
+	};
+	if (context.includeAllImagePages)
+	{
+		const int pageCount = m_buffer->GetMaxPageCount();
+		files.resize(pageCount);
+		for (int page = 0; page < pageCount; ++page)
+		{
+			m_buffer->SetCurrentPageAll(page);
+			save(files[page]);
+		}
+	}
+	else
+	{
+		files.resize(1);
+		save(files[0]);
+	}
+	for (int pane = 0; pane < panes; ++pane)
+		m_buffer->SetCurrentPage(pane, pages[pane]);
+	afterBufferChange();
+
+	out += QStringLiteral("<table class=\"cmp-table-image cmp-table-full cmp-table-%1\">\n<tr>\n").arg(panes);
+	// the titles escaped, which upstream writes as they are
+	for (int pane = 0; pane < panes; ++pane)
+		out += QStringLiteral("<th class=\"title %1\">%2</th>\n").arg(lm::report::reportTitleClass(pane, panes),
+			lm::report::entitiesOf(titles[pane]));
+	out += QStringLiteral("</tr>\n");
+	for (const auto &names : files)
+	{
+		out += QStringLiteral("<tr>\n");
+		for (int pane = 0; pane < panes; ++pane)
+			out += QStringLiteral("<td><div data-group=\"%1\" class=\"cmp-div-image\"><img src=\"%2\" alt=\"%3\"></div></td>\n")
+				.arg(context.index + 1).arg(lm::report::entitiesOf(lm::report::urlEncodedFileName(names[pane])), lm::report::entitiesOf(names[pane]));
+		out += QStringLiteral("</tr>\n");
+	}
+	out += QStringLiteral("</table>\n");
+	return true;
 }

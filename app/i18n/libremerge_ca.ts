@@ -1389,6 +1389,77 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
     </message>
 </context>
 <context>
+    <name>FileReport</name>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Hi ha hagut un error creant l&apos;informe:
+%1</translation>
+    </message>
+    <message>
+        <source>Cannot open file
+%1
+
+%2</source>
+        <translation>No es pot obrir el fitxer
+%1
+
+%2</translation>
+    </message>
+</context>
+<context>
+    <name>FileReportDialog</name>
+    <message>
+        <source>File Compare Report</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Informe de comparació de fitxers</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Comparacions a incloure:</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>&amp;Fitxer d&apos;informe:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Navega...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copia al Porta-retalls</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Obre l&apos;informe després de generar-lo</translation>
+    </message>
+    <message>
+        <source>&amp;Include all image pages</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Inclou totes les pàgines d&apos;imatges</translation>
+    </message>
+    <message>
+        <source>\u24D8 The report uses the current comparison settings.</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>\u24D8 L&apos;informe fa servir els paràmetres de comparació actuals.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>D&apos;acord</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel·la</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Anomena i desa</translation>
+    </message>
+</context>
+<context>
     <name>FilepathEdit</name>
     <message>
         <source>Copy</source>
@@ -2188,6 +2259,11 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
     <message>
         <source>&amp;Style:</source>
         <translation>&amp;Estil:</translation>
+    </message>
+    <message>
+        <source>&amp;Include file compare report</source>
+        <translatorcomment>WinMerge&apos;s is &quot;Inclou l&apos;informa de comparació de fitxers&quot;, with a typo and no access key: both fixed.</translatorcomment>
+        <translation>&amp;Inclou l&apos;informe de comparació de fitxers</translation>
     </message>
     <message>
         <source>&amp;Copy to clipboard</source>
@@ -3831,6 +3907,10 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
         <translation>&amp;Marcadors...</translation>
     </message>
     <message>
+        <source>Report created successfully.</source>
+        <translation>L&apos;informe s&apos;ha creat satisfactòriament.</translation>
+    </message>
+    <message>
         <source>&amp;New</source>
         <translation>&amp;Nou</translation>
     </message>
@@ -4206,6 +4286,17 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
     <message>
         <source>&amp;Filters...</source>
         <translation>&amp;Filtres...</translation>
+    </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Per a escriure l&apos;informe, el LibreMerge necessita el vostre permís per a escriure en aquesta carpeta:
+%1
+
+Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</translation>
     </message>
     <message>
         <source>&amp;Help</source>

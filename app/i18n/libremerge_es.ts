@@ -1227,6 +1227,72 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
     </message>
 </context>
 <context>
+    <name>FileReport</name>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Error al crear el informe:
+%1</translation>
+    </message>
+    <message>
+        <source>Cannot open file
+%1
+
+%2</source>
+        <translation>No se puede abrir el archivo
+%1
+
+%2</translation>
+    </message>
+</context>
+<context>
+    <name>FileReportDialog</name>
+    <message>
+        <source>File Compare Report</source>
+        <translation>Informe de comparación de archivos</translation>
+    </message>
+    <message>
+        <source>Comparisons to include:</source>
+        <translation>Las comparaciones deben incluir:</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>Archivo de in&amp;forme:</translation>
+    </message>
+    <message>
+        <source>&amp;Browse...</source>
+        <translation>&amp;Examinar...</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copiar al Portapapeles</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translation>Abrir el informe una vez &amp;generado</translation>
+    </message>
+    <message>
+        <source>&amp;Include all image pages</source>
+        <translation>&amp;Incluir todas las páginas con imágenes</translation>
+    </message>
+    <message>
+        <source>\u24D8 The report uses the current comparison settings.</source>
+        <translation>\u24D8 El informe utiliza los parámetros de comparación actuales.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>Aceptar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Guardar como</translation>
+    </message>
+</context>
+<context>
     <name>FilepathEdit</name>
     <message>
         <source>Copy</source>
@@ -2001,6 +2067,10 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
     <message>
         <source>&amp;Style:</source>
         <translation>E&amp;stilo:</translation>
+    </message>
+    <message>
+        <source>&amp;Include file compare report</source>
+        <translation>&amp;Incluir informe de comparación de archivos</translation>
     </message>
     <message>
         <source>&amp;Copy to clipboard</source>
@@ -3558,6 +3628,10 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
         <translation>&amp;Marcador...</translation>
     </message>
     <message>
+        <source>Report created successfully.</source>
+        <translation>El informe se ha creado correctamente.</translation>
+    </message>
+    <message>
         <source>&amp;New</source>
         <translation>&amp;Nuevo</translation>
     </message>
@@ -3932,6 +4006,17 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
     <message>
         <source>&amp;Filters...</source>
         <translation>&amp;Filtros...</translation>
+    </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Para escribir el informe, LibreMerge necesita su permiso para escribir en esta carpeta:
+%1
+
+Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translation>
     </message>
     <message>
         <source>&amp;Help</source>

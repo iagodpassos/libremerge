@@ -34,6 +34,14 @@ ReportSettings savedReportSettings();
 bool runReportDialog(FolderReportDialog &dialog);
 void setReportDialogForTest(std::function<bool(FolderReportDialog *dialog)> answer);
 
+/** The report file's history, as both report dialogs fill their field
+    (CSuperComboBox::LoadState "ReportFiles"): the list, and whether the
+    field was left empty. */
+QStringList reportFileHistory();
+bool reportFileLeftEmpty();
+/** SaveState: what the field holds first, then the rest. */
+void saveReportFileHistory(const QString &text);
+
 /** The history of the report file's field (CSuperComboBox "ReportFiles"),
     which Clear all recent items empties. */
 QString reportHistoryGroup();
@@ -57,6 +65,7 @@ public:
 	QComboBox *styleField() const { return m_style; }
 	QCheckBox *copyToClipboardBox() const { return m_copyToClipboard; }
 	QCheckBox *openReportBox() const { return m_openReport; }
+	QCheckBox *includeFileReportBox() const { return m_includeFileReport; }
 	void accept() override;
 
 protected:
@@ -69,5 +78,6 @@ private:
 	QComboBox *m_style = nullptr;
 	QCheckBox *m_copyToClipboard = nullptr;
 	QCheckBox *m_openReport = nullptr;
+	QCheckBox *m_includeFileReport = nullptr;
 	lm::ReportSettings m_settings;
 };

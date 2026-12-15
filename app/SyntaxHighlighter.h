@@ -5,6 +5,7 @@
 #include <vector>
 #include <QSyntaxHighlighter>
 #include <QTextCharFormat>
+#include <QTextBlock>
 #include <QTimer>
 
 #include "CrystalLineSyntaxParser.h" // engine: ParseFunc + language lookup
@@ -38,6 +39,11 @@ public:
 	/** The syntax type it colors by, a LangServices::LanguageId: SRC_PLAIN
 	    for none, and with "Highlight syntax" off. */
 	int languageType() const { return m_type; }
+
+	/** CCrystalTextView::ParseLine for a line of the document: its colors
+	    as the parser gives them, at the line's UTF-16 positions; none when
+	    it has no parser (the report's). */
+	std::vector<LangServices::TEXTBLOCK> lineBlocks(const QTextBlock &block);
 
 	bool hasLanguage() const { return m_parse != nullptr || m_parser != nullptr; }
 	QString languageName() const { return m_languageName; }

@@ -21,6 +21,7 @@ class QMenu;
 class QTableView;
 class QVBoxLayout;
 class TableSideModel;
+namespace lm { struct ReportContext; }
 
 /**
  * Two- or three-way CSV/TSV comparison as side-by-side grids (WinMerge's
@@ -48,6 +49,9 @@ public:
 
 	bool isModified() const;
 	int diffCount() const { return m_diffCount; }
+	/** CMergeDoc::GenerateReport's table: the comparison's part of a
+	    report page (FileReport.cpp). */
+	bool generateReport(lm::ReportContext &context);
 	/** The rows the differences take, the header's among them and ignored
 	    differences left out (for tests). */
 	QList<int> diffRowsForTest() const;

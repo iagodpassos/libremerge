@@ -145,11 +145,16 @@ public:
 	void setReportFile(const QString &path) { m_reportFile = path; }
 	/** What the report takes from the list: the folders compared as they
 	    are shown, the visible columns in their order, the rows as listed. */
-	lm::FolderReportData reportData() const;
+	lm::FolderReportData reportData(QList<QTreeWidgetItem *> *items = nullptr) const;
 	/** Write the report as asked: its file, or a temporary one kept for
 	    the clipboard; the clipboard; then, from the dialog, the message
 	    and the report opened if asked. False after its error. */
 	bool writeReport(const lm::ReportSettings &settings, bool fromCommandLine);
+	/** "Include file compare report": each file that differs or that a
+	    side misses gets its own report in "<report>.files", its row a link
+	    to it. */
+	void writeFileReports(const QString &path, const QList<QTreeWidgetItem *> &items,
+		lm::FolderReportData *data);
 
 	// --- WinMerge's hidden items (CDiffContext::m_vCurrentlyHiddenItems):
 	// items the user took out of the list, kept out across recompares ---

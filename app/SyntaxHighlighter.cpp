@@ -278,6 +278,37 @@ void SyntaxHighlighter::highlightBlock(const QString &text)
 	applyBlocks(text, utf8, blocks);
 }
 
+std::vector<LangServices::TEXTBLOCK> SyntaxHighlighter::lineBlocks(const QTextBlock &block)
+{
+	std::vector<LangServices::TEXTBLOCK> blocks;
+	if (!block.isValid() || block.document() != document())
+		return blocks;
+	const QString text = block.text();
+	const QByteArray utf8 = text.toUtf8();
+	if (m_parser != nullptr)
+	{
+		if (m_stale)
+		{
+			m_buffer->load(document());
+			m_parser->Invalidate();
+			m_stale = false;
+		}
+		if (block.blockNumber() < m_buffer->GetLineCount())
+			blocks = m_parser->ParseLine(block.blockNumber());
+	}
+	else if (m_parse != nullptr)
+	{
+		// the cookie the line above left, as highlightBlock takes it
+		const int previous = block.previous().isValid() ? block.previous().userState() : -1;
+		m_parse(previous < 0 ? 0u : static_cast<unsigned>(previous), utf8.constData(),
+			static_cast<int>(utf8.size()), &blocks);
+	}
+	const std::vector<int> map = byteToU16Map(text, static_cast<int>(utf8.size()));
+	for (LangServices::TEXTBLOCK &textBlock : blocks)
+		textBlock.m_nCharPos = map[qBound(0, textBlock.m_nCharPos, static_cast<int>(utf8.size()))];
+	return blocks;
+}
+
 void SyntaxHighlighter::applyBlocks(const QString &text, const QByteArray &utf8,
 	const std::vector<LangServices::TEXTBLOCK> &blocks)
 {

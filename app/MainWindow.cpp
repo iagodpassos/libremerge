@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QDesktopServices>
 #include <QVBoxLayout>
 #include <QCheckBox>
 #include <QComboBox>
@@ -51,6 +52,8 @@
 #include "ImageFormats.h"
 #include "MessageBoxes.h"
 #include "Icons.h"
+#include "FileReport.h"
+#include "FileReportDialog.h"
 #include "PatchTool.h"
 #include "ProjectFile.h"
 #include "SandboxAccess.h"
@@ -1106,16 +1109,21 @@ MainWindow::MainWindow(QWidget *parent)
 	addMenuAction(toolsMenu, tr("&Generate Patch..."), QKeySequence(),
 		[this]() { generatePatch(); })
 		->setObjectName(QStringLiteral("toolsGeneratePatch"));
-	// a folder comparison's, while none runs (upstream's is always on)
+	// a folder comparison's, while none runs (upstream's is always on),
+	// or the file comparisons' (CMainFrame's)
 	QAction *reportAction = addMenuAction(toolsMenu, tr("Generate &Report..."), QKeySequence(),
 		[this]() {
 			if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget()))
 				folder->generateReport();
+			else if (lm::reportDocType(m_tabs->currentWidget()) != lm::ReportDocType::Unknown)
+				generateFileReport();
 		});
 	reportAction->setObjectName(QStringLiteral("toolsGenerateReport"));
 	const auto syncReportAction = [this, reportAction]() {
-		auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget());
-		reportAction->setEnabled(folder != nullptr && !folder->isComparing());
+		QWidget *page = m_tabs->currentWidget();
+		auto *folder = qobject_cast<FolderCompareView *>(page);
+		reportAction->setEnabled(folder != nullptr ? !folder->isComparing()
+			: lm::reportDocType(page) != lm::ReportDocType::Unknown);
 	};
 	connect(toolsMenu, &QMenu::aboutToShow, this, syncReportAction);
 	connect(m_tabs, &QTabWidget::currentChanged, this, syncReportAction);
@@ -1207,44 +1215,23 @@ void MainWindow::openFileComparison(const QStringList &paths, const QList<bool> 
 	// the first one the image patterns take opening the image comparison
 	// (2-way or 3-way), or the first one the binary patterns take the
 	// binary one; a side with no file (an item of a folder comparison on
-	// one side only) takes none. The table patterns come after
-	if (!forceText && (paths.size() == 2 || paths.size() == 3))
-	{
-		for (const QString &path : paths)
-		{
-			if (lm::isImageFile(path))
-			{
-				openImageComparison(paths, readOnly);
-				return;
-			}
-			if (lm::matchesBinaryFilePatterns(path))
-			{
-				openHexComparison(paths, readOnly);
-				return;
-			}
-		}
-	}
-
-	// a file that the Table options' patterns take makes the comparison a
-	// table one, side-by-side grids, two or three (WinMerge's
-	// SetTableProperties: one table file is enough); "Open as Text" in the
-	// table view forces the text path
-	if (!forceText && (paths.size() == 2 || paths.size() == 3)
-		&& std::any_of(paths.cbegin(), paths.cend(), [](const QString &path) {
-			return lm::tablePropertiesByFileName(path).isTable;
-		}))
-	{
-		openTableComparison(paths);
-		return;
-	}
-
-	// binary content opens the binary comparison too (LibreMerge's own:
+	// one side only) takes none. The table patterns come after (one table
+	// file is enough, SetTableProperties; "Open as Text" in the table view
+	// forces the text path), then binary content (LibreMerge's own:
 	// WinMerge shows it as text unless the patterns say otherwise)
-	if ((paths.size() == 2 || paths.size() == 3)
-		&& std::any_of(paths.cbegin(), paths.cend(), lm::looksBinary))
+	switch (lm::fileComparisonKind(paths, forceText))
 	{
+	case lm::FileComparisonKind::Image:
+		openImageComparison(paths, readOnly);
+		return;
+	case lm::FileComparisonKind::Binary:
 		openHexComparison(paths, readOnly);
 		return;
+	case lm::FileComparisonKind::Table:
+		openTableComparison(paths);
+		return;
+	case lm::FileComparisonKind::Text:
+		break;
 	}
 
 	auto *view = new FileCompareView(this);
@@ -1695,8 +1682,21 @@ void MainWindow::openFromCommandLine(const lm::CommandLine &cmd)
 	{
 		if (auto *folder = qobject_cast<FolderCompareView *>(page))
 			folder->setReportFile(cmd.reportFile);
-		else
-			fprintf(stderr, "Option '-or' is not supported by LibreMerge yet in a file comparison\n");
+		else if (lm::reportDocType(page) != lm::ReportDocType::Unknown)
+		{
+			// GenerateDocumentReport once the comparison is open (after its
+			// first difference is chosen): no dialog, no message, its error
+			// on the terminal as upstream's goes to the log
+			const QString reportFile = cmd.reportFile;
+			QPointer<QWidget> target = page;
+			QTimer::singleShot(0, this, [target, reportFile]() {
+				if (target == nullptr)
+					return;
+				QString error;
+				if (!lm::writeFileReport({ target.data() }, reportFile, lm::fileReportOptions(), &error))
+					fprintf(stderr, "%s\n", qPrintable(error));
+			});
+		}
 	}
 	if (!cmd.outputPath.isEmpty())
 	{
@@ -3232,6 +3232,68 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 		return true;
 	}
 	return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::generateFileReport()
+{
+	// every file comparison, as GetAllMergeDocuments: the text and table
+	// ones, the binary, then the image ones, each in the tabs' order
+	QList<FileReportDialog::Item> items;
+	QWidget *active = m_tabs->currentWidget();
+	for (const lm::ReportDocType type : { lm::ReportDocType::Text, lm::ReportDocType::Binary,
+			lm::ReportDocType::Image })
+	{
+		for (int i = 0; i < m_tabs->count(); ++i)
+		{
+			QWidget *page = m_tabs->widget(i);
+			const lm::ReportDocType pageType = lm::reportDocType(page);
+			const bool matches = type == lm::ReportDocType::Text
+				? (pageType == lm::ReportDocType::Text || pageType == lm::ReportDocType::Table)
+				: pageType == type;
+			if (!matches)
+				continue;
+			FileReportDialog::Item item;
+			item.title = lm::reportItemTitle(page);
+			item.view = page;
+			item.checked = page == active;
+			item.icon = lm::diffImage(lm::reportItemImage(page));
+			items.append(item);
+		}
+	}
+	FileReportDialog dialog(items, this);
+	if (!lm::runFileReportDialog(dialog))
+		return;
+	const QList<QWidget *> views = dialog.selectedViews();
+	if (views.isEmpty())
+		return;
+	QString path = dialog.reportFile();
+	if (path.isEmpty())
+	{
+		auto temp = std::make_unique<TempFile>();
+		path = QString::fromStdString(temp->Create(String(), ".html"));
+		m_reportTempFiles.push_back(std::move(temp));
+	}
+	else
+	{
+		lm::ensureWriteAccess(this, path, tr(
+			"To write the report, LibreMerge needs your permission "
+			"to write in this folder:\n%1\n\n"
+			"Click Allow to give it, or pick a folder above it."));
+	}
+	QApplication::setOverrideCursor(Qt::WaitCursor);
+	QString error;
+	bool ok = lm::writeFileReport(views, path, lm::fileReportOptions(), &error);
+	if (ok && dialog.copyToClipboard())
+		ok = lm::copyFileReportToClipboard(path, &error);
+	QApplication::restoreOverrideCursor();
+	if (!ok)
+	{
+		lm::showError(this, error);
+		return;
+	}
+	lm::showInformation(this, tr("Report created successfully."));
+	if (dialog.openReport())
+		QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
 void MainWindow::closeTab(int index)

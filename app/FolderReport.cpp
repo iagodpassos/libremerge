@@ -56,6 +56,14 @@ QString separatedCell(const QString &text, const QString &separator)
 	return QLatin1Char('"') + quoted + QLatin1Char('"');
 }
 
+/** paths::urlEncodeFileName: % and # only. */
+QString urlEncoded(QString name)
+{
+	name.replace(QLatin1Char('%'), QStringLiteral("%25"));
+	name.replace(QLatin1Char('#'), QStringLiteral("%23"));
+	return name;
+}
+
 QString hexColor(const QColor &color)
 {
 	return QString::asprintf("#%02x%02x%02x", color.red(), color.green(), color.blue());
@@ -165,7 +173,12 @@ void simpleHtml(const lm::FolderReportData &data, const QString &title, const QS
 			*out += col == 0 ? QStringLiteral("<td class=\"icon%1 indent%2\">")
 					.arg(row.image).arg(row.indent)
 				: QStringLiteral("<td>");
-			*out += entities(row.cells.at(col));
+			if (col == 0 && !row.link.isEmpty())
+				*out += QStringLiteral("<a href=\"") + data.linkFolder + QLatin1Char('/')
+					+ urlEncoded(row.link) + QStringLiteral("\">") + entities(row.cells.at(col))
+					+ QStringLiteral("</a>");
+			else
+				*out += entities(row.cells.at(col));
 			*out += QStringLiteral("</td>");
 		}
 		*out += QStringLiteral("</tr>\n");

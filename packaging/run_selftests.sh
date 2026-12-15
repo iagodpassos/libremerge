@@ -78,6 +78,7 @@ run_one selftest-trash-portal
 run_one selftest-backup
 run_one selftest-patch
 run_one selftest-folder-report
+run_one selftest-file-report
 run_one selftest-options-file
 run_one selftest-shell-integration
 run_one selftest-sandbox-access
