@@ -2054,6 +2054,32 @@ Potser el fitxer és només de lectura?</translation>
             <numerusform>No s&apos;han pogut suprimir %n elements.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Per a escriure l&apos;informe, el LibreMerge necessita el vostre permís per a escriure en aquesta carpeta:
+%1
+
+Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</translation>
+    </message>
+    <message>
+        <source>Failed to copy to clipboard.</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>No s&apos;ha pogut copiar al Porta-retalls.</translation>
+    </message>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Hi ha hagut un error creant l&apos;informe:
+%1</translation>
+    </message>
+    <message>
+        <source>Report created successfully.</source>
+        <translation>L&apos;informe s&apos;ha creat satisfactòriament.</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n item(s) (%1)? Overwritten files go to the Trash.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
@@ -2097,6 +2123,96 @@ Potser el fitxer és només de lectura?</translation>
             <numerusform>No s&apos;ha pogut moure %n element a la Paperera.</numerusform>
             <numerusform>No s&apos;han pogut moure %n elements a la Paperera.</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>FolderReport</name>
+    <message>
+        <source>Compare %1 with %2 and %3</source>
+        <translation>Compara %1 amb %2 i %3</translation>
+    </message>
+    <message>
+        <source>Compare %1 with %2</source>
+        <translation>Compara %1 amb %2</translation>
+    </message>
+    <message>
+        <source>HTML Files (*.htm *.html);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;HTML Files (*.htm,*.html)|*.htm;*.html|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fitxers HTML (*.htm *.html);;Tots els fitxers (*)</translation>
+    </message>
+    <message>
+        <source>XML Files (*.xml);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;XML Files (*.xml)|*.xml|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fitxers XML (*.xml);;Tots els fitxers (*)</translation>
+    </message>
+    <message>
+        <source>Text Files (*.csv *.asc *.rpt *.txt);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Text Files (*.csv;*.asc;*.rpt;*.txt)|*.csv;*.asc;*.rpt;*.txt|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fitxers de text (*.csv *.asc *.rpt *.txt);;Tots els fitxers (*)</translation>
+    </message>
+    <message>
+        <source>Comma-separated list</source>
+        <translation>Llista delimitada per comes</translation>
+    </message>
+    <message>
+        <source>Tab-separated list</source>
+        <translation>Llista delimitada per tabulacions</translation>
+    </message>
+    <message>
+        <source>Simple HTML</source>
+        <translation>HTML simple</translation>
+    </message>
+    <message>
+        <source>Simple XML</source>
+        <translation>XML simple</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>El directori no existeix.</translation>
+    </message>
+</context>
+<context>
+    <name>FolderReportDialog</name>
+    <message>
+        <source>Folder Compare Report</source>
+        <translation>Informe de comparació de directoris</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>&amp;Fitxer d&apos;informe:</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Nave&amp;ga...</translation>
+    </message>
+    <message>
+        <source>&amp;Style:</source>
+        <translation>&amp;Estil:</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copia al Porta-retalls</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Obre l&apos;informe després de generar-lo</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>D&apos;acord</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel·la</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Anomena i desa</translation>
+    </message>
+    <message>
+        <source>Specify an output file.</source>
+        <translation>Especifiqueu un fitxer de sortida.</translation>
     </message>
 </context>
 <context>
@@ -4161,6 +4277,10 @@ Potser el fitxer és només de lectura?</translation>
         <translation>&amp;Genera un pedaç...</translation>
     </message>
     <message>
+        <source>Generate &amp;Report...</source>
+        <translation>Gene&amp;ra un informe...</translation>
+    </message>
+    <message>
         <source>This comparison has unsaved changes. Save the checked files before closing?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Aquesta comparació té canvis sense desar. Voleu desar els fitxers marcats abans de tancar?</translation>
@@ -4265,6 +4385,10 @@ Reload?</source>
 des que el LibreMerge el va escanejar per últim cop.
 
 Voleu recarregar el fitxer?</translation>
+    </message>
+    <message>
+        <source>Report file already exists. Overwrite?</source>
+        <translation>El fitxer d&apos;informe ja existeix. Voleu sobreescriure&apos;l?</translation>
     </message>
     <message>
         <source>Unable to backup original file:

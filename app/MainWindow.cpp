@@ -1106,6 +1106,20 @@ MainWindow::MainWindow(QWidget *parent)
 	addMenuAction(toolsMenu, tr("&Generate Patch..."), QKeySequence(),
 		[this]() { generatePatch(); })
 		->setObjectName(QStringLiteral("toolsGeneratePatch"));
+	// a folder comparison's, while none runs (upstream's is always on)
+	QAction *reportAction = addMenuAction(toolsMenu, tr("Generate &Report..."), QKeySequence(),
+		[this]() {
+			if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget()))
+				folder->generateReport();
+		});
+	reportAction->setObjectName(QStringLiteral("toolsGenerateReport"));
+	const auto syncReportAction = [this, reportAction]() {
+		auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget());
+		reportAction->setEnabled(folder != nullptr && !folder->isComparing());
+	};
+	connect(toolsMenu, &QMenu::aboutToShow, this, syncReportAction);
+	connect(m_tabs, &QTabWidget::currentChanged, this, syncReportAction);
+	syncReportAction();
 
 	QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
 	m_helpMenu = helpMenu;
@@ -1676,6 +1690,14 @@ void MainWindow::openFromCommandLine(const lm::CommandLine &cmd)
 	if (page == nullptr || (page == before && m_tabs->count() == count))
 		return;
 	describeSides(page, descriptions);
+	// -or: the folder comparison's report, as it ends (ShowDirDoc)
+	if (!cmd.reportFile.isEmpty())
+	{
+		if (auto *folder = qobject_cast<FolderCompareView *>(page))
+			folder->setReportFile(cmd.reportFile);
+		else
+			fprintf(stderr, "Option '-or' is not supported by LibreMerge yet in a file comparison\n");
+	}
 	if (!cmd.outputPath.isEmpty())
 	{
 		if (auto *file = qobject_cast<FileCompareView *>(page))

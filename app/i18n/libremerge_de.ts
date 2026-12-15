@@ -1862,6 +1862,31 @@ Patches sind nicht betroffen.</translation>
             <numerusform>%n Objekte konnten nicht gelöscht werden.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Um den Bericht zu schreiben, benötigt LibreMerge Ihre Erlaubnis, in diesen Ordner zu schreiben:
+%1
+
+Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordneten Ordner.</translation>
+    </message>
+    <message>
+        <source>Failed to copy to clipboard.</source>
+        <translation>Das Kopieren in die Zwischenablage ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Fehler beim Erzeugen des Berichtes:
+%1</translation>
+    </message>
+    <message>
+        <source>Report created successfully.</source>
+        <translation>Der Bericht wurde erfolgreich geschrieben.</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n item(s) (%1)? Overwritten files go to the Trash.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
@@ -1905,6 +1930,95 @@ Patches sind nicht betroffen.</translation>
             <numerusform>%n Objekt konnte nicht in den Papierkorb verschoben werden.</numerusform>
             <numerusform>%n Objekte konnten nicht in den Papierkorb verschoben werden.</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>FolderReport</name>
+    <message>
+        <source>Compare %1 with %2 and %3</source>
+        <translation>%1 mit %2 und %3 vergleichen</translation>
+    </message>
+    <message>
+        <source>Compare %1 with %2</source>
+        <translation>%1 mit %2 vergleichen</translation>
+    </message>
+    <message>
+        <source>HTML Files (*.htm *.html);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;HTML Files (*.htm,*.html)|*.htm;*.html|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>HTML-Dateien (*.htm *.html);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>XML Files (*.xml);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;XML Files (*.xml)|*.xml|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>XML-Dateien (*.xml);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Text Files (*.csv *.asc *.rpt *.txt);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Text Files (*.csv;*.asc;*.rpt;*.txt)|*.csv;*.asc;*.rpt;*.txt|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Textdateien (*.csv *.asc *.rpt *.txt);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Comma-separated list</source>
+        <translation>Komma-getrennte Liste</translation>
+    </message>
+    <message>
+        <source>Tab-separated list</source>
+        <translation>Tab-getrennte Liste</translation>
+    </message>
+    <message>
+        <source>Simple HTML</source>
+        <translation>Einfaches HTML</translation>
+    </message>
+    <message>
+        <source>Simple XML</source>
+        <translation>Einfaches XML</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>Der Ordner existiert nicht.</translation>
+    </message>
+</context>
+<context>
+    <name>FolderReportDialog</name>
+    <message>
+        <source>Folder Compare Report</source>
+        <translation>Ordnervergleichsbericht</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>&amp;Berichtsdatei:</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>&amp;Suchen...</translation>
+    </message>
+    <message>
+        <source>&amp;Style:</source>
+        <translation>&amp;Stil:</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>In die &amp;Zwischenablage kopieren</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translation>Bericht nach dem &amp;Erstellen öffnen</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Speichern unter</translation>
+    </message>
+    <message>
+        <source>Specify an output file.</source>
+        <translation>Geben Sie eine Ausgabedatei an.</translation>
     </message>
 </context>
 <context>
@@ -3879,6 +3993,10 @@ Patches sind nicht betroffen.</translation>
         <translation>&amp;Patch generieren...</translation>
     </message>
     <message>
+        <source>Generate &amp;Report...</source>
+        <translation>&amp;Bericht generieren...</translation>
+    </message>
+    <message>
         <source>This comparison has unsaved changes. Save the checked files before closing?</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Dieser Vergleich enthält ungespeicherte Änderungen. Die markierten Dateien vor dem Schließen speichern?</translation>
@@ -3978,6 +4096,10 @@ Reload?</source>
 aktualisiert, seit LibreMerge sie das letzte Mal geprüft hat.
 
 Möchten Sie die Datei neu laden?</translation>
+    </message>
+    <message>
+        <source>Report file already exists. Overwrite?</source>
+        <translation>Der Bericht existiert bereits. Überschreiben?</translation>
     </message>
     <message>
         <source>Unable to backup original file:

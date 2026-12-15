@@ -64,6 +64,8 @@ qt_add_executable(LibreMerge
   SandboxAccess.cpp
   TipJar.cpp
   TipJarDialog.cpp
+  FolderReport.cpp
+  FolderReportDialog.cpp
   PatchDialog.cpp
   PatchTool.cpp
   WindowListWidget.cpp

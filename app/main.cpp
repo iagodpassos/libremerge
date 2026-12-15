@@ -114,6 +114,8 @@
 #include "FolderCompareDriver.h"
 #include "FolderCompareView.h"
 #include "PatchDialog.h"
+#include "FolderReport.h"
+#include "FolderReportDialog.h"
 #include "PatchTool.h"
 #include "WindowListWidget.h"
 #include <archive.h>
@@ -796,6 +798,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestPatchOpt(QStringLiteral("selftest-patch"),
 		QStringLiteral("Exercise Tools > Generate Patch: the patch in each style, two folders' files, the dialog, and the items of a folder comparison and of the open ones (for testing)"));
 	parser.addOption(selftestPatchOpt);
+	QCommandLineOption selftestFolderReportOpt(QStringLiteral("selftest-folder-report"),
+		QStringLiteral("Exercise Tools > Generate Report of a folder comparison and -or: the four styles, the list they take, the dialog and the clipboard (for testing)"));
+	parser.addOption(selftestFolderReportOpt);
 	QCommandLineOption selftestOptionsFileOpt(QStringLiteral("selftest-options-file"),
 		QStringLiteral("Exercise the Import and Export buttons of the Options: a file with every option, read back and from WinMerge (for testing)"));
 	parser.addOption(selftestOptionsFileOpt);
@@ -3380,9 +3385,10 @@ int main(int argc, char *argv[])
 			// (IDS_BACKUP_FAILED_PROMPT), the question about files whose
 			// lines end otherwise (IDS_SUGGEST_IGNOREEOL) and the one before
 			// Copy All (IDS_CONFIRM_COPY_ALL_DIFFS); then the folder window's
-			// question before a patch (IDS_ONLYDIFFITEMS_CONFIRM) and the
-			// patch dialog's three
-			check(rows.size() == lm::hideableMessages().size() && rows.size() == 12
+			// question before a patch (IDS_ONLYDIFFITEMS_CONFIRM), the
+			// report dialog's (IDS_REPORT_FILEOVERWRITE) and the patch
+			// dialog's three
+			check(rows.size() == lm::hideableMessages().size() && rows.size() == 13
 				&& same == 1 && !rows.at(same).second && saved
 				&& !lm::messageHidden(QStringLiteral("FilesSame"))
 				&& !dialog.messageBoxesForTest().at(same).second,
@@ -21149,6 +21155,334 @@ int main(int argc, char *argv[])
 			emptied = emptied && lm::fileFilterHistory(key).isEmpty();
 		check(emptied, "Clear all recent items empties the patch dialog's histories");
 
+		lm::setMessageSinkForTest(nullptr);
+		lm::setQuestionSinkForTest(nullptr);
+		return ok ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestFolderReportOpt))
+	{
+		// WinMerge's folder comparison report (DirCmpReport,
+		// DirCmpReportDlg, CDirView::OnToolsGenerateReport) and -or: the
+		// four styles, what the list gives them, the dialog, the clipboard
+		// and the report a command line asks for
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		const auto write = [](const QString &path, const QByteArray &bytes) {
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(bytes) != bytes.size())
+				std::exit(2);
+		};
+		const auto read = [](const QString &path) {
+			QFile f(path);
+			return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<missing>");
+		};
+		QStringList messages;
+		lm::setMessageSinkForTest([&messages](const QString &text) { messages.append(text); });
+		QStringList questions;
+		bool answerYes = true;
+		lm::setQuestionSinkForTest([&questions, &answerYes](const QString &text, bool *) {
+			questions.append(text);
+			return answerYes;
+		});
+		COptionsMgr *mgr = GetOptionsMgr();
+		const auto viewText = [](const char *text) {
+			return QCoreApplication::translate("FolderCompareView", text);
+		};
+		const auto dialogText = [](const char *text) {
+			return QCoreApplication::translate("FolderReportDialog", text);
+		};
+
+		check(mgr->GetDefault<int>(OPT_REPORTFILES_REPORTTYPE) == 0
+				&& !mgr->GetDefault<bool>(OPT_REPORTFILES_COPYTOCLIPBOARD)
+				&& !mgr->GetDefault<bool>(OPT_REPORTFILES_OPENREPORTFILE)
+				&& !mgr->GetDefault<bool>(OPT_REPORTFILES_INCLUDEFILECMPREPORT)
+				&& mgr->GetDefault<bool>(OPT_REPORTFILES_INCLUDEALLIMAGEPAGES),
+			"WinMerge's defaults: a comma-separated list, the boxes off");
+
+		// --- the four styles, from a list given ---
+		using Data = lm::FolderReportData;
+		Data data;
+		data.roots = { QStringLiteral("/a&b"), QStringLiteral("/c") };
+		data.columns = { { QStringLiteral("Filename"), QStringLiteral("WDirHdr_Name") },
+			{ QStringLiteral("Comparison Result"), QStringLiteral("WDirHdr_Status") } };
+		Data::Row up;
+		up.cells = { QStringLiteral(".."), QString() };
+		up.parentFolder = true;
+		up.image = static_cast<int>(lm::DiffImage::DirUp);
+		Data::Row diff;
+		diff.cells = { QStringLiteral("x,y.txt"), QStringLiteral("Text files are different") };
+		diff.background = QColor(0xf0, 0xde, 0x7d);
+		diff.text = QColor(Qt::black);
+		diff.image = static_cast<int>(lm::DiffImage::TextDiff);
+		Data::Row same;
+		same.cells = { QStringLiteral("say \"hi\".txt"), QStringLiteral("Identical") };
+		same.background = QColor(Qt::white);
+		same.text = QColor(Qt::red);
+		same.image = static_cast<int>(lm::DiffImage::TextSame);
+		same.indent = 1;
+		data.rows = { up, diff, same };
+		const QString title = lm::folderReportTitle(data.roots);
+		check(title == QCoreApplication::translate("FolderReport", "Compare %1 with %2")
+				.arg(QStringLiteral("/a&b"), QStringLiteral("/c"))
+				&& lm::folderReportTitle({ QStringLiteral("/a"), QStringLiteral("/b"), QStringLiteral("/c") })
+					== QCoreApplication::translate("FolderReport", "Compare %1 with %2 and %3")
+						.arg(QStringLiteral("/a"), QStringLiteral("/b"), QStringLiteral("/c")),
+			"the title: Compare ... with ..., and ... for three");
+		const QByteArray csv = lm::folderReportText(data, lm::ReportType::CommaList, QStringLiteral("T"));
+		check(csv == (title + QStringLiteral("\nT\nFilename,Comparison Result\n\n"
+					"\"x,y.txt\",Text files are different\n\"say \"\"hi\"\".txt\",Identical")).toUtf8(),
+			"CSV: title, time, columns; the .. row's empty line; quoted cells");
+		const QByteArray tsv = lm::folderReportText(data, lm::ReportType::TabList, QStringLiteral("T"));
+		check(tsv == (title + QStringLiteral("\nT\nFilename\tComparison Result\n\n"
+					"x,y.txt\tText files are different\n\"say \"\"hi\"\".txt\"\tIdentical")).toUtf8(),
+			"TSV: tabs, a comma left as it is");
+		const QByteArray xml = lm::folderReportText(data, lm::ReportType::SimpleXml, QStringLiteral("T"));
+		check(xml == QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<WinMergeDiffReport version=\"2\">\n"
+					"<left>/a&amp;b</left>\n<right>/c</right>\n<time>T</time>\n"
+					"<column_name><WDirHdr_Name>Filename</WDirHdr_Name><WDirHdr_Status>Comparison Result</WDirHdr_Status></column_name>\n"
+					"<filediff><WDirHdr_Name>x,y.txt</WDirHdr_Name><WDirHdr_Status>Text files are different</WDirHdr_Status></filediff>\n"
+					"<filediff><WDirHdr_Name>say &quot;hi&quot;.txt</WDirHdr_Name><WDirHdr_Status>Identical</WDirHdr_Status></filediff>\n"
+					"</WinMergeDiffReport>\n"),
+			"XML: WinMerge's format, the texts escaped, no .. row");
+		Data three = data;
+		three.roots = { QStringLiteral("/a"), QStringLiteral("/m"), QStringLiteral("/b") };
+		check(lm::folderReportText(three, lm::ReportType::SimpleXml, QStringLiteral("T"))
+				.contains("<left>/a</left>\n<middle>/m</middle>\n<right>/b</right>\n"),
+			"XML of three: the middle folder too");
+		const QByteArray html = lm::folderReportText(data, lm::ReportType::SimpleHtml, QStringLiteral("T"));
+		check(html.startsWith("<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\"\n")
+				&& html.contains("\t<title>" + QString(title).replace(QStringLiteral("&"), QStringLiteral("&amp;")).toUtf8() + "</title>\n")
+				&& html.contains("<h2>" + QString(title).replace(QStringLiteral("&"), QStringLiteral("&amp;")).toUtf8() + "</h2>\n<p>T</p>\n"),
+			"HTML: the title in the head and above the table, escaped");
+		check(html.contains("\t\t.icon23 { background-image: url('data:image/png;base64,iVBOR")
+				&& html.contains("\t\t.icon26 {") && html.contains("\t\t.icon27 {")
+				&& html.contains("\t\t.indent0 { padding-left: 20px; background-position: 2px center; }\n")
+				&& html.contains("\t\t.indent1 { padding-left: 28px; background-position: 10px center; }\n"),
+			"HTML: each image used as a PNG, the .. row's too; each level");
+		check(html.contains("<tr>\n<th>Filename</th><th>Comparison Result</th></tr>\n"
+					"<tr style='background-color: #f0de7d'><td class=\"icon26 indent0\">x,y.txt</td><td>Text files are different</td></tr>\n"
+					"<tr style='color: #ff0000; background-color: #ffffff'><td class=\"icon27 indent1\">say &quot;hi&quot;.txt</td><td>Identical</td></tr>\n"
+					"</table>\n</body>\n</html>\n")
+				&& !html.contains(">..<"),
+			"HTML: the rows in their colors, black text left out, no .. row");
+
+		// --- the list of a folder comparison ---
+		const QString left = dir.filePath(QStringLiteral("left"));
+		const QString right = dir.filePath(QStringLiteral("right"));
+		write(left + QStringLiteral("/same.txt"), "same\n");
+		write(right + QStringLiteral("/same.txt"), "same\n");
+		write(left + QStringLiteral("/diff.txt"), "one\n");
+		write(right + QStringLiteral("/diff.txt"), "two\n");
+		write(left + QStringLiteral("/only-left.txt"), "l\n");
+		write(left + QStringLiteral("/sub/in.txt"), "x\n");
+		write(right + QStringLiteral("/sub/in.txt"), "y\n");
+		const auto waitFor = [](FolderCompareView *view) {
+			for (int i = 0; i < 400 && view->isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+		};
+		const auto names = [](const lm::FolderReportData &report) {
+			QStringList list;
+			for (const lm::FolderReportData::Row &row : report.rows)
+				list.append(QString::number(row.indent) + QLatin1Char(':') + row.cells.value(0));
+			return list;
+		};
+		{
+			FolderCompareView view;
+			view.start(QStringList{ left, right });
+			waitFor(&view);
+			lm::FolderReportData report = view.reportData();
+			QTreeWidget *tree = view.treeForTest();
+			QStringList shownTitles;
+			for (int visual = 0; visual < tree->header()->count(); ++visual)
+			{
+				const int logical = tree->header()->logicalIndex(visual);
+				if (!tree->header()->isSectionHidden(logical))
+					shownTitles.append(tree->headerItem()->text(logical));
+			}
+			QStringList titles;
+			for (const lm::FolderReportData::Column &column : report.columns)
+				titles.append(column.title);
+			printf("  %s\n", qPrintable(names(report).join(QStringLiteral(", "))));
+			check(report.roots == QStringList{ left, right } && titles == shownTitles
+					&& report.columns.value(0).key == QStringLiteral("WDirHdr_Name"),
+				"the folders, and the columns shown, by their titles");
+			check(names(report).contains(QStringLiteral("0:same.txt"))
+					&& names(report).contains(QStringLiteral("1:in.txt"))
+					&& names(report).contains(QStringLiteral("0:sub")),
+				"the rows listed, a subfolder's one level in");
+			const int diffAt = names(report).indexOf(QStringLiteral("0:diff.txt"));
+			check(diffAt >= 0 && report.rows.at(diffAt).image == static_cast<int>(lm::DiffImage::TextDiff)
+					&& report.rows.at(diffAt).background == lm::dirColors().diff,
+				"a row's image and its color, as the list's");
+			view.setShowFilterForTest(FolderCompareView::ShowIdentical, false);
+			report = view.reportData();
+			check(!names(report).contains(QStringLiteral("0:same.txt")), "a row the View filters hide is out");
+			view.setShowFilterForTest(FolderCompareView::ShowIdentical, true);
+			for (int i = 0; i < tree->topLevelItemCount(); ++i)
+				if (tree->topLevelItem(i)->text(0) == QStringLiteral("sub"))
+					tree->topLevelItem(i)->setExpanded(false);
+			report = view.reportData();
+			check(names(report).contains(QStringLiteral("0:sub")) && !names(report).contains(QStringLiteral("1:in.txt")),
+				"a collapsed folder's items are out");
+
+			// --- the dialog ---
+			{
+				FolderReportDialog dialog;
+				check(dialog.windowTitle() == dialogText("Folder Compare Report")
+						&& dialog.styleField()->count() == 4
+						&& dialog.styleField()->currentData().toInt() == 0
+						&& dialog.fileField()->currentText().isEmpty(),
+					"the dialog: four styles, the comma-separated list first");
+				messages.clear();
+				dialog.accept();
+				check(dialog.result() != QDialog::Accepted
+						&& messages == QStringList{ dialogText("Specify an output file.") },
+					"no file and no clipboard: Specify an output file");
+				dialog.fileField()->setEditText(QStringLiteral("/some/where.csv"));
+				QMouseEvent doubleClick(QEvent::MouseButtonDblClick, QPointF(2, 2), QPointF(2, 2),
+					Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+				QCoreApplication::sendEvent(dialog.copyToClipboardBox(), &doubleClick);
+				check(dialog.fileField()->currentText().isEmpty(),
+					"a double click on Copy to clipboard empties the file");
+			}
+			const QString html1 = dir.filePath(QStringLiteral("reports/one.html"));
+			std::function<void(FolderReportDialog *)> fill;
+			lm::setReportDialogForTest([&fill](FolderReportDialog *dialog) {
+				if (!fill)
+					return false;
+				fill(dialog);
+				dialog->accept();
+				return dialog->result() == QDialog::Accepted;
+			});
+			fill = [&html1](FolderReportDialog *dialog) {
+				dialog->fileField()->setEditText(html1);
+				dialog->styleField()->setCurrentIndex(2);
+			};
+			messages.clear();
+			view.generateReport();
+			check(read(html1).startsWith("<!DOCTYPE HTML") && read(html1).contains("diff.txt</td>")
+					&& messages == QStringList{ viewText("Report created successfully.") },
+				"Generate Report: the folder made, the HTML, its message");
+			check(mgr->GetInt(OPT_REPORTFILES_REPORTTYPE) == 2
+					&& QSettings().value(QStringLiteral("ReportFiles/Items")).toStringList().value(0) == html1,
+				"OK keeps the style and the file's history");
+			{
+				FolderReportDialog dialog;
+				check(dialog.fileField()->currentText() == html1
+						&& dialog.styleField()->currentData().toInt() == 2,
+					"reopened: the last file and style");
+				questions.clear();
+				answerYes = false;
+				dialog.accept();
+				check(dialog.result() != QDialog::Accepted && questions == QStringList{
+						QCoreApplication::translate("MessageBoxes", "Report file already exists. Overwrite?") },
+					"an existing file: asked, No keeps the dialog");
+				answerYes = true;
+			}
+			// the clipboard alone: a temporary file, kept for it
+			fill = [](FolderReportDialog *dialog) {
+				dialog->fileField()->setEditText(QString());
+				dialog->styleField()->setCurrentIndex(0);
+				dialog->copyToClipboardBox()->setChecked(true);
+			};
+			view.generateReport();
+			const QMimeData *copied = QApplication::clipboard()->mimeData();
+			const QString temp = copied != nullptr && !copied->urls().isEmpty()
+				? copied->urls().at(0).toLocalFile() : QString();
+			check(temp.endsWith(QStringLiteral(".csv")) && QFileInfo::exists(temp)
+					&& copied->text() == QString::fromUtf8(read(temp))
+					&& copied->text().contains(QStringLiteral("diff.txt")),
+				"the clipboard alone: a temporary .csv, its text and its file");
+			{
+				FolderReportDialog dialog;
+				check(dialog.fileField()->currentText().isEmpty() && dialog.fileField()->count() == 1,
+					"the field left empty opens empty, its history kept");
+			}
+			// opened after: the external editor for a list
+			QStringList editor;
+			lm::setExternalEditorForTest([&editor](const QStringList &command) {
+				editor = command;
+				return true;
+			});
+			const QString csvFile = dir.filePath(QStringLiteral("reports/two.csv"));
+			fill = [&csvFile](FolderReportDialog *dialog) {
+				dialog->fileField()->setEditText(csvFile);
+				dialog->copyToClipboardBox()->setChecked(false);
+				dialog->openReportBox()->setChecked(true);
+			};
+			view.generateReport();
+			check(editor.contains(csvFile) && QFileInfo::exists(csvFile) && !QFileInfo::exists(temp),
+				"Open report after generating: the editor; the last temporary gone");
+			lm::setExternalEditorForTest({});
+			mgr->SaveOption(OPT_REPORTFILES_OPENREPORTFILE, false);
+			// a path that is no full one: its error, which upstream drops
+			fill = [](FolderReportDialog *dialog) {
+				dialog->fileField()->setEditText(QStringLiteral("relative.csv"));
+			};
+			messages.clear();
+			view.generateReport();
+			check(messages == QStringList{ viewText("Error creating the report:\n%1")
+					.arg(QCoreApplication::translate("FolderReport", "Folder does not exist.")) },
+				"a relative path: Error creating the report, Folder does not exist");
+			lm::setReportDialogForTest(nullptr);
+		}
+
+		// --- -or: as the comparison ends, the saved style, no message ---
+		{
+			mgr->SaveOption(OPT_REPORTFILES_REPORTTYPE, 3);
+			mgr->SaveOption(OPT_REPORTFILES_COPYTOCLIPBOARD, false);
+			const QString orFile = dir.filePath(QStringLiteral("or/out.html"));
+			FolderCompareView view;
+			view.setReportFile(orFile);
+			messages.clear();
+			view.start(QStringList{ left, right });
+			waitFor(&view);
+			check(read(orFile).startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<WinMergeDiffReport")
+					&& messages.isEmpty(),
+				"-or: the saved style whatever the extension, no message");
+			QFile::remove(orFile);
+			view.recompare();
+			waitFor(&view);
+			check(!QFileInfo::exists(orFile), "-or writes one report only");
+			using Cmd = lm::CommandLine;
+			const Cmd cmd = Cmd::parse({ QStringLiteral("-or"), QStringLiteral("rel/out.csv"), left, right });
+			check(cmd.reportFile == QDir::current().absoluteFilePath(QStringLiteral("rel/out.csv"))
+					&& cmd.unsupported.isEmpty(),
+				"-or taken in full, no longer unsupported");
+		}
+
+		// --- the menu ---
+		{
+			MainWindow window;
+			auto *report = window.findChild<QAction *>(QStringLiteral("toolsGenerateReport"));
+			check(report != nullptr && !report->isEnabled(), "Tools > Generate Report: off without a folder comparison");
+			window.openFolderComparison(left, right);
+			auto *view = window.findChild<FolderCompareView *>();
+			if (view == nullptr || report == nullptr)
+				return 2;
+			waitFor(view);
+			for (QMenu *menu : window.findChildren<QMenu *>())
+				if (menu->actions().contains(report))
+					emit menu->aboutToShow();
+			check(report->isEnabled(), "on in a folder comparison that is done");
+		}
+
+		lm::clearAllRecentItems();
+		check(!QSettings().contains(QStringLiteral("ReportFiles/Items"))
+				&& !QSettings().contains(QStringLiteral("ReportFiles/Empty")),
+			"Clear all recent items empties the report file's history");
 		lm::setMessageSinkForTest(nullptr);
 		lm::setQuestionSinkForTest(nullptr);
 		return ok ? 0 : 1;

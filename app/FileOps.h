@@ -107,4 +107,15 @@ QStringList externalEditorCommand(const QString &file, int line);
     function starts it again. */
 void setExternalEditorForTest(std::function<bool(const QStringList &command)> run);
 
+/** The folder a file is in, or the nearest one above it that exists. */
+QString nearestExistingFolder(const QString &path);
+/** Whether a file can be written where it goes (a patch, a report): the
+    file opened to append and closed, gone again if it was not there; in
+    the App Sandbox a folder's permissions do not tell. */
+bool canWriteFile(const QString &path);
+/** In the App Sandbox, a file about to be written to a path typed by
+    hand: the user asked for its folder, with the reason, when LibreMerge
+    cannot write there yet. Nothing outside the sandbox. */
+void ensureWriteAccess(QWidget *parent, const QString &path, const QString &reason);
+
 } // namespace lm

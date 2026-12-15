@@ -174,38 +174,6 @@ QString patchText(const QString &path)
 	return QString::fromStdString(lines);
 }
 
-/** The folder a path is in, or the nearest one above it that exists. */
-QString existingFolder(const QString &path)
-{
-	QString folder = QFileInfo(path).absolutePath();
-	while (!QFileInfo(folder).isDir())
-	{
-		const QString above = QFileInfo(folder).absolutePath();
-		if (above == folder)
-			break;
-		folder = above;
-	}
-	return folder;
-}
-
-/** Whether the patch file can be written where it goes: a file opened to
-    append and closed, gone again if it was not there (in the sandbox the
-    folder's permissions do not tell). */
-bool canWrite(const QString &path)
-{
-	const QFileInfo info(path);
-	if (!info.absoluteDir().exists())
-		return QFileInfo(existingFolder(path)).isWritable();
-	const bool existed = info.exists();
-	QFile probe(path);
-	if (!probe.open(QIODevice::Append))
-		return false;
-	probe.close();
-	if (!existed)
-		QFile::remove(path);
-	return true;
-}
-
 /** Whether two paths name the same file (the patch file written over a
     file of the patch before it is read). */
 bool sameFile(const QString &a, const QString &b)
@@ -354,16 +322,10 @@ bool createPatch(QWidget *parent, const QList<PatchFiles> &items)
 		}
 		if (!ensureAccess(parent, typed))
 			return false;
-		resumeAccess(settings.resultFile);
-		if (!canWrite(settings.resultFile))
-		{
-			const QString where = existingFolder(settings.resultFile);
-			requestFolderAccess(parent, where, QCoreApplication::translate("PatchTool",
-				"To write the patch file, LibreMerge needs your permission "
-				"to write in this folder:\n%1\n\n"
-				"Click Allow to give it, or pick a folder above it.")
-				.arg(QDir::toNativeSeparators(where)));
-		}
+		ensureWriteAccess(parent, settings.resultFile, QCoreApplication::translate("PatchTool",
+			"To write the patch file, LibreMerge needs your permission "
+			"to write in this folder:\n%1\n\n"
+			"Click Allow to give it, or pick a folder above it."));
 	}
 
 	const QString folder = QFileInfo(settings.resultFile).absolutePath();

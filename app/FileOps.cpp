@@ -391,4 +391,44 @@ bool openInExternalEditor(QWidget *parent, const QString &file, int line)
 	return started;
 }
 
+QString nearestExistingFolder(const QString &path)
+{
+	QString folder = QFileInfo(path).absolutePath();
+	while (!QFileInfo(folder).isDir())
+	{
+		const QString above = QFileInfo(folder).absolutePath();
+		if (above == folder)
+			break;
+		folder = above;
+	}
+	return folder;
+}
+
+bool canWriteFile(const QString &path)
+{
+	const QFileInfo info(path);
+	if (!info.absoluteDir().exists())
+		return QFileInfo(nearestExistingFolder(path)).isWritable();
+	const bool existed = info.exists();
+	QFile probe(path);
+	if (!probe.open(QIODevice::Append))
+		return false;
+	probe.close();
+	if (!existed)
+		QFile::remove(path);
+	return true;
+}
+
+void ensureWriteAccess(QWidget *parent, const QString &path, const QString &reason)
+{
+	if (!inAppSandbox())
+		return;
+	resumeAccess(path);
+	if (!canWriteFile(path))
+	{
+		const QString where = nearestExistingFolder(path);
+		requestFolderAccess(parent, where, reason.arg(QDir::toNativeSeparators(where)));
+	}
+}
+
 } // namespace lm

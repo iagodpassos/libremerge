@@ -1706,6 +1706,30 @@ O arquivo pode ser somente leitura.</translation>
         </translation>
     </message>
     <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translation>Para gravar o relatório, o LibreMerge precisa da sua permissão para gravar nesta pasta:
+%1
+
+Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
+    </message>
+    <message>
+        <source>Failed to copy to clipboard.</source>
+        <translation>Não foi possível copiar para a área de transferência.</translation>
+    </message>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Erro ao criar o relatório:
+%1</translation>
+    </message>
+    <message>
+        <source>Report created successfully.</source>
+        <translation>Relatório criado com sucesso.</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -1786,6 +1810,92 @@ O arquivo pode ser somente leitura.</translation>
             <numerusform>%n item não pôde ser movido para a Lixeira.</numerusform>
             <numerusform>%n itens não puderam ser movidos para a Lixeira.</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>FolderReport</name>
+    <message>
+        <source>Compare %1 with %2 and %3</source>
+        <translation>Comparar %1 com %2 e %3</translation>
+    </message>
+    <message>
+        <source>Compare %1 with %2</source>
+        <translation>Comparar %1 com %2</translation>
+    </message>
+    <message>
+        <source>HTML Files (*.htm *.html);;All Files (*)</source>
+        <translation>Arquivos HTML (*.htm *.html);;Todos os Arquivos (*)</translation>
+    </message>
+    <message>
+        <source>XML Files (*.xml);;All Files (*)</source>
+        <translation>Arquivos XML (*.xml);;Todos os Arquivos (*)</translation>
+    </message>
+    <message>
+        <source>Text Files (*.csv *.asc *.rpt *.txt);;All Files (*)</source>
+        <translation>Arquivos de Texto (*.csv *.asc *.rpt *.txt);;Todos os Arquivos (*)</translation>
+    </message>
+    <message>
+        <source>Comma-separated list</source>
+        <translation>Lista separada por vírgulas</translation>
+    </message>
+    <message>
+        <source>Tab-separated list</source>
+        <translation>Lista separada por tabulações</translation>
+    </message>
+    <message>
+        <source>Simple HTML</source>
+        <translation>HTML Simples</translation>
+    </message>
+    <message>
+        <source>Simple XML</source>
+        <translation>XML Simples</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>A pasta não existe.</translation>
+    </message>
+</context>
+<context>
+    <name>FolderReportDialog</name>
+    <message>
+        <source>Folder Compare Report</source>
+        <translation>Relatório de Comparação de Pastas</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>&amp;Arquivo de relatório:</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Navegar...</translation>
+    </message>
+    <message>
+        <source>&amp;Style:</source>
+        <translation>&amp;Estilo:</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>C&amp;opiar para a área de transferência</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translation>Abrir relatório após &amp;geração</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Salvar Como</translation>
+    </message>
+    <message>
+        <source>Specify an output file.</source>
+        <translation>Especifique um arquivo de saída.</translation>
     </message>
 </context>
 <context>
@@ -3509,6 +3619,10 @@ O arquivo pode ser somente leitura.</translation>
         <translation>&amp;Gerar Patch...</translation>
     </message>
     <message>
+        <source>Generate &amp;Report...</source>
+        <translation>Gerar &amp;Relatório...</translation>
+    </message>
+    <message>
         <source>Could not reload:
 %1</source>
         <translation>Não foi possível recarregar:
@@ -3651,6 +3765,10 @@ Reload?</source>
 desde o último escaneamento.
 
 Recarregar?</translation>
+    </message>
+    <message>
+        <source>Report file already exists. Overwrite?</source>
+        <translation>O arquivo de relatório já existe. Sobrescrever?</translation>
     </message>
     <message>
         <source>Unable to backup original file:

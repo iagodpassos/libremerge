@@ -69,6 +69,7 @@ struct CommandLine
 	/** No saved options read, none saved (-noprefs). */
 	bool noPrefs = false;
 	QString outputPath; ///< where a file is saved (-o)
+	QString reportFile; ///< the report a folder comparison writes as it ends (-or)
 	QString iniFile;    ///< the options' file (-inifile)
 	int lineIndex = -1; ///< from 0 (-l)
 	int charIndex = -1; ///< from 0 (-c)

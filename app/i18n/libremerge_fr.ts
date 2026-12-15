@@ -1863,6 +1863,31 @@ Le fichier est peut-être en lecture seule.</translation>
             <numerusform>%n éléments n&apos;ont pas pu être supprimés.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>To write the report, LibreMerge needs your permission to write in this folder:
+%1
+
+Click Allow to give it, or pick a folder above it.</source>
+        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translation>Pour écrire le rapport, LibreMerge a besoin de votre autorisation pour écrire dans ce dossier :
+%1
+
+Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.</translation>
+    </message>
+    <message>
+        <source>Failed to copy to clipboard.</source>
+        <translation>Échec de la copie dans le presse-papiers.</translation>
+    </message>
+    <message>
+        <source>Error creating the report:
+%1</source>
+        <translation>Erreur lors de la création du rapport :
+%1</translation>
+    </message>
+    <message>
+        <source>Report created successfully.</source>
+        <translation>Rapport créé avec succès.</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n item(s) (%1)? Overwritten files go to the Trash.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
@@ -1906,6 +1931,95 @@ Le fichier est peut-être en lecture seule.</translation>
             <numerusform>%n élément n&apos;a pas pu être mis à la Corbeille.</numerusform>
             <numerusform>%n éléments n&apos;ont pas pu être mis à la Corbeille.</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>FolderReport</name>
+    <message>
+        <source>Compare %1 with %2 and %3</source>
+        <translation>Comparer %1 avec %2 et %3</translation>
+    </message>
+    <message>
+        <source>Compare %1 with %2</source>
+        <translation>Comparer %1 avec %2</translation>
+    </message>
+    <message>
+        <source>HTML Files (*.htm *.html);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;HTML Files (*.htm,*.html)|*.htm;*.html|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fichiers HTML (*.htm *.html);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>XML Files (*.xml);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;XML Files (*.xml)|*.xml|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fichiers XML (*.xml);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>Text Files (*.csv *.asc *.rpt *.txt);;All Files (*)</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Text Files (*.csv;*.asc;*.rpt;*.txt)|*.csv;*.asc;*.rpt;*.txt|All Files (*.*)|*.*||&quot;.</translatorcomment>
+        <translation>Fichiers texte (*.csv *.asc *.rpt *.txt);;Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>Comma-separated list</source>
+        <translation>Liste délimitée par des virgules</translation>
+    </message>
+    <message>
+        <source>Tab-separated list</source>
+        <translation>Liste délimitée par des tabulations</translation>
+    </message>
+    <message>
+        <source>Simple HTML</source>
+        <translation>HTML simple</translation>
+    </message>
+    <message>
+        <source>Simple XML</source>
+        <translation>XML simple</translation>
+    </message>
+    <message>
+        <source>Folder does not exist.</source>
+        <translation>Le dossier n&apos;existe pas.</translation>
+    </message>
+</context>
+<context>
+    <name>FolderReportDialog</name>
+    <message>
+        <source>Folder Compare Report</source>
+        <translation>Rapport de comparaison de dossiers</translation>
+    </message>
+    <message>
+        <source>Report &amp;file:</source>
+        <translation>Fichier du &amp;rapport :</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Parcourir...</translation>
+    </message>
+    <message>
+        <source>&amp;Style:</source>
+        <translation>&amp;Style :</translation>
+    </message>
+    <message>
+        <source>&amp;Copy to clipboard</source>
+        <translation>&amp;Copier vers le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Open report after &amp;generating</source>
+        <translation>Ouvrir le rapport après la &amp;génération</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save As</source>
+        <translation>Enregistrer sous</translation>
+    </message>
+    <message>
+        <source>Specify an output file.</source>
+        <translation>Indiquer un fichier de sortie.</translation>
     </message>
 </context>
 <context>
@@ -3830,6 +3944,10 @@ Le fichier est peut-être en lecture seule.</translation>
         <translation>&amp;Générer un correctif...</translation>
     </message>
     <message>
+        <source>Generate &amp;Report...</source>
+        <translation>Générer un &amp;rapport...</translation>
+    </message>
+    <message>
         <source>LibreMerge on &amp;GitHub</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>LibreMerge sur &amp;GitHub</translation>
@@ -3977,6 +4095,10 @@ Reload?</source>
 depuis la dernière analyse.
 
 Recharger ?</translation>
+    </message>
+    <message>
+        <source>Report file already exists. Overwrite?</source>
+        <translation>Voulez-vous écraser le fichier de rapport existant ?</translation>
     </message>
     <message>
         <source>Unable to backup original file:

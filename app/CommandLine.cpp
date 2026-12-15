@@ -304,8 +304,13 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 		// upstream's, which LibreMerge does not act on yet
 		else if (param == QStringLiteral("cp"))
 			cmd.codepage = value().toInt();
-		else if (param == QStringLiteral("or") || param == QStringLiteral("unpacker")
-			|| param == QStringLiteral("prediffer"))
+		else if (param == QStringLiteral("or"))
+		{
+			// in full, where upstream's relative path made no folder
+			const QString path = value();
+			cmd.reportFile = path.isEmpty() ? QString() : QFileInfo(path).absoluteFilePath();
+		}
+		else if (param == QStringLiteral("unpacker") || param == QStringLiteral("prediffer"))
 		{
 			value();
 			unsupported(param);

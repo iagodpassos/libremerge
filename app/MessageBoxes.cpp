@@ -23,6 +23,7 @@ const QString kBackupFailedPrompt = QStringLiteral("BackupFailedPrompt"); // IDS
 const QString kSuggestIgnoreEol = QStringLiteral("SuggestIgnoreEol"); // IDS_SUGGEST_IGNOREEOL
 const QString kConfirmCopyAllDiffs = QStringLiteral("ConfirmCopyAllDiffs"); // IDS_CONFIRM_COPY_ALL_DIFFS
 const QString kOnlyDiffItemsConfirm = QStringLiteral("OnlyDiffItemsConfirm"); // IDS_ONLYDIFFITEMS_CONFIRM
+const QString kReportFileOverwrite = QStringLiteral("ReportFileOverwrite"); // IDS_REPORT_FILEOVERWRITE
 const QString kCannotCreateBinaryPatch = QStringLiteral("CannotCreateBinaryPatch"); // IDS_CANNOT_CREATE_BINARYPATCH
 const QString kDiffFileOverwrite = QStringLiteral("DiffFileOverwrite"); // IDS_DIFF_FILEOVERWRITE
 const QString kDiffSucceeded = QStringLiteral("DiffSucceeded"); // IDS_DIFF_SUCCEEDED
@@ -70,6 +71,11 @@ QString onlyDiffItemsText()
 {
 	return QCoreApplication::translate("MessageBoxes",
 		"Some selected items are identical or skipped.\nProcess only items with differences?");
+}
+
+QString reportFileOverwriteText()
+{
+	return QCoreApplication::translate("MessageBoxes", "Report file already exists. Overwrite?");
 }
 
 QString cannotCreateBinaryPatchText()
@@ -247,6 +253,8 @@ QList<HideableMessage> hideableMessages()
 		{ kSuggestIgnoreEol, suggestIgnoreEolText(), { AnswerYes, AnswerNo } },
 		{ kConfirmCopyAllDiffs, confirmCopyAllDiffsText(), { AnswerYes, AnswerNo } },
 		{ kOnlyDiffItemsConfirm, onlyDiffItemsText(), { AnswerYes, AnswerNo } },
+		// the report dialog's
+		{ kReportFileOverwrite, reportFileOverwriteText(), { AnswerYes, AnswerNo } },
 		// the patch dialog's
 		{ kCannotCreateBinaryPatch, cannotCreateBinaryPatchText(), { AnswerOk } },
 		{ kDiffFileOverwrite, diffFileOverwriteText(), { AnswerYes, AnswerNo } },
@@ -475,6 +483,11 @@ std::optional<bool> askOnlyDiffItems(QWidget *parent)
 	if (dontAskAgain)
 		setRememberedAnswer(kOnlyDiffItemsConfirm, yes ? AnswerYes : AnswerNo);
 	return yes;
+}
+
+bool askOverwriteReportFile(QWidget *parent)
+{
+	return askYesNo(parent, reportFileOverwriteText(), kReportFileOverwrite);
 }
 
 bool askOverwritePatchFile(QWidget *parent)

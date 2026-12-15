@@ -9,6 +9,7 @@
 #include "SandboxAccess.h"
 #include "ShellMenus.h"
 #include "PatchTool.h"
+#include "FolderReportDialog.h"
 #ifdef Q_OS_MACOS
 #include "MacPlatform.h"
 #endif
@@ -633,6 +634,8 @@ void clearAllRecentItems()
 	// and those of Tools > Generate Patch
 	for (const QString &key : patchHistoryKeys())
 		settings.remove(key);
+	// and the report's (Tools > Generate Report)
+	settings.remove(reportHistoryGroup());
 	// in the App Sandbox, the access kept to what was opened, too
 	forgetRememberedPaths();
 	// the fields that show them, at once

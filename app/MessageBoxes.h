@@ -98,6 +98,9 @@ bool askCopyAllDiffs(QWidget *parent);
     differences? Yes, No or Cancel (no value), with "Don't ask this
     question again" keeping Yes or No. */
 std::optional<bool> askOnlyDiffItems(QWidget *parent);
+/** The report dialog's question before an existing file is written over
+    (IDS_REPORT_FILEOVERWRITE), with "Don't ask this question again". */
+bool askOverwriteReportFile(QWidget *parent);
 /** The patch dialog's question when its result file exists
     (IDS_DIFF_FILEOVERWRITE), with "Don't ask this question again". */
 bool askOverwritePatchFile(QWidget *parent);
