@@ -15,6 +15,7 @@ qt_add_executable(LibreMerge
   main.cpp
   CommandLine.cpp
   Settings.cpp
+  Translations.cpp
   MainWindow.cpp
   MessageBoxes.cpp
   NewComparisonView.cpp

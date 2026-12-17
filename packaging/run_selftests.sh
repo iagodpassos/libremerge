@@ -150,6 +150,7 @@ run_one selftest-display-filter
 run_one selftest-line-filter
 run_one selftest-theme
 run_one selftest-menu-roles
+LIBREMERGE_LANGUAGE=en run_one selftest-qt-i18n
 LIBREMERGE_LANGUAGE=pt_BR run_one selftest-qt-i18n
 LIBREMERGE_LANGUAGE=de run_one selftest-qt-i18n
 LIBREMERGE_LANGUAGE=es run_one selftest-qt-i18n

@@ -128,6 +128,7 @@
 #include "AboutDialog.h"
 #include "CommandLine.h"
 #include "DesktopIntegration.h"
+#include "Translations.h"
 #include "ArchiveCompare.h"
 #include "MainWindow.h"
 #include "NewComparisonView.h"
@@ -622,28 +623,21 @@ int main(int argc, char *argv[])
 	// the whole application follows the chosen theme from the first window
 	lm::Theme::instance()->applyToApplication();
 
-	// translations follow the system language unless overridden by the
-	// Options dialog (Appearance/Language) or, for testing, by the
-	// LIBREMERGE_LANGUAGE environment variable; Qt's own strings load
-	// too when the qtbase catalog is available
-	const QByteArray forcedLanguage = qgetenv("LIBREMERGE_LANGUAGE");
-	const QString configuredLanguage = QSettings()
-		.value(QStringLiteral("Appearance/Language")).toString();
-	const QLocale locale = !forcedLanguage.isEmpty()
-		? QLocale(QString::fromUtf8(forcedLanguage))
-		: (!configuredLanguage.isEmpty()
-			? QLocale(configuredLanguage) : QLocale());
+	// Pick one UI language for LibreMerge and Qt's own menus and dialogs.
+	const QStringList uiLanguages = lm::uiLanguagePreferences();
 	static QTranslator qtTranslator;
-	if (qtTranslator.load(locale, QStringLiteral("qtbase"), QStringLiteral("_"),
-			QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-		app.installTranslator(&qtTranslator);
 	static QTranslator appTranslator;
-	if (appTranslator.load(locale, QStringLiteral("libremerge"),
-			QStringLiteral("_"), QStringLiteral(":/i18n")))
+	if (lm::loadUiTranslation(appTranslator, uiLanguages))
+	{
+		if (qtTranslator.load(QLocale(appTranslator.language()), QStringLiteral("qtbase"),
+				QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+			app.installTranslator(&qtTranslator);
 		app.installTranslator(&appTranslator);
+	}
 	// the codepage "According to LibreMerge User Interface" takes
-	lm::setInterfaceLanguage(appTranslator.isEmpty()
-		? QStringLiteral("en") : appTranslator.language());
+	const QString uiLanguage = appTranslator.isEmpty()
+		? QStringLiteral("en") : appTranslator.language();
+	lm::setInterfaceLanguage(uiLanguage);
 
 	lm::installEngineOptions();
 	lm::installFileFilters();
@@ -1456,12 +1450,6 @@ int main(int argc, char *argv[])
 		// macOS application menu) come from qtbase_<lang>.qm, which the
 		// packages must ship next to the app: the 0.9.4 dmg and AppImages
 		// did not, so pt-BR users saw "Cancel" and "Paste" in English
-		const QString language = locale.name();
-		if (language.startsWith(QStringLiteral("en")))
-		{
-			printf("skipped: English UI\n");
-			return 0;
-		}
 		// held in variables so lupdate does not copy these into LibreMerge's
 		// own catalog: the answer must come from Qt's qtbase_<lang>.qm, or
 		// this test would pass without it
@@ -1474,9 +1462,17 @@ int main(int argc, char *argv[])
 		// LibreMerge's own catalog is in the binary: a language it is
 		// translated to has its menus in that language
 		const QString fileMenu = MainWindow::tr("&File");
-		printf("%s: Cancel -> %s, &Paste -> %s, &File -> %s (translations: %s)\n",
-			qPrintable(language), qPrintable(cancel), qPrintable(paste), qPrintable(fileMenu),
+		printf("%s -> %s: Cancel -> %s, &Paste -> %s, &File -> %s (translations: %s)\n",
+			qPrintable(uiLanguages.join(QStringLiteral(", "))), qPrintable(uiLanguage),
+			qPrintable(cancel), qPrintable(paste), qPrintable(fileMenu),
 			qPrintable(QLibraryInfo::path(QLibraryInfo::TranslationsPath)));
+		// A system with no matching catalog also falls back to English.
+		// A non-English catalog explicitly requested by the suite must load.
+		if (QLocale(uiLanguages.value(0)).language() == QLocale::English
+			|| (appTranslator.isEmpty() && qEnvironmentVariableIsEmpty("LIBREMERGE_LANGUAGE")))
+			return (appTranslator.isEmpty() && cancel == QStringLiteral("Cancel")
+				&& paste == QStringLiteral("&Paste")
+				&& fileMenu == QStringLiteral("&File")) ? 0 : 1;
 		return (cancel != QStringLiteral("Cancel")
 			&& paste != QStringLiteral("&Paste")
 			&& fileMenu != QStringLiteral("&File")) ? 0 : 1;
@@ -2295,6 +2291,21 @@ int main(int argc, char *argv[])
 					&& file != QLatin1String(menuText);
 			}
 			ok = ok && listed;
+			// macOS returns ordered UI preferences, including region tags
+			// from the user's region even when it differs from the language.
+			const auto selected = [](const QStringList &preferences) {
+				QTranslator translator;
+				return lm::loadUiTranslation(translator, preferences)
+					? translator.language() : QStringLiteral("en");
+			};
+			const QString en = QStringLiteral("en-US");
+			const QString de = QStringLiteral("de-US");
+			const QString unsupported = QStringLiteral("und");
+			const bool order = selected({ en, de }) == QStringLiteral("en")
+				&& selected({ unsupported, en, de }) == QStringLiteral("en")
+				&& selected({ unsupported, de, en }) == QStringLiteral("de_DE");
+			printf("UI language preference order: %s\n", order ? "ok" : "FAILED");
+			ok = ok && order;
 		}
 		printf("options dialog: %s\n", ok ? "ok" : "FAILED");
 		return ok ? 0 : 1;
