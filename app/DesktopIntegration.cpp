@@ -3,6 +3,7 @@
 
 #include "ShellIntegration.h"
 #include "ShellMenus.h"
+#include "Translations.h"
 
 #include <cstdio>
 #include <cstring>
@@ -11,7 +12,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QLocale>
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
@@ -280,12 +280,8 @@ int runDesktopIntegrationCommand(int argc, char *argv[])
 	QCoreApplication::setApplicationName(QStringLiteral("LibreMerge"));
 	QCoreApplication::setOrganizationName(QStringLiteral("LibreMerge"));
 	// the menu in the language LibreMerge shows, picked as main() does
-	const QString forced = qEnvironmentVariable("LIBREMERGE_LANGUAGE");
-	const QString language = !forced.isEmpty() ? forced
-		: QSettings().value(QStringLiteral("Appearance/Language")).toString();
 	QTranslator translator;
-	if (translator.load(language.isEmpty() ? QLocale() : QLocale(language),
-			QStringLiteral("libremerge"), QStringLiteral("_"), QStringLiteral(":/i18n")))
+	if (lm::loadUiTranslation(translator, lm::uiLanguagePreferences()))
 		app.installTranslator(&translator);
 	QStringList paths;
 	QString error;
