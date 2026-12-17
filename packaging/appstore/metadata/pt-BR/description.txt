@@ -21,7 +21,7 @@ FEITO PARA O MAC
 • Temas claro e escuro, seguindo o sistema se você preferir
 • Compare pelo menu de contexto do Finder
 • App universal, nativo em Macs com Apple silicon e Intel
-• Em português, inglês, espanhol, francês, alemão e catalão
+• Em português, inglês, espanhol, francês, alemão, catalão e chinês simplificado
 
 LIVRE E DE CÓDIGO ABERTO
 O LibreMerge é software livre, sob a Licença Pública Geral GNU, versão 3. Não há conta, anúncios nem rastreamento, e nada do que você compara sai do seu Mac. O código-fonte está no GitHub.

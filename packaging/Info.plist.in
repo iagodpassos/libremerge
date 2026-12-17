@@ -12,6 +12,7 @@
 		<string>es</string>
 		<string>fr</string>
 		<string>pt</string>
+		<string>zh-Hans</string>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>

@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -233,6 +234,7 @@ const char kNautilusExtension[] = R"PY(# LibreMerge's menu in Nautilus, as WinMe
 # on Unregister; the menus it shows are in the file named below.
 import json
 import os
+import re
 import subprocess
 
 import gi
@@ -247,7 +249,8 @@ STATE = @STATE@
 
 
 def _label(text):
-    return text.replace("&&", "\0").replace("&", "").replace("\0", "&")
+    text = re.sub(r" *\(&[A-Za-z0-9.]\)", "", text.replace("&&", "\0"))
+    return text.replace("&", "").replace("\0", "&")
 
 
 class LibreMergeMenu(GObject.GObject, Nautilus.MenuProvider):
@@ -286,6 +289,9 @@ class LibreMergeMenu(GObject.GObject, Nautilus.MenuProvider):
 QString plainLabel(QString text)
 {
 	text.replace(QLatin1String("&&"), QString(QChar(0x1)));
+	// Qt omits the whole parenthesized mnemonic in labels such as 文件(&F).
+	static const QRegularExpression suffix(QStringLiteral(R"([ ]*\(&[A-Za-z0-9.]\))"));
+	text.remove(suffix);
 	text.remove(QLatin1Char('&'));
 	text.replace(QChar(0x1), QLatin1Char('&'));
 	return text;

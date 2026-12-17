@@ -40,8 +40,8 @@ struct Language
 {
 	const char *name;
 	int langId;
-	/** The other regions of the language read this one too; Portuguese
-	    has a translation of its own for Portugal in WinMerge. */
+	/** Whether other regions may use this translation. Keep Portugal's
+	    Portuguese and Traditional Chinese distinct from the catalogs here. */
 	bool otherRegions;
 };
 const Language kLanguages[] = {
@@ -51,6 +51,7 @@ const Language kLanguages[] = {
 	{ "es", 0x0c0a, true },
 	{ "fr", 0x040c, true },
 	{ "pt_BR", 0x0416, false },
+	{ "zh_CN", 0x0804, false },
 };
 const QString kLanguageKey = QStringLiteral("Appearance/Language");
 

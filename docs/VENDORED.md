@@ -108,9 +108,10 @@ rest:
 | `app/i18n/libremerge_es.ts` | `Spanish.po` | Dean Grimm, Jesús M. Delgado 'MacK', Mario Angel, Nelson Ariza, P0rsche-911 |
 | `app/i18n/libremerge_fr.ts` | `French.po` | Lolo S.; Gil Andre, Laurent Ganier, Dominique Saussereau, Jean-F Jolin, Need74, t3chnob0y |
 | `app/i18n/libremerge_pt_BR.ts` | `Brazilian.po` | as listed in the catalog's header |
+| `app/i18n/libremerge_zh_CN.ts` | `ChineseSimplified.po` | Liaobin, xmpdhml, MaysWind, CharlesMengCA, YFdyh000, Yin Gang, zuoyuanchun |
 
 In the files built from WinMerge's catalogs (German, Spanish, Catalan,
-French)
+French, Simplified Chinese)
 every text that is not WinMerge's as it stands carries a translator
 comment, which Qt Linguist shows next to it:
 
@@ -137,6 +138,7 @@ comment, which Qt Linguist shows next to it:
 | Spanish | 819 | 225 | 260 | 10 | 0 |
 | Catalan | 495 | 216 | 262 | 341 | 0 |
 | French | 833 | 237 | 244 | 0 | 0 |
+| Simplified Chinese | 893 | 245 | 287 | 0 | 0 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says

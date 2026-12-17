@@ -85,7 +85,7 @@ qt_add_resources(LibreMerge "i18n"
   PREFIX "/i18n"
   BASE i18n
   FILES i18n/libremerge_ca.qm i18n/libremerge_de.qm i18n/libremerge_es.qm
-    i18n/libremerge_fr.qm i18n/libremerge_pt_BR.qm
+    i18n/libremerge_fr.qm i18n/libremerge_pt_BR.qm i18n/libremerge_zh_CN.qm
 )
 
 # About box: the contributors list (shown by the Contributors button) and
