@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pch.h"
+#include "Translations.h"
 
 #include "TableCompareView.h"
 
@@ -853,74 +854,77 @@ TableCompareView::TableCompareView(QWidget *parent)
 	// same toolbar as the text compare (WinMerge's table view is the same
 	// editor, so the toolbar is identical there); shortcuts live on the
 	// main window's menu and are only mentioned in tooltips
-	auto addToolAction = [this, toolbar](lm::Icon icon, const QString &text,
+	auto addToolAction = [this, toolbar](lm::Icon icon, const char *source,
 		const QKeySequence &shortcut, auto slot) -> QAction * {
-		QAction *action = toolbar->addAction(lm::icon(icon), text);
-		action->setData(static_cast<int>(icon)); // re-rendered on theme change
-		action->setToolTip(lm::toolTip(text, shortcut));
+		QAction *action = lm::addToolbarAction(toolbar, icon, staticMetaObject, source, shortcut);
 		connect(action, &QAction::triggered, this, slot);
 		return action;
 	};
-	addToolAction(lm::Icon::FirstDiff, tr("First Difference"),
+	addToolAction(lm::Icon::FirstDiff, QT_TR_NOOP("First Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Home), [this]() { gotoFirstDiff(); });
-	addToolAction(lm::Icon::PrevDiff, tr("Previous Difference"),
+	addToolAction(lm::Icon::PrevDiff, QT_TR_NOOP("Previous Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Up), [this]() { gotoPrevDiff(); });
-	addToolAction(lm::Icon::NextDiff, tr("Next Difference"),
+	addToolAction(lm::Icon::NextDiff, QT_TR_NOOP("Next Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Down), [this]() { gotoNextDiff(); });
-	addToolAction(lm::Icon::LastDiff, tr("Last Difference"),
+	addToolAction(lm::Icon::LastDiff, QT_TR_NOOP("Last Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_End), [this]() { gotoLastDiff(); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyRight, tr("Copy to Right"),
+	addToolAction(lm::Icon::CopyRight, QT_TR_NOOP("Copy to Right"),
 		QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { copyToRight(); });
-	addToolAction(lm::Icon::CopyLeft, tr("Copy to Left"),
+	addToolAction(lm::Icon::CopyLeft, QT_TR_NOOP("Copy to Left"),
 		QKeySequence(Qt::ALT | Qt::Key_Left), [this]() { copyToLeft(); });
 	// WinMerge's copy-and-advance buttons (ID_L2RNEXT, ID_R2LNEXT); the
 	// table copy already lands on the next difference, as the menu's
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyRightNext, tr("Copy to Right and Advance"),
+	addToolAction(lm::Icon::CopyRightNext, QT_TR_NOOP("Copy to Right and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right), [this]() { copyToRight(); });
-	addToolAction(lm::Icon::CopyLeftNext, tr("Copy to Left and Advance"),
+	addToolAction(lm::Icon::CopyLeftNext, QT_TR_NOOP("Copy to Left and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left), [this]() { copyToLeft(); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyAllRight, tr("Copy All to Right"), QKeySequence(),
+	addToolAction(lm::Icon::CopyAllRight, QT_TR_NOOP("Copy All to Right"), QKeySequence(),
 		[this]() { copyAllToRight(); });
-	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"), QKeySequence(),
+	addToolAction(lm::Icon::CopyAllLeft, QT_TR_NOOP("Copy All to Left"), QKeySequence(),
 		[this]() { copyAllToLeft(); });
 	// WinMerge's ID_AUTO_MERGE, in its 3-way toolbars only
 	m_autoMergeSeparator = toolbar->addSeparator();
-	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, tr("Auto Merge"),
+	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, QT_TR_NOOP("Auto Merge"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [this]() { autoMergeActive(); });
 	m_autoMergeSeparator->setVisible(false);
 	m_actAutoMerge->setVisible(false);
 	toolbar->addSeparator();
-	m_actUndo = addToolAction(lm::Icon::Undo, tr("Undo"),
+	m_actUndo = addToolAction(lm::Icon::Undo, QT_TR_NOOP("Undo"),
 		QKeySequence(QKeySequence::Undo), [this]() { undo(); });
 	m_actUndo->setEnabled(false);
-	m_actRedo = addToolAction(lm::Icon::Redo, tr("Redo"),
+	m_actRedo = addToolAction(lm::Icon::Redo, QT_TR_NOOP("Redo"),
 		QKeySequence(QKeySequence::Redo), [this]() { redo(); });
 	m_actRedo->setEnabled(false);
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::Swap, tr("Swap Panes"), QKeySequence(),
+	addToolAction(lm::Icon::Swap, QT_TR_NOOP("Swap Panes"), QKeySequence(),
 		[this]() { swapSides(); });
-	addToolAction(lm::Icon::Refresh, tr("Recompare"), QKeySequence(Qt::Key_F5),
+	addToolAction(lm::Icon::Refresh, QT_TR_NOOP("Recompare"), QKeySequence(Qt::Key_F5),
 		[this]() { refreshByUser(); });
-	m_actSave = addToolAction(lm::Icon::Save, tr("Save"),
+	m_actSave = addToolAction(lm::Icon::Save, QT_TR_NOOP("Save"),
 		QKeySequence(QKeySequence::Save),
 		[this]() { QString error; saveModified(&error); });
 	m_actSave->setEnabled(false);
 	toolbar->addSeparator();
 	m_actHeader = addToolAction(lm::Icon::DiffPane,
-		tr("First row is the header"), QKeySequence(), [this]() {});
+		QT_TR_NOOP("First row is the header"), QKeySequence(), [this]() {});
 	m_actHeader->setCheckable(true);
 	m_actHeader->setChecked(true);
 	connect(m_actHeader, &QAction::toggled, this, [this](bool on) {
 		m_firstRowIsHeader = on;
 		rebuildModel();
 	});
-	addToolAction(lm::Icon::Find, tr("Open as Text"), QKeySequence(), [this]() {
+	addToolAction(lm::Icon::Find, QT_TR_NOOP("Open as Text"), QKeySequence(), [this]() {
 		emit openAsTextRequested(paths());
 	});
 	layout->addWidget(toolbar);
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, this, [this]() {
+		for (int side = 0; side < m_paneCount; ++side)
+			updateHeader(side);
+		updateStatus();
+	});
 
 	auto *tables = new QHBoxLayout;
 	tables->setContentsMargins(0, 0, 0, 0);

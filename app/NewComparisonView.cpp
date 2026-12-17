@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pch.h"
+#include "Translations.h"
 #include "NewComparisonView.h"
 #include "ArchiveCompare.h"
 #include "FileFilterCombo.h"
@@ -107,29 +108,20 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	// a split button, as upstream's IDC_OPTIONS: the button opens the
 	// Options, its arrow the compare options this screen compares with
 	auto *optionsButton = new QToolButton(content);
-	optionsButton->setText(tr("Options..."));
 	optionsButton->setObjectName(QStringLiteral("selectorOptions"));
 	optionsButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
 	optionsButton->setPopupMode(QToolButton::MenuButtonPopup);
 	connect(optionsButton, &QToolButton::clicked, this, [this]() {
 		QMetaObject::invokeMethod(window(), "showOptions");
 	});
-	m_diffOptionsMenu = new QMenu(optionsButton);
-	buildDiffOptionsMenu();
-	optionsButton->setMenu(m_diffOptionsMenu);
 	header->addWidget(optionsButton, 0, 2);
 	layout->addLayout(header);
 	layout->addSpacing(10);
 
-	const QString slotTitles[3] = {
-		tr("1st File or Folder"),
-		tr("2nd File or Folder"),
-		tr("3rd File or Folder (Optional)"),
-	};
 	const QStringList pathHistory = savedHistory();
 	for (int i = 0; i < 3; ++i)
 	{
-		auto *title = new QLabel(slotTitles[i], content);
+		auto *title = new QLabel(content);
 		QFont bold = title->font();
 		bold.setBold(true);
 		title->setFont(bold);
@@ -141,13 +133,7 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 		m_slots[i].path->addItems(pathHistory);
 		applyAutoComplete(m_slots[i].path);
 		m_slots[i].path->view()->installEventFilter(this);
-		m_slots[i].path->setToolTip(tr("Shift+Delete on the open list "
-			"removes the highlighted recent path"));
 		m_slots[i].path->setCurrentText(QString());
-		// what the field itself takes: the list and the Browse button
-		// speak for themselves (the German review, issue #8)
-		m_slots[i].path->lineEdit()->setPlaceholderText(
-			tr("Type a path or drop a file or folder here"));
 		// the editable combo's line edit must not swallow drops: it would
 		// paste the raw "file://" URI (evpix's report on Linux, #2); with
 		// drops off the event reaches our dropEvent, which resolves the
@@ -163,21 +149,38 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 		layout->addWidget(m_slots[i].path);
 
 		auto *row = new QGridLayout;
-		m_slots[i].readOnly = new QCheckBox(tr("Read-only"), content);
+		m_slots[i].readOnly = new QCheckBox(content);
 		row->addWidget(m_slots[i].readOnly, 0, 0);
 		auto *swapButton = new QPushButton(content);
 		const int a = (i == 2) ? 0 : i;
 		const int b = (i == 0) ? 1 : 2;
-		swapButton->setText(tr("\xE2\x87\x85 Swap %1 | %2").arg(a + 1).arg(b + 1));
 		connect(swapButton, &QPushButton::clicked, this, [this, a, b]() { swapSlots(a, b); });
 		row->addWidget(swapButton, 0, 1);
 		row->setColumnStretch(2, 1);
 		auto *browseButton = new QToolButton(content);
-		browseButton->setText(tr("Browse..."));
 		browseButton->setPopupMode(QToolButton::InstantPopup);
 		auto *browseMenu = new QMenu(browseButton);
-		browseMenu->addAction(tr("File..."), this, [this, i]() { browse(i, false); });
-		browseMenu->addAction(tr("Folder..."), this, [this, i]() { browse(i, true); });
+		QAction *file = browseMenu->addAction(QString(), this, [this, i]() { browse(i, false); });
+		QAction *folder = browseMenu->addAction(QString(), this, [this, i]() { browse(i, true); });
+		lm::translateUi(title, [this, title, i, a, b, swapButton, browseButton, file, folder]() {
+			const QString slotTitles[3] = {
+				tr("1st File or Folder"),
+				tr("2nd File or Folder"),
+				tr("3rd File or Folder (Optional)"),
+			};
+			title->setText(slotTitles[i]);
+			m_slots[i].path->setToolTip(tr("Shift+Delete on the open list "
+				"removes the highlighted recent path"));
+			// what the field itself takes: the list and the Browse button
+			// speak for themselves (the German review, issue #8)
+			m_slots[i].path->lineEdit()->setPlaceholderText(
+				tr("Type a path or drop a file or folder here"));
+			m_slots[i].readOnly->setText(tr("Read-only"));
+			swapButton->setText(tr("\xE2\x87\x85 Swap %1 | %2").arg(a + 1).arg(b + 1));
+			browseButton->setText(tr("Browse..."));
+			file->setText(tr("File..."));
+			folder->setText(tr("Folder..."));
+		});
 		browseButton->setMenu(browseMenu);
 		row->addWidget(browseButton, 0, 3);
 		layout->addLayout(row);
@@ -188,7 +191,7 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	// comparison goes by, typed here, put together from the button's
 	// menu or picked in Tools > Filters, and whether it takes the
 	// subfolders in
-	m_filterTitle = new QLabel(tr("Folder: Filter"), content);
+	m_filterTitle = new QLabel(content);
 	QFont filterBold = m_filterTitle->font();
 	filterBold.setBold(true);
 	m_filterTitle->setFont(filterBold);
@@ -203,25 +206,13 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	});
 	// the filter in use, put on top of the list when it is not there
 	m_filterCombo->setMask(lm::fileFilterMask(), true);
-	// and WinMerge's example while the field is empty (the cue banner of
-	// COpenView::OnInitialUpdate)
-	m_filterCombo->lineEdit()->setPlaceholderText(
-		tr("e.g. %1").arg(QStringLiteral("*.txt|fe:Size > 100KB")));
 	filterRow->addWidget(m_filterCombo, 1);
 	// a split button, as upstream's: the button opens Tools > Filters, its
 	// arrow the menu of ready-made changes to the field's mask
 	m_selectFilterButton = new QToolButton(content);
-	m_selectFilterButton->setText(tr("Select..."));
 	m_selectFilterButton->setObjectName(QStringLiteral("selectFilter"));
 	m_selectFilterButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
 	m_selectFilterButton->setPopupMode(QToolButton::MenuButtonPopup);
-	m_filterMenu = new FileFilterMenu(this);
-	m_filterMenu->setMaskSource([this]() { return m_filterCombo->mask(); });
-	m_selectFilterButton->setMenu(m_filterMenu);
-	connect(m_filterMenu, &FileFilterMenu::maskChosen, this,
-		[this](const QString &mask) { m_filterCombo->setMask(mask, false); });
-	connect(m_filterMenu, &FileFilterMenu::reopenRequested, m_selectFilterButton,
-		&QToolButton::showMenu, Qt::QueuedConnection);
 	connect(m_selectFilterButton, &QToolButton::clicked, this, [this]() {
 		const QString before = m_filterCombo->mask().trimmed();
 		QMetaObject::invokeMethod(window(), "showFilters");
@@ -233,7 +224,7 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	filterRow->addWidget(m_selectFilterButton);
 	layout->addLayout(filterRow);
 	// OPT_CMP_INCLUDE_SUBDIRS, saved as Compare runs (COpenView::OnOK)
-	m_includeSubfolders = new QCheckBox(tr("&Include subfolders"), content);
+	m_includeSubfolders = new QCheckBox(content);
 	m_includeSubfolders->setObjectName(QStringLiteral("includeSubfolders"));
 	m_includeSubfolders->setChecked(lm::includeSubfolders());
 	layout->addWidget(m_includeSubfolders);
@@ -248,7 +239,6 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	// a project file, its arrow opens one (File > Open Project) or loads
 	// one into the screen (IDR_POPUP_PROJECT)
 	auto *saveProjectButton = new QToolButton(content);
-	saveProjectButton->setText(tr("Sa&ve Project..."));
 	saveProjectButton->setObjectName(QStringLiteral("saveProject"));
 	saveProjectButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
 	saveProjectButton->setPopupMode(QToolButton::MenuButtonPopup);
@@ -257,21 +247,20 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	projectMenu->setObjectName(QStringLiteral("projectMenu"));
 	// the shortcut is File > Open Project's, shown here as upstream's
 	// "\tCtrl+J"
-	QAction *openProject = projectMenu->addAction(tr("Open Pro&ject...") + QLatin1Char('\t')
-		+ QKeySequence(Qt::CTRL | Qt::Key_J).toString(QKeySequence::NativeText));
+	QAction *openProject = projectMenu->addAction(QString());
 	openProject->setObjectName(QStringLiteral("openProject"));
 	connect(openProject, &QAction::triggered, this, [this]() {
 		QMetaObject::invokeMethod(window(), "openProject");
 	});
-	QAction *loadProject = projectMenu->addAction(tr("&Load Project..."));
+	QAction *loadProject = projectMenu->addAction(QString());
 	loadProject->setObjectName(QStringLiteral("loadProject"));
 	connect(loadProject, &QAction::triggered, this, &NewComparisonView::loadProject);
-	QAction *saveProject = projectMenu->addAction(tr("Sa&ve Project..."));
+	QAction *saveProject = projectMenu->addAction(QString());
 	saveProject->setObjectName(QStringLiteral("saveProjectItem"));
 	connect(saveProject, &QAction::triggered, this, &NewComparisonView::saveProject);
 	saveProjectButton->setMenu(projectMenu);
 	buttons->addWidget(saveProjectButton, 0, 0, Qt::AlignLeft);
-	auto *compareButton = new QPushButton(tr("Compare"), content);
+	auto *compareButton = new QPushButton(content);
 	compareButton->setDefault(true);
 	m_compareButton = compareButton;
 	connect(compareButton, &QPushButton::clicked, this, &NewComparisonView::compare);
@@ -304,17 +293,13 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	m_compareAsButton = new QToolButton(content);
 	m_compareAsButton->setObjectName(QStringLiteral("compareAs"));
 	m_compareAsButton->setArrowType(Qt::DownArrow);
-	m_compareAsButton->setToolTip(tr("Compare As"));
-	m_compareAsButton->setFixedHeight(compareButton->sizeHint().height());
-	m_compareAsMenu = new QMenu(m_compareAsButton);
-	buildCompareAsMenu();
 	// the menu drops from the arrow (a menu set on the button would add
 	// Qt's own indicator to the arrow)
 	connect(m_compareAsButton, &QToolButton::clicked, this,
 		&NewComparisonView::popUpCompareAsMenu);
 	compareRow->addWidget(m_compareAsButton);
 	buttons->addLayout(compareRow, 0, 1);
-	auto *cancelButton = new QPushButton(tr("Cancel"), content);
+	auto *cancelButton = new QPushButton(content);
 	connect(cancelButton, &QPushButton::clicked, this, &NewComparisonView::cancelled);
 	buttons->addWidget(cancelButton, 0, 2);
 	layout->addLayout(buttons);
@@ -335,7 +320,6 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	m_hint = new QLabel(this);
 	m_hint->setContentsMargins(8, 4, 8, 4);
 	outer->addWidget(m_hint);
-	setHint(tr("Select two (or three) folders/files to compare."), false);
 
 	// the paths are checked as they change: typed, picked, swapped,
 	// dropped or browsed all go through the edit text
@@ -346,7 +330,45 @@ NewComparisonView::NewComparisonView(QWidget *parent)
 	for (Slot &slot : m_slots)
 		connect(slot.path, &QComboBox::editTextChanged,
 			m_verifyTimer, qOverload<>(&QTimer::start));
-	verifyPaths();
+	lm::translateUi(this, [this, optionsButton, saveProjectButton, openProject, loadProject,
+		saveProject, compareButton, cancelButton]() {
+		optionsButton->setText(tr("Options..."));
+		m_filterTitle->setText(tr("Folder: Filter"));
+		// and WinMerge's example while the field is empty (the cue banner of
+		// COpenView::OnInitialUpdate)
+		m_filterCombo->lineEdit()->setPlaceholderText(
+			tr("e.g. %1").arg(QStringLiteral("*.txt|fe:Size > 100KB")));
+		m_selectFilterButton->setText(tr("Select..."));
+		m_includeSubfolders->setText(tr("&Include subfolders"));
+		saveProjectButton->setText(tr("Sa&ve Project..."));
+		openProject->setText(tr("Open Pro&ject...") + QLatin1Char('\t')
+			+ QKeySequence(Qt::CTRL | Qt::Key_J).toString(QKeySequence::NativeText));
+		loadProject->setText(tr("&Load Project..."));
+		saveProject->setText(tr("Sa&ve Project..."));
+		compareButton->setText(tr("Compare"));
+		cancelButton->setText(tr("Cancel"));
+		m_compareAsButton->setToolTip(tr("Compare As"));
+		m_compareAsButton->setFixedHeight(compareButton->sizeHint().height());
+
+		// Rebuild just the menus. The paths, checks and pending compare
+		// options belong to this page and stay as the user left them.
+		delete m_diffOptionsMenu;
+		delete m_compareAsMenu;
+		delete m_filterMenu;
+		m_diffOptionsMenu = new QMenu(optionsButton);
+		buildDiffOptionsMenu();
+		optionsButton->setMenu(m_diffOptionsMenu);
+		m_compareAsMenu = new QMenu(m_compareAsButton);
+		buildCompareAsMenu();
+		m_filterMenu = new FileFilterMenu(this);
+		m_filterMenu->setMaskSource([this]() { return m_filterCombo->mask(); });
+		m_selectFilterButton->setMenu(m_filterMenu);
+		connect(m_filterMenu, &FileFilterMenu::maskChosen, this,
+			[this](const QString &mask) { m_filterCombo->setMask(mask, false); });
+		connect(m_filterMenu, &FileFilterMenu::reopenRequested, m_selectFilterButton,
+			&QToolButton::showMenu, Qt::QueuedConnection);
+		verifyPaths();
+	});
 	// the compare options as saved (COpenView::OnInitialUpdate)
 	refreshOptions();
 }

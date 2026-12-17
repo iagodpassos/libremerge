@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pch.h"
+#include "Translations.h"
 
 #include "FileCompareView.h"
 #include "AutoMerge.h"
@@ -1813,62 +1814,60 @@ FileCompareView::FileCompareView(QWidget *parent)
 	toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
 	// keyboard shortcuts live on the main window's menu (they route to
 	// the current tab); the toolbar only mentions them in tooltips
-	auto addToolAction = [this, toolbar](lm::Icon icon, const QString &text,
+	auto addToolAction = [this, toolbar](lm::Icon icon, const char *source,
 		const QKeySequence &shortcut, auto slot) -> QAction * {
-		QAction *action = toolbar->addAction(lm::icon(icon), text);
-		action->setData(static_cast<int>(icon)); // re-rendered on theme change
-		action->setToolTip(lm::toolTip(text, shortcut));
+		QAction *action = lm::addToolbarAction(toolbar, icon, staticMetaObject, source, shortcut);
 		connect(action, &QAction::triggered, this, slot);
 		return action;
 	};
-	addToolAction(lm::Icon::FirstDiff, tr("First Difference"),
+	addToolAction(lm::Icon::FirstDiff, QT_TR_NOOP("First Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Home), [this]() { gotoFirstDiff(); });
-	addToolAction(lm::Icon::PrevDiff, tr("Previous Difference"),
+	addToolAction(lm::Icon::PrevDiff, QT_TR_NOOP("Previous Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Up), [this]() { gotoPrevDiff(); });
-	addToolAction(lm::Icon::NextDiff, tr("Next Difference"),
+	addToolAction(lm::Icon::NextDiff, QT_TR_NOOP("Next Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Down), [this]() { gotoNextDiff(); });
-	addToolAction(lm::Icon::LastDiff, tr("Last Difference"),
+	addToolAction(lm::Icon::LastDiff, QT_TR_NOOP("Last Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_End), [this]() { gotoLastDiff(); });
 	toolbar->addSeparator();
-	m_actCopyFromLeft = addToolAction(lm::Icon::CopyRight, tr("Copy to Right"),
+	m_actCopyFromLeft = addToolAction(lm::Icon::CopyRight, QT_TR_NOOP("Copy to Right"),
 		QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { copyToRight(); });
-	m_actCopyFromRight = addToolAction(lm::Icon::CopyLeft, tr("Copy to Left"),
+	m_actCopyFromRight = addToolAction(lm::Icon::CopyLeft, QT_TR_NOOP("Copy to Left"),
 		QKeySequence(Qt::ALT | Qt::Key_Left),
 		[this]() { copyToLeft(); });
 	// WinMerge's copy-and-advance buttons (ID_L2RNEXT, ID_R2LNEXT in
 	// ToolbarButtons.cpp), between the copies and the copy-alls
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyRightNext, tr("Copy to Right and Advance"),
+	addToolAction(lm::Icon::CopyRightNext, QT_TR_NOOP("Copy to Right and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right), [this]() { copyToRight(true); });
-	addToolAction(lm::Icon::CopyLeftNext, tr("Copy to Left and Advance"),
+	addToolAction(lm::Icon::CopyLeftNext, QT_TR_NOOP("Copy to Left and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left), [this]() { copyToLeft(true); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyAllRight, tr("Copy All to Right"),
+	addToolAction(lm::Icon::CopyAllRight, QT_TR_NOOP("Copy All to Right"),
 		QKeySequence(), [this]() { copyAllToRight(); });
-	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"),
+	addToolAction(lm::Icon::CopyAllLeft, QT_TR_NOOP("Copy All to Left"),
 		QKeySequence(), [this]() { copyAllToLeft(); });
 	// WinMerge's ID_AUTO_MERGE, in its 3-way toolbars only
 	m_autoMergeSeparator = toolbar->addSeparator();
-	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, tr("Auto Merge"),
+	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, QT_TR_NOOP("Auto Merge"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [this]() { autoMergeActive(); });
 	m_autoMergeSeparator->setVisible(false);
 	m_actAutoMerge->setVisible(false);
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::Undo, tr("Undo"), QKeySequence(QKeySequence::Undo),
+	addToolAction(lm::Icon::Undo, QT_TR_NOOP("Undo"), QKeySequence(QKeySequence::Undo),
 		[this]() { undoActive(); });
-	addToolAction(lm::Icon::Redo, tr("Redo"),
+	addToolAction(lm::Icon::Redo, QT_TR_NOOP("Redo"),
 		QKeySequence(QKeySequence::Redo), [this]() { redoActive(); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::Swap, tr("Swap Panes"), QKeySequence(),
+	addToolAction(lm::Icon::Swap, QT_TR_NOOP("Swap Panes"), QKeySequence(),
 		[this]() { swapSides(); });
-	addToolAction(lm::Icon::Refresh, tr("Recompare"), QKeySequence(Qt::Key_F5),
+	addToolAction(lm::Icon::Refresh, QT_TR_NOOP("Recompare"), QKeySequence(Qt::Key_F5),
 		[this]() { refreshByUser(); });
-	m_actSave = addToolAction(lm::Icon::Save, tr("Save"),
+	m_actSave = addToolAction(lm::Icon::Save, QT_TR_NOOP("Save"),
 		QKeySequence(QKeySequence::Save),
 		[this]() { QString error; saveModified(&error); });
 	m_actSave->setEnabled(false);
 	toolbar->addSeparator();
-	m_actDiffPane = addToolAction(lm::Icon::DiffPane, tr("Diff Pane"),
+	m_actDiffPane = addToolAction(lm::Icon::DiffPane, QT_TR_NOOP("Diff Pane"),
 		QKeySequence(), [this]() {});
 	m_actDiffPane->setCheckable(true);
 	m_actDiffPane->setChecked(
@@ -1878,11 +1877,24 @@ FileCompareView::FileCompareView(QWidget *parent)
 		m_diffPaneWidget->setVisible(on);
 		updateDiffPane();
 	});
-	addToolAction(lm::Icon::Find, tr("Find"), QKeySequence(QKeySequence::Find),
+	addToolAction(lm::Icon::Find, QT_TR_NOOP("Find"), QKeySequence(QKeySequence::Find),
 		[this]() { showFind(); });
-	addToolAction(lm::Icon::Options, tr("Comparison Options"), QKeySequence(),
+	addToolAction(lm::Icon::Options, QT_TR_NOOP("Comparison Options"), QKeySequence(),
 		[this]() { emit optionsRequested(); });
 	layout->addWidget(toolbar);
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, this, [this]() {
+		for (int side = 0; side < m_paneCount; ++side)
+		{
+			Side &s = m_sides[side];
+			if (s.untitledCaption)
+				s.caption = untitledCaption(side);
+			updateHeader(side);
+			updatePaneStatus(side);
+			updateSyntaxLabel(side);
+			updateEncodingLabels(side);
+		}
+		updateStatus();
+	});
 
 	auto *panes = new QHBoxLayout;
 	panes->setContentsMargins(0, 0, 0, 0);
@@ -2306,14 +2318,20 @@ void FileCompareView::startBlank()
 	resetUndoHistory();
 }
 
+QString FileCompareView::untitledCaption(int side) const
+{
+	return side == 0 ? tr("Untitled Left")
+		: (side == 1 && m_paneCount == 3) ? tr("Untitled Middle") : tr("Untitled Right");
+}
+
 /** An empty untitled pane in the default encoding (upstream's
     BUFFERTYPE::UNNAMED with its "Untitled" description). */
 void FileCompareView::startUntitled(int side)
 {
 	Side &s = m_sides[side];
 	s = Side();
-	s.caption = side == 0 ? tr("Untitled Left")
-		: (side == 1 && m_paneCount == 3) ? tr("Untitled Middle") : tr("Untitled Right");
+	s.untitledCaption = true;
+	s.caption = untitledCaption(side);
 	s.unicoding = ucr::UTF8;
 	s.codepage = 65001;
 	// upstream's InitNew: one line, without a line ending
@@ -3911,6 +3929,7 @@ void FileCompareView::setSideCaption(int side, const QString &caption)
 {
 	if (side < 0 || side >= m_paneCount)
 		return;
+	m_sides[side].untitledCaption = false;
 	m_sides[side].caption = caption;
 	updateHeader(side);
 }
@@ -4176,6 +4195,7 @@ bool FileCompareView::changeFile(int side, const QString &path, const QString &d
 		lm::showError(this, error);
 		return false;
 	}
+	s.untitledCaption = false;
 	// OpenDocs again: the types the extensions give, of that file and of
 	// the panes that go by theirs
 	m_syntaxManual[side] = kAutoSyntax;
@@ -5514,6 +5534,7 @@ FileCompareView::SaveResult FileCompareView::saveSide(int side, QString *error)
 			return SaveResult::Failed;
 		}
 		s.path = chosen;
+		s.untitledCaption = false;
 		s.caption.clear();
 		s.described = false;
 		m_highlighters[side] = std::make_unique<SyntaxHighlighter>(

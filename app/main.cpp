@@ -503,6 +503,24 @@ int runCommandLine(const lm::CommandLine &cmd)
 	return status;
 }
 
+#ifdef Q_OS_MACOS
+// macOS installs a window's menu bar only once it is active. Wait for the
+// window's menus to appear next to the application menu.
+void activateMenuBarForTest(MainWindow &window)
+{
+	window.raise();
+	window.activateWindow();
+	lm::activateAppForTest();
+	for (int i = 0; i < 120; ++i)
+	{
+		QThread::msleep(25);
+		QCoreApplication::processEvents();
+		if (lm::appMenuItemsForTest(QStringLiteral("*")).size() > 3)
+			break;
+	}
+}
+#endif
+
 /** For tests: answer a modal dialog from inside its own event loop. The
     dialog is looked for every 10 ms (find) and answered once it is
     visible and an event loop has started since this call, the dialog's
@@ -643,19 +661,7 @@ int main(int argc, char *argv[])
 
 	// Pick one UI language for LibreMerge and Qt's own menus and dialogs.
 	const QStringList uiLanguages = lm::uiLanguagePreferences();
-	static QTranslator qtTranslator;
-	static QTranslator appTranslator;
-	if (lm::loadUiTranslation(appTranslator, uiLanguages))
-	{
-		if (qtTranslator.load(QLocale(appTranslator.language()), QStringLiteral("qtbase"),
-				QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-			app.installTranslator(&qtTranslator);
-		app.installTranslator(&appTranslator);
-	}
-	// the codepage "According to LibreMerge User Interface" takes
-	const QString uiLanguage = appTranslator.isEmpty()
-		? QStringLiteral("en") : appTranslator.language();
-	lm::setInterfaceLanguage(uiLanguage);
+	lm::UiTranslations::instance()->apply(uiLanguages);
 
 	lm::installEngineOptions();
 	lm::installFileFilters();
@@ -1058,6 +1064,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestQtI18nOpt(QStringLiteral("selftest-qt-i18n"),
 		QStringLiteral("Verify Qt's own strings are translated for the UI language (for testing)"));
 	parser.addOption(selftestQtI18nOpt);
+	QCommandLineOption selftestLanguageOpt(QStringLiteral("selftest-language-switch"),
+		QStringLiteral("Change language with comparisons open (for testing)"));
+	parser.addOption(selftestLanguageOpt);
 	QCommandLineOption selftestMenuRolesOpt(QStringLiteral("selftest-menu-roles"),
 		QStringLiteral("Verify every menu-bar action has an explicit macOS menu role (for testing)"));
 	parser.addOption(selftestMenuRolesOpt);
@@ -1471,6 +1480,161 @@ int main(int argc, char *argv[])
 		return shared == 0 ? 0 : 1;
 	}
 
+	if (parser.isSet(selftestLanguageOpt))
+	{
+		QStringList messages;
+		int rescans = 0;
+		bool ok = true;
+		const auto check = [&ok](bool passed, const char *what) {
+			printf("%s: %s\n", what, passed ? "ok" : "FAILED");
+			ok = ok && passed;
+		};
+		lm::setMessageSinkForTest([&messages](const QString &text) { messages.append(text); });
+		MainWindow window;
+		window.openSelector({ QStringLiteral("keep-this-path") });
+		window.openBlankComparison();
+		window.show();
+#ifdef Q_OS_MACOS
+		if (QGuiApplication::platformName() == QStringLiteral("cocoa"))
+			activateMenuBarForTest(window);
+#endif
+		auto *file = window.findChild<FileCompareView *>();
+		auto *selector = window.findChild<NewComparisonView *>();
+		auto *tabs = window.findChild<QTabWidget *>();
+		if (!file || !selector || !tabs)
+			return 2;
+		const auto paths = selector->pathsForTest();
+		QObject::connect(file, &FileCompareView::rescanned, [&rescans]() { ++rescans; });
+		const QPointer<QMenuBar> bar = window.menuBar();
+		const auto choose = [&window, &check, bar](const QString &code, QDialogButtonBox::StandardButton button,
+			bool changeComparison = false) {
+			answerDialogForTest(&window, [&window]() -> QWidget * {
+				return window.findChild<OptionsDialog *>();
+			}, [code, button, changeComparison](QWidget *found) {
+				auto *dialog = static_cast<OptionsDialog *>(found);
+				auto *languages = dialog->findChild<QComboBox *>(QStringLiteral("language"));
+				const int index = languages->findData(code);
+				if (index < 0)
+					std::exit(2);
+				languages->setCurrentIndex(index);
+				if (changeComparison)
+					dialog->pageForTest(OptionsDialog::ComparePage)->findChild<QCheckBox *>(
+						QStringLiteral("filterComments"))->toggle();
+				dialog->findChild<QDialogButtonBox *>()->button(button)->click();
+			}, "Options dialog");
+			auto *options = window.menuBar()->findChild<QAction *>(QStringLiteral("showOptions"));
+			if (!options)
+				std::exit(2);
+			options->trigger();
+			QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+			QCoreApplication::processEvents();
+			check(bar && bar == window.menuBar() && !bar->actions().isEmpty(),
+				"The window keeps its menu bar");
+#ifdef Q_OS_MACOS
+			// An intact Qt menu bar and NSApp.helpMenu do not guarantee that
+			// macOS is displaying the window's menus in NSApp.mainMenu.
+			if (QGuiApplication::platformName() == QStringLiteral("cocoa"))
+			{
+				const QStringList titles = lm::appMenuItemsForTest(QStringLiteral("*"));
+				printf("macOS menu bar: %s\n", qPrintable(titles.join(QStringLiteral(" | "))));
+				bool visible = true;
+				for (QAction *action : window.menuBar()->actions())
+				{
+					const QString title = lm::plainLabel(action->text());
+					visible &= titles.count(title + QStringLiteral("\t1")) == 1
+						&& !lm::appMenuItemsForTest(title).isEmpty();
+				}
+				check(visible, "All window menus are present once on the macOS menu bar");
+				const QStringList items = lm::appMenuItemsForTest();
+				const char *context = "MAC_APPLICATION_MENU";
+				const QString preferences = QCoreApplication::translate(context, "Preferences...");
+				const QString services = QCoreApplication::translate(context, "Services");
+				check(!items.isEmpty() && items.first().endsWith(QLatin1String("\t0"))
+					&& items.first().contains(QCoreApplication::applicationName())
+					&& items.contains(preferences + QStringLiteral("\t0"))
+					&& items.contains(services + QStringLiteral("\t1")),
+					"About, Preferences and Services stay in the application menu");
+			}
+#endif
+		};
+		const auto menu = [&window]() { return window.menuBar()->actions().first()->text(); };
+		const QString originalMenu = menu();
+		const QString originalTitle = file->tabTitle();
+		const char *theme = "QPlatformTheme";
+		const char *cancel = "Cancel";
+		choose(QStringLiteral("de"), QDialogButtonBox::Cancel);
+		check(menu() == originalMenu && file->tabTitle() == originalTitle && !rescans,
+			"Cancel keeps the current language");
+		choose(QStringLiteral("de"), QDialogButtonBox::Ok);
+		check(menu() == MainWindow::tr("&File") && menu() != originalMenu
+			&& file->tabTitle() != originalTitle && tabs->tabText(1) == file->tabTitle()
+			&& tabs->tabText(0) == MainWindow::tr("Select Files or Folders"),
+			"Menus, open tabs and generated titles change in place");
+		check(messages.isEmpty() && !rescans, "No identical-files message on blank panes");
+		file->typeAtForTest(0, 0, QStringLiteral("keep me"));
+		file->setSideDescription(1, QStringLiteral("my right pane"));
+		FindTextDialog find(file->paneSearchForTest(0), &window);
+		find.findTextForTest()->setEditText(QStringLiteral("keep me"));
+		choose(QStringLiteral("zh_CN"), QDialogButtonBox::Ok);
+		auto *toolbar = file->findChild<QToolBar *>();
+		auto *autoMerge = window.menuBar()->findChild<QAction *>(QStringLiteral("mergeAutoMerge"));
+		auto *optionsButton = selector->findChild<QToolButton *>(QStringLiteral("selectorOptions"));
+		check(menu() == MainWindow::tr("&File") && lm::plainLabel(menu()) == QStringLiteral("文件")
+			&& autoMerge && autoMerge->text() == MainWindow::tr("A&uto Merge")
+			&& toolbar && toolbar->actions().first()->text() == FileCompareView::tr("First Difference")
+			&& optionsButton && optionsButton->text() == NewComparisonView::tr("Options...")
+			&& QCoreApplication::translate(theme, cancel) == QStringLiteral("取消"),
+			"Main menu, toolbar and Qt strings switch together");
+		auto *clear = find.findChild<QAction *>(QStringLiteral("clearHighlights"));
+		check(find.markAllForTest()->text() == FindTextDialog::tr("&Mark All")
+			&& clear && clear->text() == FindTextDialog::tr("Clear &Highlights")
+			&& find.findTextForTest()->currentText() == QStringLiteral("keep me"),
+			"Find keeps its search text and translates the Mark All menu");
+#ifdef Q_OS_MACOS
+		if (QGuiApplication::platformName() == QStringLiteral("cocoa"))
+		{
+			const QString help = lm::helpMenuTitleForTest();
+			printf("macOS Help menu after language switch: %s\n", qPrintable(help));
+			check(help == lm::plainLabel(MainWindow::tr("&Help")), "macOS searches the new Help menu");
+		}
+#endif
+		check(tabs->currentWidget() == file && selector->pathsForTest() == paths
+			&& file->realLinesForTest(0).first() == QStringLiteral("keep me")
+			&& file->tabTitle().contains(QStringLiteral("my right pane")) && file->isModified(),
+			"Unsaved edits, custom titles and selector paths survive");
+		choose(QStringLiteral("en_US"), QDialogButtonBox::Ok);
+		check(menu() == QStringLiteral("&File") && messages.isEmpty() && !rescans
+			&& QCoreApplication::translate(theme, cancel) == QStringLiteral("Cancel")
+			&& window.findChildren<QAction *>(QStringLiteral("editFindNext")).size() == 1,
+			"Back to English with one set of shortcuts and no rescan");
+		file->undoActive();
+		QCoreApplication::processEvents();
+		check(file->realLinesForTest(0).first().isEmpty(), "Undo survives a language switch");
+		// Undo itself rescans and may already have reported equality.
+		const int scansBeforeF5 = rescans;
+		messages.clear();
+		file->refreshByUser();
+		QCoreApplication::processEvents();
+		check(rescans == scansBeforeF5 + 1 && messages.size() == 1,
+			"F5 still reports identical files");
+		messages.clear();
+		choose(QStringLiteral("en_US"), QDialogButtonBox::Ok);
+		check(messages.isEmpty(), "Accepting unchanged settings does not report equality again");
+		const int beforeMixed = rescans;
+		const bool filter = lm::currentDiffOptions().bFilterCommentsLines;
+		choose(QStringLiteral("de"), QDialogButtonBox::Ok, true);
+		check(lm::currentDiffOptions().bFilterCommentsLines != filter && rescans == beforeMixed + 1,
+			"Changing comparison settings alongside the language still rescans");
+		QTranslator system;
+		const QString expected = lm::loadUiTranslation(system, QLocale::system().uiLanguages())
+			? system.language() : QStringLiteral("en");
+		choose(QString(), QDialogButtonBox::Ok);
+		check(lm::UiTranslations::instance()->language() == expected && rescans == beforeMixed + 1,
+			"Returning to System default applies the preferred language without a rescan");
+		lm::setMessageSinkForTest([](const QString &) {});
+		return ok ? 0 : 1;
+	}
+
 	if (parser.isSet(selftestQtI18nOpt))
 	{
 		// Qt's own strings (dialog buttons, text-field context menus, the
@@ -1489,6 +1653,8 @@ int main(int argc, char *argv[])
 		// LibreMerge's own catalog is in the binary: a language it is
 		// translated to has its menus in that language
 		const QString fileMenu = MainWindow::tr("&File");
+		const QString uiLanguage = lm::UiTranslations::instance()->language();
+		const bool english = uiLanguage == QStringLiteral("en");
 		printf("%s -> %s: Cancel -> %s, &Paste -> %s, &File -> %s (translations: %s)\n",
 			qPrintable(uiLanguages.join(QStringLiteral(", "))), qPrintable(uiLanguage),
 			qPrintable(cancel), qPrintable(paste), qPrintable(fileMenu),
@@ -1496,8 +1662,8 @@ int main(int argc, char *argv[])
 		// A system with no matching catalog also falls back to English.
 		// A non-English catalog explicitly requested by the suite must load.
 		if (QLocale(uiLanguages.value(0)).language() == QLocale::English
-			|| (appTranslator.isEmpty() && qEnvironmentVariableIsEmpty("LIBREMERGE_LANGUAGE")))
-			return (appTranslator.isEmpty() && cancel == QStringLiteral("Cancel")
+			|| (english && qEnvironmentVariableIsEmpty("LIBREMERGE_LANGUAGE")))
+			return (english && cancel == QStringLiteral("Cancel")
 				&& paste == QStringLiteral("&Paste")
 				&& fileMenu == QStringLiteral("&File")) ? 0 : 1;
 		return (cancel != QStringLiteral("Cancel")
@@ -12168,19 +12334,7 @@ int main(int argc, char *argv[])
 		}
 		MainWindow window;
 		window.show();
-		window.raise();
-		window.activateWindow();
-		lm::activateAppForTest();
-		// macOS installs a window's menu bar only once it is active: wait
-		// for the app's own menus to appear next to the application menu
-		// (a terminal keeping the focus made this check flaky)
-		for (int i = 0; i < 120; ++i)
-		{
-			QThread::msleep(25);
-			QCoreApplication::processEvents();
-			if (lm::appMenuItemsForTest(QStringLiteral("*")).size() > 3)
-				break;
-		}
+		activateMenuBarForTest(window);
 		const QStringList items = lm::appMenuItemsForTest();
 		bool ok = !items.isEmpty()
 			&& items.first().endsWith(QLatin1String("\t0"));

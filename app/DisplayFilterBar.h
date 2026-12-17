@@ -68,7 +68,7 @@ private:
 	std::unique_ptr<LineFilterHelper> m_lineChecker;
 	FileFilterCombo *m_field;
 	QToolButton *m_menuButton;
-	QMenu *m_menu;
+	QMenu *m_menu = nullptr;
 	QPushButton *m_apply;
 	QPushButton *m_close;
 };

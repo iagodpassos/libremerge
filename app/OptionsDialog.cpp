@@ -442,8 +442,6 @@ QWidget *OptionsDialog::buildGeneralPage()
 		QString::fromUtf8("Portugu\xC3\xAAs (Brasil)"), QStringLiteral("pt_BR"));
 	m_cmbLanguage->addItem(QStringLiteral("简体中文"), QStringLiteral("zh_CN"));
 	addLabeled(box, tr("Language:"), m_cmbLanguage);
-	box->addWidget(noteLabel(
-		tr("Language changes take effect after restarting LibreMerge."), page));
 
 	box->addStretch(1);
 	return page;
@@ -2283,8 +2281,7 @@ void OptionsDialog::save()
 	settings.setValue(kAutoReload, m_cmbAutoReload->currentIndex());
 	settings.setValue(kLanguage, m_cmbLanguage->currentData().toString());
 	// Colors > Color Schemes (PropColorSchemes::WriteOptions): the
-	// schemes, then the mode, which takes effect at once, unlike the
-	// language
+	// schemes, then the mode
 	writeColorSchemeOptions();
 	saveColorPages();
 	const int colorMode = m_cmbColorMode->currentIndex();
