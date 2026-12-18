@@ -15,7 +15,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="1.8.0"
+VERSION="1.9.0"
 DMG="$ROOT/LibreMerge-$VERSION.dmg"
 
 # the app, built and with Qt in it, unsigned
