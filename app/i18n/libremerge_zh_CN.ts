@@ -260,12 +260,12 @@
     </message>
     <message>
         <source>Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做</translation>
     </message>
     <message>
         <source>Swap Panes</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Sw&amp;ap Panes&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;交换左右窗格(&amp;A)&quot;.</translatorcomment>
         <translation>交换窗格</translation>
     </message>
     <message>
@@ -402,7 +402,6 @@
     </message>
     <message>
         <source>Line: %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>行：%1</translation>
     </message>
     <message>
@@ -411,17 +410,15 @@
     </message>
     <message>
         <source>Ln: %1  Col: %2/%3  Ch: %4/%5  EOL: %6</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>行：%1  列：%2/%3  字符：%4/%5  换行符：%6</translation>
     </message>
     <message>
         <source>Ln: %1  Col: %2/%3  Ch: %4/%5</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>行：%1  列：%2/%3  字符：%4/%5</translation>
     </message>
     <message>
         <source>  Sel: %1 | %2</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;  选中：%d | %d&quot;.</translatorcomment>
         <translation>  已选择：%1 | %2</translation>
     </message>
     <message>
@@ -1327,7 +1324,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Clipboard at %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;剪贴板位于 %s&quot;.</translatorcomment>
         <translation>剪贴板（%1）</translation>
     </message>
     <message>
@@ -1348,17 +1345,17 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Left-hand side:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Left-hand side:&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;左手边(&amp;L)：&quot;.</translatorcomment>
         <translation>左操作数：</translation>
     </message>
     <message>
         <source>Operator:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Operator:&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;操作(&amp;O)：&quot;.</translatorcomment>
         <translation>运算符：</translation>
     </message>
     <message>
         <source>Right-hand side:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Right-hand side:&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;右手边(&amp;R)：&quot;.</translatorcomment>
         <translation>右操作数：</translation>
     </message>
     <message>
@@ -1439,7 +1436,7 @@ Click Allow to give it, or pick a folder above it.</source>
     <name>FiltersDialog</name>
     <message>
         <source>File Filters (*.flt);;All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;过滤器文件 (*.flt)|*.flt|所有文件 (*.*)|*.*||&quot;.</translatorcomment>
         <translation>文件过滤器 (*.flt);;所有文件 (*)</translation>
     </message>
     <message>
@@ -1514,7 +1511,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Enter text to test:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Enter text to test:&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;输入用以测试的文本(&amp;E)：&quot;.</translatorcomment>
         <translation>输入要测试的文本：</translation>
     </message>
     <message>
@@ -1543,7 +1540,7 @@ Click Allow to give it, or pick a folder above it.</source>
         <source>Installing filter file failed.
 
 Could not copy new filter to folder.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Installing filter file failed.\n\nCould not copy new filter to folder.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;过滤器文件安装失败。\n\n可能无法将新过滤器文件复制到过滤器目录。&quot;.</translatorcomment>
         <translation>安装过滤器文件失败。
 
 无法将新过滤器复制到过滤器文件夹。</translation>
@@ -1557,7 +1554,7 @@ Could not copy new filter to folder.</source>
 
 Copy %1 to LibreMerge/Filters Folder:
 %2.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Cannot find filter template!\n\nCopy %1 to WinMerge/Filters Folder:\n%2.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;无法找到文件过滤器模板！\n\n请将文件 %1 复制到 WinMerge/Filters 文件夹下。&quot;, which leaves out %2.</translatorcomment>
         <translation>找不到过滤器模板！
 
 请将 %1 复制到 LibreMerge 的 Filters 文件夹：
@@ -1581,7 +1578,7 @@ Make sure the folder exists and is writable.</source>
         <source>Are you sure you want to delete
 
 %1 ?</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Are you sure you want to delete\n\n%1 ?&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;您确定要删除\n\n%1\n吗？&quot;.</translatorcomment>
         <translation>确定要删除以下过滤器
 
 %1 吗？</translation>
@@ -1938,7 +1935,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Failed to copy to clipboard.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Failed to copy to clipboard.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;无法复制到剪切板。&quot;.</translatorcomment>
         <translation>无法复制到剪贴板。</translation>
     </message>
     <message>
@@ -1949,7 +1946,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Report created successfully.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Report created successfully.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;报告创建成功.&quot;.</translatorcomment>
         <translation>报告已创建。</translation>
     </message>
     <message numerus="yes">
@@ -2258,7 +2255,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做</translation>
     </message>
     <message>
@@ -2890,7 +2887,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做</translation>
     </message>
     <message>
@@ -3072,7 +3069,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Pt: (%1, %2)  RGBA: (%3, %4, %5, %6)  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;像素：(%d, %d)  RGBA：(%d, %d, %d, %d)  &quot;.</translatorcomment>
         <translation>坐标：(%1, %2)  RGBA：(%3, %4, %5, %6)  </translation>
     </message>
     <message>
@@ -3087,7 +3084,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Rc: (%1, %2)  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;选中：(%d, %d)  &quot;.</translatorcomment>
         <translation>区域：(%1, %2)  </translation>
     </message>
     <message>
@@ -3097,12 +3094,10 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Flipped: %1  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>翻转：%1  </translation>
     </message>
     <message>
         <source>Rotated: %1  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>旋转：%1  </translation>
     </message>
     <message>
@@ -3608,7 +3603,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Report created successfully.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Report created successfully.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;报告创建成功.&quot;.</translatorcomment>
         <translation>报告已创建。</translation>
     </message>
     <message>
@@ -3621,12 +3616,12 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Open Pro&amp;ject...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Open Pro&amp;ject...\tCtrl+J&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;打开工程(&amp;J)...\tCtrl+J&quot;.</translatorcomment>
         <translation>打开项目(&amp;J)...</translation>
     </message>
     <message>
         <source>Sa&amp;ve Project...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Sa&amp;ve Project...&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;保存工程(&amp;V)...&quot;.</translatorcomment>
         <translation>保存项目(&amp;V)...</translation>
     </message>
     <message>
@@ -3635,7 +3630,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>Recent Projects</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Recent Projects&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;最近打开的工程&quot;.</translatorcomment>
         <translation>最近打开的项目</translation>
     </message>
     <message>
@@ -3693,7 +3688,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>&amp;Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做(&amp;R)</translation>
     </message>
     <message>
@@ -3800,12 +3795,12 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>&amp;View Whitespace</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;View Whitespace&quot;.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;View Whitespace&quot;, whose translation &quot;显示空白字符&amp;V)&quot; has no opening parenthesis.</translatorcomment>
         <translation>显示空白字符(&amp;V)</translation>
     </message>
     <message>
         <source>View E&amp;OL</source>
-        <translatorcomment>After WinMerge&apos;s &quot;View E&amp;OL&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;显示换行字符(&amp;O)&quot;.</translatorcomment>
         <translation>显示换行符(&amp;N)</translation>
     </message>
     <message>
@@ -3882,7 +3877,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>S&amp;wap Panes</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Sw&amp;ap Panes&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;交换左右窗格(&amp;A)&quot;.</translatorcomment>
         <translation>交换窗格(&amp;W)</translation>
     </message>
     <message>
@@ -3900,7 +3895,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>&amp;Ignore Color Difference</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Ignore Color Difference&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;忽略颜色差异 (色彩距离阈值) (&amp;I)&quot;.</translatorcomment>
         <translation>忽略颜色差异（色彩距离阈值）(&amp;I)</translation>
     </message>
     <message>
@@ -4164,7 +4159,7 @@ Creating a patch requires no unsaved changes.</source>
 since last scan.
 
 Reload?</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Another application updated\n%1\nsince last scan.\n\nReload?&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;在 WinMerge 上次扫描后，其他应用程序更新了下述文件：\n%1\n\n是否重新加载该文件？&quot;.</translatorcomment>
         <translation>上次扫描后，
 %1
 已被其他应用程序修改。
@@ -4191,7 +4186,7 @@ Continue anyway?</source>
 since LibreMerge loaded it.
 
 Overwrite?</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Another application updated\n%1\nsince WinMerge loaded it.\n\nOverwrite?&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;%1\n在 WinMerge 打开此文件后，\n其他程序又对它进行了修改。\n\n要覆盖已被修改的文件吗？&quot;.</translatorcomment>
         <translation>其他应用程序修改了此文件：
 %1
 修改发生在 LibreMerge 打开文件之后。
@@ -4231,7 +4226,7 @@ Select &apos;No&apos; to refresh later.</source>
 Treat all EOL as equivalent?
 
 Set &apos;Ignore EOL differences (Windows/Unix/Mac)&apos; in Compare section of Options.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Files use different EOL.\n\nTreat all EOL as equivalent?\n\nSet &apos;Ignore EOL differences (Windows/Unix/Mac)&apos; in Compare section of Options.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;文件了使用不同的换行符。\n\n将所有换行符视作等同？\n\n在 &quot;选项 &quot;的 &quot;比较 &quot;部分设置 &quot;忽略换行符差异（Windows/Unix/Mac）&quot;。&quot;, with its quotation marks misplaced.</translatorcomment>
         <translation>文件使用的换行符不同。
 
 要将所有换行符视为相同吗？
@@ -4268,7 +4263,7 @@ Process only items with differences?</source>
         <source>Create matching folder:
 %1
 on the other side and open?</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Create matching folder:\n%1\non the other side and open?&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;该文件夹只存在于一侧所以无法打开。\n\n是否要在另一侧创建一个对应的文件夹：\n%1\n并且打开这两个文件夹？&quot;.</translatorcomment>
         <translation>要在另一侧创建对应的文件夹：
 %1
 并打开这两个文件夹吗？</translation>
@@ -4305,7 +4300,7 @@ But binary comparison failed.</source>
     <message>
         <source>Selected files are identical (with current settings).
 Checking binary identity...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Selected files are identical (with current settings).\r\nChecking binary identity...&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;所选的文件完全相同（基于当前设置）。\r\n正在检查二进制的等同性...&quot;.</translatorcomment>
         <translation>所选文件相同（按当前设置）。
 正在检查二进制内容是否相同...</translation>
     </message>
@@ -4341,17 +4336,17 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>1st File or Folder</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;1st File or Folder&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;第1组的文件或文件夹 (&amp;1)&quot;.</translatorcomment>
         <translation>第一个文件或文件夹</translation>
     </message>
     <message>
         <source>2nd File or Folder</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;2nd File or Folder&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;第2组的文件或文件夹 (&amp;2)&quot;.</translatorcomment>
         <translation>第二个文件或文件夹</translation>
     </message>
     <message>
         <source>3rd File or Folder (Optional)</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;3rd File or Folder (Optional)&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;第3组的文件或文件夹 (可选) (&amp;3)&quot;.</translatorcomment>
         <translation>第三个文件或文件夹（可选）</translation>
     </message>
     <message>
@@ -4394,27 +4389,27 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Sa&amp;ve Project...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Sa&amp;ve Project...&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;保存工程(&amp;V)...&quot;.</translatorcomment>
         <translation>保存项目(&amp;V)...</translation>
     </message>
     <message>
         <source>Open Pro&amp;ject...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Open Pro&amp;ject...\tCtrl+J&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;打开工程(&amp;J)...\tCtrl+J&quot;.</translatorcomment>
         <translation>打开项目(&amp;J)...</translation>
     </message>
     <message>
         <source>&amp;Load Project...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Load Project...&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;加载工程(&amp;L)...&quot;.</translatorcomment>
         <translation>加载项目(&amp;L)...</translation>
     </message>
     <message>
         <source>Compare As</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Co&amp;mpare As&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重新比较(&amp;M)&quot;.</translatorcomment>
         <translation>比较方式</translation>
     </message>
     <message>
         <source>Select two (or three) folders/files to compare.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Select two (or three) folders/files to compare.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;选择两个或三个文件或文件夹来进行比较。&quot;.</translatorcomment>
         <translation>选择两个或三个文件或文件夹进行比较。</translation>
     </message>
     <message>
@@ -4427,7 +4422,7 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>I&amp;gnore Changes</source>
-        <translatorcomment>After WinMerge&apos;s &quot;I&amp;gnore Changes&quot;.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;I&amp;gnore Changes&quot;, whose translation &quot;忽略空白字符的变化(G)&quot; has no ampersand.</translatorcomment>
         <translation>忽略空白字符的变化(&amp;G)</translation>
     </message>
     <message>
@@ -4497,12 +4492,12 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Left (1st) path is invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Left (1st) path is invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;左侧（组1）路径无效！&quot;.</translatorcomment>
         <translation>左侧路径（第 1 个）无效！</translation>
     </message>
     <message>
         <source>Right (2nd) path is invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Right (2nd) path is invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;右侧（组3）路径无效！&quot;, which numbers this path 3.</translatorcomment>
         <translation>右侧路径（第 2 个）无效！</translation>
     </message>
     <message>
@@ -4515,27 +4510,27 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Middle (2nd) and Right (3rd) paths are invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Middle (2nd) and Right (3rd) paths are invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;中间（组2）和右侧（组3）路径无效！&quot;.</translatorcomment>
         <translation>中间路径（第 2 个）和右侧路径（第 3 个）无效！</translation>
     </message>
     <message>
         <source>Left (1st) and Right (3rd) paths are invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Left (1st) and Right (3rd) paths are invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;左侧（组1）和右侧（组3）路径无效！&quot;.</translatorcomment>
         <translation>左侧路径（第 1 个）和右侧路径（第 3 个）无效！</translation>
     </message>
     <message>
         <source>Right (3rd) path is invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Right (3rd) path is invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;右侧（组3）路径无效！&quot;.</translatorcomment>
         <translation>右侧路径（第 3 个）无效！</translation>
     </message>
     <message>
         <source>Left (1st) and Middle (2nd) paths are invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Left (1st) and Middle (2nd) paths are invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;左侧（组1）和中间（组2）路径无效！&quot;.</translatorcomment>
         <translation>左侧路径（第 1 个）和中间路径（第 2 个）无效！</translation>
     </message>
     <message>
         <source>Middle (2nd) path is invalid!</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Middle (2nd) path is invalid!&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;中间（组2）路径无效！&quot;.</translatorcomment>
         <translation>中间路径（第 2 个）无效！</translation>
     </message>
     <message>
@@ -4564,7 +4559,7 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>WinMerge Project Files (*.WinMerge)</source>
-        <translatorcomment>After WinMerge&apos;s &quot;WinMerge Project Files (*.WinMerge)|*.WinMerge||&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;WinMerge 工程文件 (*.WinMerge)|*.WinMerge||&quot;.</translatorcomment>
         <translation>WinMerge 项目文件 (*.WinMerge)</translation>
     </message>
     <message>
@@ -4715,7 +4710,7 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Tab size value is out of range. Please use 1 - %1.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Tab size value is out of range. Please use 1 - %1.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;制表符宽度超出 WinMerge 的允许范围。\n\n请使用 1 - %1 之间的值。&quot;.</translatorcomment>
         <translation>制表符宽度超出范围。请输入 1 到 %1 之间的值。</translation>
     </message>
     <message>
@@ -5004,14 +4999,14 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Options files (*.ini);;All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;配置文件 (*.ini)|*.ini|所有文件 (*.*)|*.*||&quot;.</translatorcomment>
         <translation>选项文件 (*.ini);;所有文件 (*)</translation>
     </message>
     <message>
         <source>Are you sure you want to delete
 
 %1 ?</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Are you sure you want to delete\n\n%1 ?&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;您确定要删除\n\n%1\n吗？&quot;.</translatorcomment>
         <translation>确定要删除以下配色方案
 
 %1 吗？</translation>
@@ -5266,7 +5261,7 @@ Checking binary identity...</source>
     </message>
     <message>
         <source>Some messages can be hidden by the user. Press Reset to make all messages visible again.</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Some messages can be hidden by the user. Press Reset to make all messages visible again.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;WinMerge 允许隐藏一些常见的提示框。点“重置”按钮可以恢复显示隐藏的消息框。&quot;.</translatorcomment>
         <translation>您可以隐藏部分提示消息。单击“重置”可重新显示所有消息。</translation>
     </message>
     <message>
@@ -5439,7 +5434,7 @@ Checking binary identity...</source>
         <source>Parameters:
 $file: Current file path
 $linenum: Current cursor line number</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Parameters:\n$file: Current file path\n$linenum: Current cursor line number&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;您可以在路径中指定下列参数:\n$file: 当前文件的路径名\n$linenum: 当前输入符位置的行号&quot;.</translatorcomment>
         <translation>参数：
 $file：当前文件路径
 $linenum：光标所在行号</translation>
@@ -5540,7 +5535,7 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>According to LibreMerge User Interface</source>
-        <translatorcomment>After WinMerge&apos;s &quot;According to WinMerge User Interface&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;根据 WinMerge 用户界面&quot;.</translatorcomment>
         <translation>根据 LibreMerge 界面语言</translation>
     </message>
     <message>
@@ -5549,12 +5544,12 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>Detect codepage for: .html, .rc, .xml</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Detect codepage for: .html, .rc, .xml\nRestart required.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;检测下列文件的代码页：.html, .rc, .xml \n需要重启会话。&quot;.</translatorcomment>
         <translation>检测以下文件的代码页：.html、.rc、.xml</translation>
     </message>
     <message>
         <source>Detect codepage for files with ICU</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Detect codepage for files with mlang.dll\nRestart required.&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;使用 mlang.dll 检查文本文件的代码页\n需要重启会话。&quot;.</translatorcomment>
         <translation>使用 ICU 检测文件代码页</translation>
     </message>
     <message>
@@ -5588,12 +5583,12 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>Enable archive file support</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;Enable archive file support&quot;.</translatorcomment>
         <translation>启用压缩文件支持</translation>
     </message>
     <message>
         <source>Detect archive type from file signature</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;根据文件头检测压缩文件类型(&amp;D)&quot;.</translatorcomment>
         <translation>根据文件签名检测压缩格式</translation>
     </message>
     <message>
@@ -5608,12 +5603,12 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>&amp;Add...</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Add&quot;.</translatorcomment>
         <translation>添加(&amp;A)...</translation>
     </message>
     <message>
         <source>Re&amp;move</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;删除&quot;.</translatorcomment>
         <translation>移除(&amp;M)</translation>
     </message>
 </context>
@@ -5621,7 +5616,6 @@ $linenum：光标所在行号</translation>
     <name>PaneSearch</name>
     <message>
         <source>Cannot find string &quot;%1&quot;.</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>找不到字符串“%1”。</translation>
     </message>
 </context>
@@ -5679,7 +5673,6 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>Bro&amp;wse...</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>浏览(&amp;W)...</translation>
     </message>
     <message>
@@ -5916,7 +5909,7 @@ Click Allow to give it, or pick a folder above it.</source>
 
 (\d{4})-(\d{2})-(\d{2})	$1_$2_$3
 </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;# 正则表达式替换列表\n# 格式：正则表达式&lt;TAB&gt;替换结果\n# 支持类似于 $1 和 $2 的反向引用\n\n(\d{4})-(\d{2})-(\d{2})\t$1_$2_$3\n&quot;.</translatorcomment>
         <translation># 正则表达式替换列表
 # 格式：正则表达式&lt;TAB&gt;替换文本
 # 支持 $1、$2 等反向引用
@@ -6023,7 +6016,7 @@ Click Allow to let it open the folder shown, or pick a folder above it.</source>
     </message>
     <message>
         <source>Re-select &amp;Left</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Re-select &amp;Left&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重选择左侧(&amp;L)&quot;.</translatorcomment>
         <translation>重新选择左侧(&amp;L)</translation>
     </message>
     <message>
@@ -6160,12 +6153,12 @@ Click Allow to let it open the folder shown, or pick a folder above it.</source>
     </message>
     <message>
         <source>Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做</translation>
     </message>
     <message>
         <source>Swap Panes</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Sw&amp;ap Panes&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;交换左右窗格(&amp;A)&quot;.</translatorcomment>
         <translation>交换窗格</translation>
     </message>
     <message>
@@ -6418,7 +6411,7 @@ Please clear the display filter or adjust the filter settings to show all lines 
     </message>
     <message>
         <source>&amp;Redo</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Redo&quot;.</translatorcomment>
+        <translatorcomment>Changed in a native speaker&apos;s review; WinMerge&apos;s is &quot;重复(&amp;R)&quot;.</translatorcomment>
         <translation>重做(&amp;R)</translation>
     </message>
     <message>
@@ -6478,7 +6471,6 @@ Please clear the display filter or adjust the filter settings to show all lines 
     </message>
     <message>
         <source>Marker Color %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>标记颜色 %1</translation>
     </message>
     <message>

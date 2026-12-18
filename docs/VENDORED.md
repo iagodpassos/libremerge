@@ -134,11 +134,11 @@ comment, which Qt Linguist shows next to it:
 
 | Catalog | WinMerge's, unchanged | Fitted | LibreMerge's own | Left in English upstream | Changed in review |
 |---|---|---|---|---|---|
-| German | 838 | 211 | 262 | 0 | 3 |
-| Spanish | 819 | 225 | 260 | 10 | 0 |
-| Catalan | 495 | 216 | 262 | 341 | 0 |
-| French | 833 | 237 | 244 | 0 | 0 |
-| Simplified Chinese | 893 | 245 | 287 | 0 | 0 |
+| German | 907 | 219 | 295 | 0 | 4 |
+| Spanish | 888 | 234 | 293 | 10 | 0 |
+| Catalan | 553 | 227 | 295 | 350 | 0 |
+| French | 904 | 243 | 278 | 0 | 0 |
+| Simplified Chinese | 901 | 194 | 268 | 0 | 62 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says
@@ -152,6 +152,19 @@ Dateien oder Ordner" reads oddly, the Shift+Delete hint of the path
 fields likewise "kürzlich verwendeten Pfad". In the binary comparison's
 own dialogs, the values at the caret read "Anzeige der Werte an der
 Cursorposition:" and the font size "Schriftgröße in Punkten:".
+
+The Simplified Chinese catalog came with a native speaker's review by
+@hinextxx in pull request #32, which rewords 62 of WinMerge's texts:
+Redo reads 重做, where WinMerge's 重复 means "repeat"; a project is a
+项目 rather than a 工程; Compare As reads 比较方式, where WinMerge's
+重新比较 means "recompare"; the sides of a filter condition are
+左操作数 and 右操作数 and its operator 运算符; Remove, in the folders
+LibreMerge may open, reads 移除, as nothing is deleted; and the
+messages read more naturally, three of them mending slips of WinMerge's
+(the filter template message without its %2, the second path numbered
+3, misplaced quotation marks). Two of WinMerge's labels lack the
+opening parenthesis or the ampersand of their accelerator: fixed, and
+said so in their notes.
 
 The French catalog keeps WinMerge's French typography in LibreMerge's own
 texts too: a space before a colon or a question mark, and the panes
