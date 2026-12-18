@@ -22,9 +22,13 @@ bool loadUiTranslation(QTranslator &translator, const QStringList &languages)
 	// (no .qm file) and accept a later preference, e.g. German after English.
 	for (const QString &tag : languages)
 	{
-		const QLocale candidate(tag);
+		QLocale candidate(tag);
 		if (candidate.language() == QLocale::English)
 			break;
+		// macOS can pair the Simplified Chinese script with any region.
+		if (candidate.language() == QLocale::Chinese
+			&& candidate.script() == QLocale::SimplifiedHanScript)
+			candidate = QLocale(QStringLiteral("zh_CN"));
 		if (translator.load(candidate, QStringLiteral("libremerge"),
 				QStringLiteral("_"), QStringLiteral(":/i18n")))
 			return true;

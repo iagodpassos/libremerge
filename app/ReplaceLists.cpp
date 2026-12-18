@@ -14,6 +14,7 @@
 #include "FileOps.h"
 #include "MessageBoxes.h"
 #include "SandboxAccess.h"
+#include "ShellMenus.h"
 
 namespace
 {
@@ -121,7 +122,7 @@ std::optional<QString> createAndSelectReplaceList(QWidget *parent, bool regex)
 	QString title = regex
 		? QCoreApplication::translate("LineFilterMenu", "Create &Regex Replace List and Insert...")
 		: QCoreApplication::translate("LineFilterMenu", "&Create String Replace List and Insert...");
-	title.remove(QLatin1Char('&'));
+	title = lm::plainLabel(title);
 	QString path;
 	if (chooserStandIn())
 	{

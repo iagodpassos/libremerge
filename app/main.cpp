@@ -2299,11 +2299,15 @@ int main(int argc, char *argv[])
 					? translator.language() : QStringLiteral("en");
 			};
 			const QString en = QStringLiteral("en-US");
+			const QString zh = QStringLiteral("zh-Hans-US");
 			const QString de = QStringLiteral("de-US");
 			const QString unsupported = QStringLiteral("und");
 			const bool order = selected({ en, de }) == QStringLiteral("en")
 				&& selected({ unsupported, en, de }) == QStringLiteral("en")
-				&& selected({ unsupported, de, en }) == QStringLiteral("de_DE");
+				&& selected({ unsupported, de, en }) == QStringLiteral("de_DE")
+				&& selected({ en, zh, de }) == QStringLiteral("en")
+				&& selected({ zh, en, de }) == QStringLiteral("zh_CN")
+				&& selected({ QStringLiteral("zh-Hant-TW"), en }) == QStringLiteral("en");
 			printf("UI language preference order: %s\n", order ? "ok" : "FAILED");
 			ok = ok && order;
 		}
@@ -11903,7 +11907,7 @@ int main(int argc, char *argv[])
 			&& items.first().endsWith(QLatin1String("\t0"));
 		// the Help menu is handed to macOS, which tops it with its search
 		// field over every menu, whatever its title in the language in use
-		const QString helpTitle = MainWindow::tr("&Help").remove(QLatin1Char('&'));
+		const QString helpTitle = lm::plainLabel(MainWindow::tr("&Help"));
 		const QString helpMenu = lm::helpMenuTitleForTest();
 		printf("help menu macOS searches from: %s\n", qPrintable(helpMenu));
 		ok = ok && !helpTitle.isEmpty() && helpMenu == helpTitle;
@@ -11933,8 +11937,8 @@ int main(int argc, char *argv[])
 		{
 			// the two menus by their names in the language in use (the
 			// German overlay, "Überlagerung", starts like its "About")
-			const QString imageTitle = MainWindow::tr("&Image").remove(QLatin1Char('&'));
-			const QString overlayTitle = MainWindow::tr("&Overlay").remove(QLatin1Char('&'));
+			const QString imageTitle = lm::plainLabel(MainWindow::tr("&Image"));
+			const QString overlayTitle = lm::plainLabel(MainWindow::tr("&Overlay"));
 			const QStringList imageItems = lm::appMenuItemsForTest(imageTitle);
 			bool overlayHome = false;
 			for (const QString &item : imageItems)
@@ -19111,6 +19115,9 @@ int main(int argc, char *argv[])
 		QTemporaryDir dir;
 		if (!dir.isValid())
 			return 2;
+		check(lm::plainLabel(QStringLiteral("比较(&C)...")) == QStringLiteral("比较...")
+				&& lm::plainLabel(QStringLiteral("&Copy && Paste")) == QStringLiteral("Copy & Paste"),
+			"plain menu labels omit mnemonics and keep literal ampersands");
 		// the desktop of the session the tests run in left out: the menu
 		// offered as on any desktop whose file manager has it
 		qunsetenv("XDG_CURRENT_DESKTOP");
@@ -20116,6 +20123,19 @@ int main(int argc, char *argv[])
 		check(lm::importOptions(winmerge)
 				&& QSettings().value(languageKey).toString() == QStringLiteral("de"),
 			"and Portugal's Portuguese is not Brazil's");
+		write(winmerge, "[WinMerge]\nLocale/LanguageId=1028\n");
+		check(lm::importOptions(winmerge)
+				&& QSettings().value(languageKey).toString() == QStringLiteral("de"),
+			"Traditional Chinese does not select Simplified Chinese");
+		write(winmerge, "[WinMerge]\nLocale/LanguageId=2052\n");
+		check(lm::importOptions(winmerge)
+				&& QSettings().value(languageKey).toString() == QStringLiteral("zh_CN"),
+			"WinMerge's Simplified Chinese selects zh_CN");
+		const QString chinese = dir.filePath(QStringLiteral("zh_CN.ini"));
+		check(lm::exportOptions(chinese)
+				&& valueIn(chinese, QStringLiteral("WinMerge"), QStringLiteral("Locale/LanguageId"))
+					== QStringLiteral("2052"),
+			"Simplified Chinese exports WinMerge's LANGID");
 
 		// files that cannot be imported, or written
 		{

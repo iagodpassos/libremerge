@@ -72,8 +72,9 @@ the shortcuts are meant to be the same.
   projects, its options exported and imported in its format, and a Finder,
   Dolphin, Nemo or Nautilus menu like its shell extension.
 
-In English, Spanish, Catalan, French, German and Brazilian Portuguese, by
-the system's language. The full list, menu by menu, is in
+The interface follows the system language and supports English, Spanish,
+Catalan, French, German, Brazilian Portuguese and Simplified Chinese.
+The full list, menu by menu, is in
 [docs/features.md](docs/features.md).
 
 ## Screenshots

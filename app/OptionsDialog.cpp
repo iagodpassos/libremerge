@@ -408,6 +408,7 @@ QWidget *OptionsDialog::buildGeneralPage()
 	m_cmbLanguage->addItem(QString::fromUtf8("Fran\xC3\xA7" "ais"), QStringLiteral("fr"));
 	m_cmbLanguage->addItem(
 		QString::fromUtf8("Portugu\xC3\xAAs (Brasil)"), QStringLiteral("pt_BR"));
+	m_cmbLanguage->addItem(QStringLiteral("简体中文"), QStringLiteral("zh_CN"));
 	addLabeled(box, tr("Language:"), m_cmbLanguage);
 	box->addWidget(noteLabel(
 		tr("Language changes take effect after restarting LibreMerge."), page));
