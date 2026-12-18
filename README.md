@@ -119,11 +119,13 @@ the last release that runs on them.
 - **Homebrew**: `brew install --cask iagodpassos/tap/libremerge`. Recent
   Homebrew asks you to trust third-party taps first:
   `brew trust iagodpassos/tap`.
-- **Download**: the `LibreMerge-<version>.dmg` of the
-  [latest release](https://github.com/iagodpassos/libremerge/releases/latest);
-  open it and drag LibreMerge to Applications. It is signed with a
-  Developer ID and notarized by Apple, so it opens like any app downloaded
-  from the internet.
+- **Download** the disk image for your Mac from the
+  [latest release](https://github.com/iagodpassos/libremerge/releases/latest).
+  Choose `LibreMerge-<version>-arm64.dmg` for Apple silicon or
+  `LibreMerge-<version>-x86_64.dmg` for Intel. The universal
+  `LibreMerge-<version>.dmg`, when offered, works on both.
+  Open the image and drag LibreMerge to Applications. The release builds
+  are signed with a Developer ID and notarized by Apple.
 
 LibreMerge adds itself to the Finder's context menu, as WinMerge does to
 Explorer's, and *Options > Shell Integration* picks the simple menu or the
@@ -181,6 +183,11 @@ ctest --test-dir build        # the engine's test suite
 The first configure downloads the sources of the Tree-sitter grammars
 WinMerge uses, about 12 MB (`-DLM_TREE_SITTER_GRAMMARS=OFF` builds without
 them).
+
+On macOS, run `packaging/build_deps.sh` to prepare the universal toolchain.
+Then `packaging/make_dmg.sh` builds once and packages separate Apple silicon
+and Intel images. Use `--universal` for a single image that runs on both, or
+`--native` for just the current architecture with the Homebrew toolchain.
 
 ## Use with git
 
