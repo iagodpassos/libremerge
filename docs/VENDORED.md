@@ -134,11 +134,11 @@ comment, which Qt Linguist shows next to it:
 
 | Catalog | WinMerge's, unchanged | Fitted | LibreMerge's own | Left in English upstream | Changed in review |
 |---|---|---|---|---|---|
-| German | 907 | 219 | 295 | 0 | 4 |
-| Spanish | 888 | 234 | 293 | 10 | 0 |
-| Catalan | 553 | 227 | 295 | 350 | 0 |
-| French | 904 | 243 | 278 | 0 | 0 |
-| Simplified Chinese | 901 | 194 | 268 | 0 | 62 |
+| German | 910 | 239 | 272 | 0 | 4 |
+| Spanish | 891 | 253 | 272 | 9 | 0 |
+| Catalan | 557 | 245 | 272 | 351 | 0 |
+| French | 909 | 251 | 265 | 0 | 0 |
+| Simplified Chinese | 901 | 197 | 265 | 0 | 62 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says

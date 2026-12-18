@@ -1333,7 +1333,7 @@ Click Allow to give it, or pick a folder above it.</source>
     </message>
     <message>
         <source>All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>所有文件 (*)</translation>
     </message>
 </context>
@@ -5729,7 +5729,7 @@ $linenum：光标所在行号</translation>
     </message>
     <message>
         <source>All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
@@ -5943,7 +5943,7 @@ from2	to2
     </message>
     <message>
         <source>Tab-Separated Values (*.tsv *.txt);;All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Tab-Separated Values (*.tsv;*.txt)|*.tsv;*.txt|All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>制表符分隔值 (*.tsv *.txt);;所有文件 (*)</translation>
     </message>
     <message>

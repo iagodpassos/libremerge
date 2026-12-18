@@ -405,7 +405,7 @@
     </message>
     <message>
         <source>Line: %1</source>
-        <translation>Ligne: %1</translation>
+        <translation>Ligne : %1</translation>
     </message>
     <message>
         <source>None</source>
@@ -1329,7 +1329,6 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     </message>
     <message>
         <source>Clipboard at %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Presse-papiers à %1</translation>
     </message>
     <message>
@@ -1338,7 +1337,7 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     </message>
     <message>
         <source>All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>Tous les fichiers (*)</translation>
     </message>
 </context>
@@ -1441,7 +1440,7 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     <name>FiltersDialog</name>
     <message>
         <source>File Filters (*.flt);;All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;File Filters (*.flt)|*.flt|All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>Filtres de fichier (*.flt);;Tous les fichiers (*)</translation>
     </message>
     <message>
@@ -3080,7 +3079,6 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     </message>
     <message>
         <source>Pt: (%1, %2)  RGBA: (%3, %4, %5, %6)  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Pt : (%1, %2)  RGBA : (%3, %4, %5, %6)  </translation>
     </message>
     <message>
@@ -3095,7 +3093,6 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     </message>
     <message>
         <source>Rc: (%1, %2)  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Rc : (%1, %2)  </translation>
     </message>
     <message>
@@ -3105,12 +3102,10 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
     </message>
     <message>
         <source>Flipped: %1  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Inversé : %1  </translation>
     </message>
     <message>
         <source>Rotated: %1  </source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Rotation : %1  </translation>
     </message>
     <message>
@@ -5005,7 +5000,7 @@ Vérification de l&apos;identité binaire...</translation>
     </message>
     <message>
         <source>Options files (*.ini);;All Files (*)</source>
-        <translatorcomment>After WinMerge&apos;s &quot;Fichiers de préférences (*.ini)|*.ini|Tous les fichiers (*.*)|*.*||&quot;.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Options files (*.ini)|*.ini|All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>Fichiers de préférences (*.ini);;Tous les fichiers (*)</translation>
     </message>
     <message>
@@ -5589,10 +5584,12 @@ Restart required.&quot;.</translatorcomment>
     </message>
     <message>
         <source>Enable archive file support</source>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;Enable archive file support&quot;.</translatorcomment>
         <translation>Activer le support d&apos;archives</translation>
     </message>
     <message>
         <source>Detect archive type from file signature</source>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;Detect archive type from file signature&quot;.</translatorcomment>
         <translation>Détecter le type d&apos;archive d&apos;après la signature du fichier</translation>
     </message>
     <message>
@@ -5607,12 +5604,12 @@ Restart required.&quot;.</translatorcomment>
     </message>
     <message>
         <source>&amp;Add...</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Add&quot;.</translatorcomment>
         <translation>&amp;Ajouter...</translation>
     </message>
     <message>
         <source>Re&amp;move</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Remove&quot;.</translatorcomment>
         <translation>&amp;Retirer</translation>
     </message>
 </context>
@@ -5620,7 +5617,6 @@ Restart required.&quot;.</translatorcomment>
     <name>PaneSearch</name>
     <message>
         <source>Cannot find string &quot;%1&quot;.</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Chaîne &quot;%1&quot; non trouvée.</translation>
     </message>
 </context>
@@ -5678,7 +5674,7 @@ Restart required.&quot;.</translatorcomment>
     </message>
     <message>
         <source>Bro&amp;wse...</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Parcourir...&quot;.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Bro&amp;wse...&quot;.</translatorcomment>
         <translation>Parco&amp;urir...</translation>
     </message>
     <message>
@@ -5735,7 +5731,7 @@ Restart required.&quot;.</translatorcomment>
     </message>
     <message>
         <source>All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>Tous les fichiers (*)</translation>
     </message>
     <message>
@@ -5949,7 +5945,7 @@ de 2	à 2
     </message>
     <message>
         <source>Tab-Separated Values (*.tsv *.txt);;All Files (*)</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
+        <translatorcomment>After WinMerge&apos;s &quot;Tab-Separated Values (*.tsv;*.txt)|*.tsv;*.txt|All Files (*.*)|*.*||&quot;.</translatorcomment>
         <translation>Valeurs séparées par des tabulations (*.tsv *.txt);;Tous les fichiers (*)</translation>
     </message>
     <message>
@@ -6478,7 +6474,6 @@ Veuillez effacer le filtre d&apos;affichage ou modifier les paramètres de filtr
     </message>
     <message>
         <source>Marker Color %1</source>
-        <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Couleur du marqueur %1</translation>
     </message>
     <message>
