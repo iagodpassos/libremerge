@@ -20400,6 +20400,8 @@ int main(int argc, char *argv[])
 			const QString backupDir = path(QStringLiteral("backup"));
 			const QString j = path(QStringLiteral("backup/j.txt"));
 			QFile::setPermissions(backupDir, QFile::ReadOwner | QFile::ExeOwner);
+			// root (a container's user) writes in it all the same
+			const bool locked = !QFileInfo(backupDir).isWritable();
 			asked.clear();
 			answers = { backupDir };
 			onAnswer = [backupDir](const QString &) {
@@ -20410,9 +20412,11 @@ int main(int argc, char *argv[])
 			onAnswer = nullptr;
 			check(made && QFileInfo::exists(j + QStringLiteral(".bak")),
 				"a backup beside the file: made once its folder is given");
-			check(asked.size() == 1 && asked.first().first == backupDir
-					&& asked.first().second.contains(QDir::toNativeSeparators(backupDir)),
-				"its folder asked for, named in the message");
+			check(locked ? asked.size() == 1 && asked.first().first == backupDir
+						&& asked.first().second.contains(QDir::toNativeSeparators(backupDir))
+					: asked.isEmpty(),
+				locked ? "its folder asked for, named in the message"
+					: "root writes in it as it is: no question");
 			asked.clear();
 			QFile::remove(j + QStringLiteral(".bak"));
 			check(lm::createBackup(nullptr, false, j) && asked.isEmpty(),
@@ -21233,9 +21237,6 @@ int main(int argc, char *argv[])
 		lm::setMessageSinkForTest([&messages](const QString &text) { messages.append(text); });
 		namespace R = lm::report;
 		const lm::DiffColors &C = lm::diffColors();
-		const auto hex = [](const QColor &c) {
-			return QString::asprintf("#%02x%02x%02x", c.red(), c.green(), c.blue());
-		};
 
 		// --- CCrystalTextView's pieces ---
 		check(R::columnName(0) == QStringLiteral("A") && R::columnName(25) == QStringLiteral("Z")
@@ -21362,8 +21363,9 @@ int main(int argc, char *argv[])
 		check(page.contains(QStringLiteral("<td class=\"ln\">1</td><td class=\"sf3b2\"><code><span class=\"sf3b2\">same</span></code></td>\n"))
 				&& page.contains(QStringLiteral("<td class=\"ln\"><a id=\"d1_1\" href=\"#d1_1\">2</a></td>"))
 				&& page.contains(QStringLiteral(">&nbsp;&amp; &lt;x&gt;</span>"))
-				&& page.contains(QStringLiteral("<td class=\"ln\"></td><td style=\"color: ") + hex(C.diffText)
-					+ QStringLiteral("; background-color: ")),
+				// (a scheme may leave the text's color to the syntax's, as VS Dark does)
+				&& page.contains(QStringLiteral("<td class=\"ln\"></td><td ")
+					+ R::htmlAttribute(R::NormalText, R::Bkgnd, C.diffText, C.diffDeleted) + QLatin1Char('>')),
 			"lines: common in classes, an anchor on the difference, a filler");
 		check(page.count(QStringLiteral("class=\"sf3b2\"")) > 0 && page.count(QStringLiteral(".sf3b2 {")) == 1
 				&& !page.contains(QStringLiteral("data-group")),
