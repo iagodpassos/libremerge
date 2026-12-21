@@ -3,7 +3,7 @@
 LibreMerge vendors the comparison engine of **WinMerge**.
 
 - **Origin repository:** https://github.com/WinMerge/winmerge
-- **Commit:** `f2f5ef1e8475a44f572550e348ef8a1f9b8f368d` (master, 2026-11-30)
+- **Commit:** `025783931ee4e6c01d3791108f4557cec4073048` (master, 2026-12-21)
 - **License of vendored code:** GPL-2.0-or-later (original SPDX headers preserved in every file). `Externals/xdiff` is LGPL-2.1 (from git's LibXDiff fork). `Src/diffutils` is GPLv2+ (© Free Software Foundation).
 - **LibreMerge as a whole:** GPL-3.0-or-later (a valid downstream license of GPL-2.0-or-later + compatible with Qt 6 / LGPLv3).
 
@@ -20,6 +20,7 @@ LibreMerge vendors the comparison engine of **WinMerge**.
 | `tests/` | `Testing/GoogleTest/` | Upstream unit tests for the engine + `TestData/` |
 | `engine/Externals/crystaledit/editlib/` | `Externals/crystaledit/editlib/` | The editor's language definitions (`TextDefinition`), its built-in parsers and `SyntaxColors` (the editor's colors and their defaults) |
 | `tests/SyntaxParsers/CobolParser_test.cpp` | `Externals/crystaledit/test/cobolTests.cpp` | The COBOL parser's test, moved from Visual Studio's framework to GoogleTest |
+| `tests/SyntaxParsers/SqlParser_test.cpp` | `Externals/crystaledit/test/SqlTests.cpp` | The SQL parser's test (its T-SQL, PostgreSQL and MySQL dialects), moved the same way |
 | `ColorSchemes/` | `ColorSchemes/` | WinMerge's seven color schemes (Options > Colors > Color Schemes), byte for byte; `VS Dark.ini` is rkodey's [winmerge-visual-studio-dark](https://github.com/rkodey/winmerge-visual-studio-dark), as WinMerge ships it |
 | `engine/Externals/tree-sitter/` | `Externals/tree-sitter/` | [Tree-sitter](https://github.com/tree-sitter/tree-sitter)'s runtime, 0.25.10, as WinMerge vendors it (`lib.c` builds it) — MIT, its Unicode headers under ICU's license |
 | `engine/Externals/winimerge/src/WinIMergeLib/` | [WinMerge/winimerge](https://github.com/WinMerge/winimerge) `src/WinIMergeLib/` @ `10e78f722` (the commit WinMerge pins) | Image-compare core: `ImgDiffBuffer.hpp` (block diff, overlay, blink, wipe), `ImgMergeBuffer.hpp` (copy diff, undo, save), `Diff.hpp` (embedded xdiff for insertion/deletion alignment) — GPL-2.0-or-later |
@@ -371,7 +372,7 @@ folder says how they were converted.
 
 - **All MFC GUI code** (`*Dlg`, `*Bar`, `*Menu`, `*View`, `*Frm`, `*Doc`, `Src/Common` widgets): MFC is Windows-only and non-redistributable. The UI is rebuilt in Qt.
 - `Src/CompareEngines/ImageCompare.cpp`: thin wrapper around the WinIMerge Win32 DLL. LibreMerge keeps the engine Qt-free with a hook (`ports/image_compare_stub.cpp`) that the Qt app fills in with the ported image core at startup.
-- `Src/FileTransform.cpp`: the plugins it runs are COM/ActiveX, Windows-only. `ports/file_transform_posix.cpp` carries over its pipeline parsing and its line expressions (the `le:` items, which a table comparison's Ignore This Column puts in the prediffer), and refuses a plugin by name.
+- `Src/FileTransform.cpp`: the plugins it runs are COM/ActiveX, Windows-only. `ports/file_transform_posix.cpp` carries over its pipeline parsing and its line expressions (the `le:` items, which a table comparison's Ignore This Column puts in the prediffer), run as unpackers, prediffers and aligners, and refuses a plugin by name; the built-in aligners (`PreventBlankLineMatch` and the others) are line expressions too, but they are reached by their names, which only the plugin loader resolves.
 - WinMerge/tree-sitter-grammars' `build-grammars.ps1` (MSVC and PowerShell): the grammars build with CMake instead (see Tree-sitter grammars above).
 - `Src/Common/ExConverter.cpp`: Windows' MLang (`IMultiLanguage2`) converts and detects encodings there. `ports/exconverter_icu.cpp` does both over ICU, and the Codepage page names ICU where upstream names mlang.dll: the detector's auto-select type keeps the most likely of ICU's matches in its language (Japanese, Korean, Simplified or Traditional Chinese), which mlang detects among. The codepages offered are those ICU converts, named as the engine's charset table names them, where mlang gives Windows' descriptions.
 - `Src/TableProps.cpp`: it reads the Compare > Table patterns from WinMerge's options; LibreMerge keeps that page's settings in the Qt app, which answers `MakeTablePropertiesByFileName` through a hook (`ports/table_props_posix.cpp`).
@@ -381,7 +382,7 @@ folder says how they were converted.
 - `*.vcxitems` / `*.sln`: Visual Studio build files, replaced by CMake.
 - `Src/ProjectFile.{cpp,h}`: written again in `app/ProjectFile.*` over Qt's
   XML stream classes, with upstream's elements in upstream's order and its
-  rules for what is written. The unpacker and prediffer elements are left
+  rules for what is written. The unpacker, prediffer and aligner elements are left
   out, and so is the Plugins row of Options > Project (`OptionsProject`
   keeps its settings): the plugins are COM (see `FileTransform.cpp`).
 

@@ -485,4 +485,56 @@ TEST(FileTransformPosix, UnpackingRunsLineExpressions)
 	EXPECT_FALSE(PackingInfo(String(_T("le:toUpper(Line"))).Unpacking(0, &subcodes, path, context));
 }
 
+TEST(FileTransformPosix, AligningRunsLineExpressions)
+{
+	// the copy an aligner matches the lines on (DiffWrapper's
+	// PrepareAlignedCopies), as a table's "Exclude This Column from
+	// Alignment" makes it, for every file and for the second only
+	guessUtf8();
+	ScratchFile file(kTable);
+	String path = file.path();
+	AligningInfo aligner(String(_T("le:ColumnRange(\"!2\")")));
+	EXPECT_TRUE(aligner.Aligning(0, path, true, tableContext()));
+	EXPECT_EQ(file.path(), path);
+	EXPECT_EQ("id,price\n1,10\r\n2,20\n3\n", ScratchFile::read(path));
+	ScratchFile other(kTable);
+	path = other.path();
+	EXPECT_TRUE(AligningInfo(String(_T("le:2:ColumnRange(\"!1\")"))).Aligning(0, path, true, tableContext()));
+	EXPECT_EQ(kTable, ScratchFile::read(path));
+	// nothing to run
+	EXPECT_TRUE(AligningInfo(String()).Aligning(0, path, true, tableContext()));
+}
+
+TEST(FileTransformPosix, AlignerPluginsAreRefused)
+{
+	// a built-in aligner goes by its name, an alias of the plugin loader
+	guessUtf8();
+	ScratchFile file(kTable);
+	String path = file.path();
+	EXPECT_FALSE(AligningInfo(String(_T("PreventBlankLineMatch"))).Aligning(0, path, true, tableContext()));
+	EXPECT_EQ(kTable, ScratchFile::read(path));
+	String errorMessage;
+	EXPECT_FALSE(AligningInfo(String(_T("PreventBlankLineMatch"))).Validate(errorMessage));
+	EXPECT_FALSE(errorMessage.empty());
+	errorMessage.clear();
+	EXPECT_TRUE(AligningInfo(String(_T("le:trim(Line)"))).Validate(errorMessage));
+	EXPECT_TRUE(errorMessage.empty());
+}
+
+TEST(FileTransformPosix, SwapPanesSwapsTheTargets)
+{
+	// the panes of a pipeline follow the files when they swap (upstream's
+	// PluginForFile::SwapPanes)
+	PrediffingInfo prediffer(String(_T("le:2:ColumnRange(\"!2\")")));
+	prediffer.SwapPanes(0, 1);
+	EXPECT_EQ(_T("le:1:ColumnRange(\"!2\")"), prediffer.GetPluginPipeline());
+	// an item for every file, or for both swapped ones, stays
+	PrediffingInfo both(String(_T("le:ColumnRange(\"!2\")|le:1,2:ColumnRange(\"!1\")")));
+	both.SwapPanes(0, 1);
+	EXPECT_EQ(_T("le:ColumnRange(\"!2\")|le:1,2:ColumnRange(\"!1\")"), both.GetPluginPipeline());
+	PrediffingInfo automatic(String(_T("<Automatic>")));
+	automatic.SwapPanes(0, 1);
+	EXPECT_EQ(_T("<Automatic>"), automatic.GetPluginPipeline());
+}
+
 } // namespace

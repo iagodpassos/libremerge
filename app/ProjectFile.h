@@ -15,7 +15,7 @@ namespace lm
  * paths, descriptions and read-only sides, and what it compares them
  * with. Each value is there or not, as the file gives it; a value that is
  * not there leaves the one in use alone. Upstream's plugins (unpacker,
- * prediffer) are left out: LibreMerge runs none.
+ * prediffer, aligner) are left out: LibreMerge runs none.
  */
 struct ProjectFileItem
 {

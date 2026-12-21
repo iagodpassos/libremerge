@@ -9855,7 +9855,7 @@ int main(int argc, char *argv[])
 			QFile saved(mine);
 			const QByteArray text = saved.open(QIODevice::ReadOnly) ? saved.readAll() : QByteArray();
 			check(text.startsWith("[WinMerge]\n") && text.contains("\nSettings/DifferenceColor=")
-					&& text.contains("\nDefaultSyntaxColors/Values=26\n")
+					&& text.contains("\nDefaultSyntaxColors/Values=27\n")
 					&& text.contains("\nCustom Colors/15=") && text.contains("\nSettings/SysColorHookEnabled=0\n")
 					&& !text.contains("DefaultTextColoring"),
 				"Save current scheme: the colors in the user's folder, .ini added");
@@ -17024,8 +17024,8 @@ int main(int argc, char *argv[])
 		write(root + QStringLiteral("/R/sub/c.txt"), "2\n");
 		qputenv("LM_PROJECT_TEST", root.toUtf8());
 
-		// a project as WinMerge writes it: CRLF, tabs, an unpacker
-		// LibreMerge has no use for, a relative path and a variable
+		// a project as WinMerge writes it: CRLF, tabs, an unpacker and an
+		// aligner LibreMerge has no use for, a relative path and a variable
 		const QString textProject = root + QStringLiteral("/text.WinMerge");
 		write(textProject,
 			"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<project>\r\n\t<paths>\r\n"
@@ -17033,6 +17033,7 @@ int main(int argc, char *argv[])
 			"\t\t<left-desc>Mine</left-desc>\r\n\t\t<filter>*.txt</filter>\r\n"
 			"\t\t<subfolders>0</subfolders>\r\n\t\t<left-readonly>1</left-readonly>\r\n"
 			"\t\t<right-readonly>0</right-readonly>\r\n\t\t<unpacker>Foo</unpacker>\r\n"
+			"\t\t<aligner>PreventBlankLineMatch</aligner>\r\n"
 			"\t\t<white-spaces>2</white-spaces>\r\n\t\t<ignore-case>1</ignore-case>\r\n"
 			"\t\t<compare-method>1</compare-method>\r\n\t</paths>\r\n</project>\r\n");
 		{
@@ -17932,6 +17933,17 @@ int main(int argc, char *argv[])
 						QStringLiteral("Unknown option '-xyz'") })
 					&& cmd.newCompare && cmd.showUsage,
 				"read: Windows' own taken in silence, the others told, values not taken for paths");
+		}
+		{
+			// upstream's -aligner (#3777) takes a pipeline as -prediffer does
+			const Cmd cmd = parse({ QStringLiteral("-aligner"), QStringLiteral("le:trim(Line)"),
+				QStringLiteral("-prediffer"), QStringLiteral("le:trim(Line)"), QStringLiteral("a.txt"),
+				QStringLiteral("b.txt") });
+			check(cmd.paths == QStringList({ QDir::current().absoluteFilePath(QStringLiteral("a.txt")),
+						QDir::current().absoluteFilePath(QStringLiteral("b.txt")) })
+					&& cmd.unsupported == QStringList({ QStringLiteral("-aligner"), QStringLiteral("-prediffer") })
+					&& cmd.errors.isEmpty(),
+				"read: -aligner told as unsupported, its pipeline not taken for a path");
 		}
 		{
 			const Cmd cmd = parse({ QStringLiteral("-noninteractive"), QStringLiteral("-EnableExitCode"),

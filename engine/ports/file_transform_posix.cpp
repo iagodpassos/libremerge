@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // LibreMerge ports layer: FileTransform without the COM/ActiveX plugin
 // system. Plugin pipelines are parsed and resolved as upstream does, and
-// their line-expression items ("le:...") run as unpackers and prediffers,
-// as WinMerge runs them; an item that names a plugin is refused, there
+// their line-expression items ("le:...") run as unpackers, prediffers and
+// aligners, as WinMerge runs them; an item that names a plugin is refused, there
 // being no plugins on this platform. The pipeline parsing, the line
 // provider and the expression passes follow WinMerge's FileTransform.cpp
 // (GPL-2.0-or-later, © the WinMerge contributors).
@@ -35,6 +35,7 @@ namespace FileTransform
 
 bool AutoUnpacking = false;
 bool AutoPrediffing = false;
+bool AutoAligning = false;
 
 /**
  * Convert a file from the given codepage to UTF-8 in a temp copy,
@@ -511,7 +512,7 @@ bool ValidateExpressions(const std::vector<String>& expressions, String& errorMe
 
 } // namespace
 
-// --- PluginForFile / PackingInfo / PrediffingInfo ---
+// --- PluginForFile / PackingInfo / PrediffingInfo / AligningInfo ---
 
 std::vector<PluginForFile::PipelineItem> PluginForFile::ParsePluginPipeline(String& errorMessage) const
 {
@@ -821,6 +822,40 @@ String PluginForFile::MakeArguments(const std::vector<String>& args, const std::
 	return newstr;
 }
 
+void PluginForFile::SwapPanes(int index1, int index2)
+{
+	if (index1 == index2 || index1 < 0 || index2 < 0 || index1 >= 8 || index2 >= 8)
+		return;
+	if (m_PluginPipeline.empty() || m_PluginPipeline == _T("<Automatic>"))
+		return;
+
+	String errorMessage;
+	auto list = ParsePluginPipeline(errorMessage);
+	if (!errorMessage.empty() || list.empty())
+		return;
+
+	const uint8_t mask1 = static_cast<uint8_t>(1 << index1);
+	const uint8_t mask2 = static_cast<uint8_t>(1 << index2);
+	bool changed = false;
+
+	for (auto& item : list)
+	{
+		uint8_t& targetFlags = std::visit([](auto& v) -> uint8_t& { return v.targetFlags; }, item);
+		if (targetFlags == 0xff)
+			continue;
+		const bool bit1 = (targetFlags & mask1) != 0;
+		const bool bit2 = (targetFlags & mask2) != 0;
+		if (bit1 != bit2)
+		{
+			targetFlags ^= (mask1 | mask2);
+			changed = true;
+		}
+	}
+
+	if (changed)
+		m_PluginPipeline = MakePluginPipeline(list);
+}
+
 bool PluginForFile::Validate(String& errorMessage) const
 {
 	ParsePluginPipeline(errorMessage);
@@ -993,6 +1028,60 @@ bool PrediffingInfo::Validate(String& errorMessage) const
 {
 	std::vector<PluginTuple> plugins;
 	if (!GetPrediffPlugin(_T(""), false, plugins, nullptr, errorMessage))
+		return false;
+	for (auto& [plugin, expressions, targetFlags, args, bWithFile] : plugins)
+	{
+		String errorMessage2;
+		if (!ValidateExpressions(expressions, errorMessage2))
+			errorMessage += (errorMessage.empty() ? _T("") : _T("\n")) + errorMessage2;
+	}
+	return errorMessage.empty();
+}
+
+bool AligningInfo::GetAlignPlugin(const String& filteredFilenames, bool bReverse,
+	std::vector<std::tuple<PluginInfo*, std::vector<String>, uint8_t, std::vector<String>, bool>>& plugins,
+	String* pPluginPipelineResolved, String& errorMessage, int stack) const
+{
+	(void)filteredFilenames; (void)stack;
+	auto result = PluginForFile::ParsePluginPipeline(m_PluginPipeline, errorMessage);
+	if (!errorMessage.empty())
+		return false;
+	return resolvePluginPipeline(result, bReverse, plugins, pPluginPipelineResolved, errorMessage);
+}
+
+bool AligningInfo::Aligning(int target, String& filepath, bool bMayOverwrite, const PluginPipelineContext& context)
+{
+	if (m_PluginPipeline.empty())
+		return true;
+
+	String errorMessage;
+	std::vector<PluginTuple> plugins;
+	if (!GetAlignPlugin(context.filteredFilenames, false, plugins, &m_PluginPipeline, errorMessage))
+	{
+		AppErrorMessageBox(errorMessage);
+		return false;
+	}
+
+	// a pass of line expressions is all a plugin pipeline can hold here
+	for (const auto& [plugin, expressions, targetFlags, args, bWithFile] : plugins)
+	{
+		if (!isTargetInFlags(target, targetFlags))
+			continue;
+
+		filepath = ApplyFilterExpressionsToFile(target, filepath, context, bMayOverwrite, expressions, errorMessage);
+		if (!errorMessage.empty())
+		{
+			AppErrorMessageBox(errorMessage);
+			return false;
+		}
+	}
+	return true;
+}
+
+bool AligningInfo::Validate(String& errorMessage) const
+{
+	std::vector<PluginTuple> plugins;
+	if (!GetAlignPlugin(_T(""), false, plugins, nullptr, errorMessage))
 		return false;
 	for (auto& [plugin, expressions, targetFlags, args, bWithFile] : plugins)
 	{

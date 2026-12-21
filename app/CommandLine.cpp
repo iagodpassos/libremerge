@@ -310,7 +310,8 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 			const QString path = value();
 			cmd.reportFile = path.isEmpty() ? QString() : QFileInfo(path).absoluteFilePath();
 		}
-		else if (param == QStringLiteral("unpacker") || param == QStringLiteral("prediffer"))
+		else if (param == QStringLiteral("unpacker") || param == QStringLiteral("prediffer")
+			|| param == QStringLiteral("aligner"))
 		{
 			value();
 			unsupported(param);

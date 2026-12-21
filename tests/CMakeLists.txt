@@ -18,6 +18,7 @@ set(TEST_SOURCES
   LineFilterHelper/LineFilterHelper_test.cpp
   MoveDetection/RenameMoveDetection_test.cpp
   OptionsMgr/VariantValue_test.cpp
+  Parsers/fsharp_test.cpp
   Plugins/FileTransformPosix_test.cpp
   TreeSitter/TreeSitterParser_test.cpp
   StringDiffs/stringdiffs_test.cpp
@@ -26,6 +27,7 @@ set(TEST_SOURCES
   StringDiffs/stringdiffs_test_bytelevel.cpp
   SubstitutionList/SubstitutionList_test.cpp
   SyntaxParsers/CobolParser_test.cpp
+  SyntaxParsers/SqlParser_test.cpp
   TimeSizeCompare/TimeSizeCompare_test.cpp
   UnicodeString/UnicodeString_test.cpp
   diffutils/util_test.cpp
