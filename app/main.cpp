@@ -53,6 +53,7 @@
 #include <QComboBox>
 #include <QCompleter>
 #include <QFileSystemModel>
+#include <QIcon>
 #include <QImage>
 #include <QToolBar>
 #include <QPushButton>
@@ -568,6 +569,21 @@ int main(int argc, char *argv[])
 	QApplication::setApplicationName(QStringLiteral("LibreMerge"));
 	QApplication::setApplicationVersion(QStringLiteral("1.9.0"));
 	QApplication::setOrganizationName(QStringLiteral("LibreMerge"));
+#ifndef Q_OS_MACOS
+	// the windows' icon, at the sizes a title bar or a task switcher draws:
+	// X11 window managers read it from the window (_NET_WM_ICON), and
+	// without one xfwm4 takes the icon theme's by the program's name at its
+	// own size, cut to fit the title bar, or its generic one when the name
+	// is AppRun (the AppImage). On macOS it would replace the Dock's icon,
+	// the bundle's
+	{
+		QIcon icon;
+		for (const int size : { 16, 32, 64, 128, 256 })
+			icon.addFile(QStringLiteral(":/desktop/icons/libremerge-%1.png").arg(size),
+				QSize(size, size));
+		QApplication::setWindowIcon(icon);
+	}
+#endif
 	// selftests run on settings of their own, emptied first: they neither
 	// depend on the user's options nor change them
 	for (int i = 1; i < argc; ++i)
@@ -929,6 +945,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestAboutOpt(QStringLiteral("selftest-about"),
 		QStringLiteral("Verify the About box contents (for testing)"));
 	parser.addOption(selftestAboutOpt);
+	QCommandLineOption selftestWindowIconOpt(QStringLiteral("selftest-window-icon"),
+		QStringLiteral("Verify the icon the windows carry (for testing)"));
+	parser.addOption(selftestWindowIconOpt);
 	QCommandLineOption screenshotOptionsOpt(QStringLiteral("screenshot-options"),
 		QStringLiteral("Render every Options page to <file>-<n>.png and exit (for testing)"),
 		QStringLiteral("file"));
@@ -11873,6 +11892,39 @@ int main(int argc, char *argv[])
 		printf("%s | %s | contributors: %lld chars, ok: %d\n",
 			qPrintable(version), qPrintable(AboutDialog::platformText()),
 			static_cast<long long>(contributors.size()), ok);
+		return ok ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestWindowIconOpt))
+	{
+		MainWindow window;
+		const QIcon icon = window.windowIcon();
+#ifdef Q_OS_MACOS
+		// the Dock keeps the bundle's icon
+		const bool ok = icon.isNull();
+		printf("window icon: %s\n", ok ? "none, the bundle's" : "SET, over the bundle's");
+#else
+		// every size is there and has a picture: a wrong resource path
+		// still lists the size, its pixmap empty
+		QList<int> sizes;
+		for (const QSize &size : icon.availableSizes())
+			sizes.append(size.width());
+		bool ok = sizes == QList<int>{ 16, 32, 64, 128, 256 };
+		for (const int size : sizes)
+		{
+			const QImage image = icon.pixmap(QSize(size, size), 1.0).toImage();
+			if (image.size() != QSize(size, size)
+				|| image.pixelColor(size / 2, size / 2).alpha() == 0)
+			{
+				printf("size %d: no picture\n", size);
+				ok = false;
+			}
+		}
+		QStringList listed;
+		for (const int size : sizes)
+			listed.append(QString::number(size));
+		printf("window icon sizes: %s, ok: %d\n", qPrintable(listed.join(QLatin1Char(' '))), ok);
+#endif
 		return ok ? 0 : 1;
 	}
 

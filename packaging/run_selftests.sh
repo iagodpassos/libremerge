@@ -125,6 +125,7 @@ LIBREMERGE_LANGUAGE=ca run_one selftest-app-menu
 LIBREMERGE_LANGUAGE=fr run_one selftest-app-menu
 LIBREMERGE_LANGUAGE=zh_CN run_one selftest-app-menu
 run_one selftest-about
+run_one selftest-window-icon
 run_one selftest-options
 run_one selftest-general-options
 run_one selftest-tab-close
