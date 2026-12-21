@@ -143,7 +143,12 @@ void takeText(ProjectFileItem &item, const QStringView element, const QString &t
 	else if (element == kCompareMethod)
 		item.compareMethod = atoi(text);
 	else if (element == kHiddenItem)
-		item.hiddenItems.append(text);
+	{
+		// the name may come in pieces (CDATA, a comment inside): the
+		// element starts it, each piece adds to it (WinMerge #3818)
+		if (!item.hiddenItems.isEmpty())
+			item.hiddenItems.last() += text;
+	}
 }
 
 QString flag(bool on)
@@ -200,6 +205,8 @@ bool ProjectFile::read(const QString &path, QString *error)
 		case QXmlStreamReader::StartElement:
 			if (xml.name() == kPaths)
 				items.append(ProjectFileItem());
+			else if (xml.name() == kHiddenItem && !items.isEmpty())
+				items.last().hiddenItems.append(QString());
 			stack.append(xml.name().toString());
 			break;
 		case QXmlStreamReader::EndElement:

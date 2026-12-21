@@ -477,10 +477,11 @@ void FilepathEdit::openClipboard()
 
 void FilepathEdit::selectFile()
 {
-	// the folder of the caption's path
-	const QString caption = captionWithoutMark();
-	const qsizetype slash = caption.lastIndexOf(QLatin1Char('/'));
-	const QString folder = slash > 0 ? caption.left(slash)
+	// the folder of the path, the caption's without one: the caption may
+	// be a description (WinMerge #3806)
+	const QString source = !m_path.isEmpty() ? m_path : captionWithoutMark();
+	const qsizetype slash = source.lastIndexOf(QLatin1Char('/'));
+	const QString folder = slash > 0 ? source.left(slash)
 		: slash == 0 ? QStringLiteral("/") : QString();
 	const QString chosen = s_openDialog ? s_openDialog(folder)
 		: QFileDialog::getOpenFileName(this, tr("Open"), folder, tr("All Files (*)"));

@@ -309,12 +309,13 @@ EditReplaceDialog::EditReplaceDialog(PaneSearch *buddy, QWidget *parent)
 		this, &EditReplaceDialog::changeEditText);
 	connect(m_findText, &QComboBox::activated, this, &EditReplaceDialog::changeSelected);
 	connect(m_regExpBox, &QCheckBox::clicked, this, &EditReplaceDialog::regExpClicked);
-	// upstream reads the scope at the next button only, which leaves
-	// Replace enabled for a click after "Selection": here it follows
+	// a click on the scope (CEditReplaceDlg::OnChangeScope, WinMerge
+	// #3815): Replace follows it, and what was found is searched again
+	// in the new scope, not replaced where it was
 	for (QRadioButton *radio : { m_scopeSelection, m_scopeWholeFile })
-		connect(radio, &QRadioButton::toggled, this, [this](bool on) {
-			if (on)
-				updateData(true);
+		connect(radio, &QRadioButton::clicked, this, [this]() {
+			updateData(true);
+			m_found = false;
 		});
 }
 

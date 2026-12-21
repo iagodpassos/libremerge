@@ -13712,6 +13712,33 @@ int main(int argc, char *argv[])
 				&& after.selectionEnd() == editPane->document()->findBlockByNumber(2).position() + 5,
 			"Selection: Replace All in it only, Replace off there; Cancel brings the selection back");
 
+		// found in the whole file, then the scope clicked to the selection:
+		// the occurrence found outside it is not replaced (WinMerge #3815)
+		edit.undoActive();
+		{
+			QTextCursor lines(editPane->document());
+			lines.setPosition(editPane->document()->findBlockByNumber(1).position());
+			const QTextBlock second = editPane->document()->findBlockByNumber(2);
+			lines.setPosition(second.position() + second.length() - 1, QTextCursor::KeepAnchor);
+			editPane->setTextCursor(lines);
+		}
+		editSearch->editReplace();
+		replace = editSearch->replaceDialog();
+		if (replace->regExpForTest()->isChecked())
+			replace->regExpForTest()->click();
+		typeInto(replace->findTextForTest(), QStringLiteral("x"));
+		typeInto(replace->replaceTextForTest(), QStringLiteral("y"));
+		replace->wholeFileScopeForTest()->click();
+		replace->findNextForTest()->click();
+		const bool foundOutside = editAt().y() == 4;
+		replace->selectionScopeForTest()->click();
+		told.clear();
+		replace->replaceAllForTest()->click();
+		check(foundOutside && line(1) == QStringLiteral("y1 y2 y3") && line(2) == QStringLiteral("y4 y5")
+				&& line(4) == QStringLiteral("end x") && told == QStringList{ numReplaced(5) },
+			"Selection clicked after a Find Next: what was found outside is searched again, not replaced");
+		replace->reject();
+
 		QStringList keys;
 		for (const lm::HideableMessage &message : lm::hideableMessages())
 			keys.append(message.key);
@@ -15158,7 +15185,13 @@ int main(int argc, char *argv[])
 		check(startFolder == dir.path() && view.paths().at(0) == fourth
 				&& view.paneForTest(0)->data() == QByteArray("fourth bytes")
 				&& NewComparisonView::savedHistory().value(0) == fourth,
-			"Open: from the caption's folder, the file chosen in the pane");
+			"Open: from the path's folder, the file chosen in the pane");
+		// a caption that is a description, as -dl gives one, has no folder:
+		// the path's is taken (WinMerge #3806)
+		startFolder = QStringLiteral("none");
+		bar->setOriginalText(QStringLiteral("Mine"));
+		bar->showMenu(QPoint());
+		check(startFolder == dir.path(), "Open: from the path's folder, not the description's");
 		FilepathEdit::setOpenDialogForTest(nullptr);
 
 		// --- Open Clipboard ---
@@ -15972,6 +16005,68 @@ int main(int argc, char *argv[])
 		check(opened3 == QStringList{ QStringLiteral("l3/l.txt | m3/m.txt | r3/r.txt") }
 				&& menu3.findChild<QAction *>(QStringLiteral("compareLeft1Left2")) == nullptr,
 			"three-way: one item of each side compares, each on its side; no non-horizontal pairs");
+
+		// the selection, the current item and Shift's anchor stay with the
+		// items when the sort order changes (WinMerge #3807, whose list
+		// kept them by row)
+		{
+			QTreeWidget *tree = view.treeForTest();
+			view.resize(700, 400);
+			view.show();
+			QCoreApplication::processEvents();
+			const auto selectedNames = [tree]() {
+				QStringList names;
+				for (QTreeWidgetItem *item : tree->selectedItems())
+					names.append(item->text(0));
+				names.sort();
+				return names;
+			};
+			const auto rowOf = [tree](const QString &name) -> QTreeWidgetItem * {
+				for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it)
+					if ((*it)->text(0) == name)
+						return *it;
+				return nullptr;
+			};
+			const auto turn = [tree](Qt::SortOrder order) {
+				tree->sortByColumn(0, order);
+				QCoreApplication::processEvents();
+			};
+			// two selected, a third current
+			view.selectRowsForTest({ QStringLiteral("b-left.txt"), QStringLiteral("both2.txt") });
+			QTreeWidgetItem *current = rowOf(QStringLiteral("both1.txt"));
+			if (current != nullptr)
+				tree->setCurrentItem(current, 0, QItemSelectionModel::NoUpdate);
+			const QStringList before = selectedNames();
+			turn(Qt::DescendingOrder);
+			const bool kept = current != nullptr
+				&& before == QStringList({ QStringLiteral("b-left.txt"), QStringLiteral("both2.txt") })
+				&& selectedNames() == before && tree->currentItem() == current;
+			// a click on one, the order turned back, Shift+Down
+			QTreeWidgetItem *clicked = rowOf(QStringLiteral("both1.txt"));
+			bool extends = false;
+			if (clicked != nullptr)
+			{
+				tree->scrollToItem(clicked);
+				const QPoint at = tree->visualItemRect(clicked).center();
+				QMouseEvent press(QEvent::MouseButtonPress, at, tree->viewport()->mapToGlobal(at),
+					Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+				QApplication::sendEvent(tree->viewport(), &press);
+				QMouseEvent release(QEvent::MouseButtonRelease, at, tree->viewport()->mapToGlobal(at),
+					Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+				QApplication::sendEvent(tree->viewport(), &release);
+				turn(Qt::AscendingOrder);
+				tree->setFocus();
+				QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::ShiftModifier);
+				QApplication::sendEvent(tree, &down);
+				const QTreeWidgetItem *below = tree->itemBelow(clicked);
+				QStringList expected = { clicked->text(0), below != nullptr ? below->text(0) : QString() };
+				expected.sort();
+				extends = below != nullptr && selectedNames() == expected;
+			}
+			check(kept && extends,
+				"sorting: the selection and the current item go with the items, Shift extends from the one clicked");
+			view.hide();
+		}
 
 		printf("ok: %d\n", ok);
 		return ok ? 0 : 1;
@@ -17097,6 +17192,38 @@ int main(int argc, char *argv[])
 					&& again.tableDelimiter == QLatin1Char('\t') && again.ignoreLineBreaks == true
 					&& again.ignoreCase == false && again.hiddenItems == item.hiddenItems,
 				"save: what is written reads back");
+		}
+		{
+			// hidden items whole, however the reader cuts their text: 500
+			// names over several reads, CDATA and a comment inside one, and
+			// an empty element, an empty name as upstream (WinMerge #3818)
+			lm::ProjectFile project;
+			lm::ProjectFileItem item;
+			item.hasLeft = item.hasRight = true;
+			item.left = QStringLiteral("/l");
+			item.right = QStringLiteral("/r");
+			for (int i = 0; i < 500; ++i)
+				item.hiddenItems.append(QStringLiteral("example_file_%1.tab").arg(i));
+			project.items.append(item);
+			const QString many = root + QStringLiteral("/many.WinMerge");
+			QString error;
+			lm::ProjectFile back;
+			const bool roundTrip = project.save(many, &error) && back.read(many, &error)
+				&& back.items.value(0).hiddenItems == item.hiddenItems;
+			const QString pieces = root + QStringLiteral("/pieces.WinMerge");
+			write(pieces,
+				"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project>\n\t<paths>\n"
+				"\t\t<left>/l</left>\n\t\t<right>/r</right>\n\t\t<hidden-list>\n"
+				"\t\t\t<hidden-item>a<![CDATA[b]]>c</hidden-item>\n"
+				"\t\t\t<hidden-item>d<!-- x -->e</hidden-item>\n"
+				"\t\t\t<hidden-item></hidden-item>\n"
+				"\t\t</hidden-list>\n\t</paths>\n</project>\n");
+			lm::ProjectFile split;
+			const bool read = split.read(pieces, &error);
+			check(roundTrip && read
+					&& split.items.value(0).hiddenItems == QStringList({ QStringLiteral("abc"),
+						QStringLiteral("de"), QString() }),
+				"hidden items: each name whole, an empty element an empty name");
 		}
 
 		{
@@ -22795,6 +22922,26 @@ int main(int argc, char *argv[])
 			view.typeAtForTest(0, 1, QStringLiteral("# "));
 			check(colorAt(view, 0, 1, 2) == color(view, 0, COLORINDEX_COMMENT),
 				"YAML: the line typed in takes its colors at once");
+		}
+
+		// F#'s built-in parser keeps a comment's depth in the cookie's high
+		// bits: from 128 levels up the state is negative, and the next line
+		// is still in the comment
+		{
+			const QString leftFs = dir.filePath(QStringLiteral("left.fs"));
+			const QString rightFs = dir.filePath(QStringLiteral("right.fs"));
+			write(leftFs, QByteArray("(*").repeated(130) + "\nlet x = 1\n");
+			write(rightFs, "let x = 1\nlet y = 2\n");
+			FileCompareView view;
+			QString error;
+			if (!view.compare(leftFs, rightFs, &error))
+				return 2;
+			view.resize(900, 400);
+			view.show();
+			settle();
+			check(colorAt(view, 0, 1, 0) == color(view, 0, COLORINDEX_COMMENT)
+					&& view.paneForTest(0)->document()->firstBlock().userState() < -1,
+				"F#: a comment nested 130 levels goes on to the next line");
 		}
 
 		// a multi-line string closed on the third line: the second is in it

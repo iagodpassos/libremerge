@@ -269,8 +269,10 @@ void SyntaxHighlighter::highlightBlock(const QString &text)
 	if (m_parse == nullptr)
 		return;
 
+	// Qt's "no state" is -1; any other value is the parser's cookie, which
+	// may have its high bit set (F#'s comment depth from 128 levels up)
 	const int previous = previousBlockState();
-	const unsigned cookieIn = previous < 0 ? 0 : static_cast<unsigned>(previous);
+	const unsigned cookieIn = previous == -1 ? 0 : static_cast<unsigned>(previous);
 
 	const QByteArray utf8 = text.toUtf8();
 	std::vector<LangServices::TEXTBLOCK> blocks;
@@ -302,7 +304,7 @@ std::vector<LangServices::TEXTBLOCK> SyntaxHighlighter::lineBlocks(const QTextBl
 	{
 		// the cookie the line above left, as highlightBlock takes it
 		const int previous = block.previous().isValid() ? block.previous().userState() : -1;
-		m_parse(previous < 0 ? 0u : static_cast<unsigned>(previous), utf8.constData(),
+		m_parse(previous == -1 ? 0u : static_cast<unsigned>(previous), utf8.constData(),
 			static_cast<int>(utf8.size()), &blocks);
 	}
 	const std::vector<int> map = byteToU16Map(text, static_cast<int>(utf8.size()));
