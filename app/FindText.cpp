@@ -4,6 +4,9 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QSignalBlocker>
+
+#include "SyntaxColors.h"
 
 namespace
 {
@@ -333,6 +336,16 @@ QString TextMarkers::searchKey()
 	return QStringLiteral("EDITOR_MARKER");
 }
 
+QString TextMarkers::autoSelectionKey()
+{
+	return QStringLiteral("AUTO_SELECTION");
+}
+
+QString TextMarkers::markAllKey(int color)
+{
+	return QStringLiteral("FIND_MARK%1").arg(COLORINDEX_MARKERBKGND0 + color);
+}
+
 QString TextMarkers::makeNewId(const Map &markers)
 {
 	// the number after "MARKER" (what follows "EDITOR" reads as none)
@@ -369,6 +382,40 @@ void TextMarkers::deleteMarker(const QString &key)
 {
 	if (m_markers.erase(key) > 0)
 		emit changed();
+}
+
+void TextMarkers::deleteMarkers(const QString &prefix)
+{
+	bool deleted = false;
+	for (auto it = m_markers.begin(); it != m_markers.end();)
+	{
+		if (it->first.startsWith(prefix))
+		{
+			it = m_markers.erase(it);
+			deleted = true;
+		}
+		else
+			++it;
+	}
+	if (deleted)
+		emit changed();
+}
+
+void TextMarkers::markAll(int color, const QString &findWhat, unsigned flags)
+{
+	setMarker(markAllKey(color), findWhat, flags, color, false);
+}
+
+void TextMarkers::clearAllHighlights()
+{
+	{
+		const QSignalBlocker quiet(this);
+		deleteMarker(searchKey());
+		deleteMarker(autoSelectionKey());
+		deleteMarkers(QStringLiteral("FIND_MARK"));
+	}
+	// UpdateViews, whether or not any went
+	emit changed();
 }
 
 void TextMarkers::setMarkers(const Map &markers, bool enabled)

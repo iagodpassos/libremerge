@@ -1957,6 +1957,26 @@ Potser el fitxer és només de lectura?</translation>
         <translation>&amp;Anterior</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>&amp;Mark All</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>Mark All with Marker &amp;2</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>Mark All with Marker &amp;3</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>Clear &amp;Highlights</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancel·la</translation>
     </message>
@@ -5532,10 +5552,6 @@ Useu valors entre 1 i %1.</translation>
         <translation>Marge:</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>Marcador de cerca:</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>Marcador definit per l&apos;usuari1:</translation>
     </message>
@@ -5794,6 +5810,16 @@ Useu valors entre 1 i %1.</translation>
         <source>&amp;SQL dialect:</source>
         <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
         <translation>&amp;SQL dialect:</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>Find Highlight:</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>Double Click Highlight:</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

@@ -1753,6 +1753,22 @@ File may be read-only.</source>
         <translation>查找上一个(&amp;P)</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translation>标记所有(&amp;M)</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translation>用标记 2 标识所有(&amp;2)</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translation>用标记 3 标识所有(&amp;3)</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translation>清除高亮(&amp;H)</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -5208,10 +5224,6 @@ Checking binary identity...</source>
         <translation>边缘：</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>搜索标记：</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>用户定义的标记1：</translation>
     </message>
@@ -5465,6 +5477,14 @@ Checking binary identity...</source>
     <message>
         <source>&amp;SQL dialect:</source>
         <translation>SQL 方言(&amp;S)：</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translation>查找高亮：</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translation>双击高亮：</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

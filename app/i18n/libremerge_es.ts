@@ -1763,6 +1763,22 @@ El archivo puede ser de solo lectura.</translation>
         <translation>&amp;Anterior</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translation>&amp;Marcar todo</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translation>Marcar todo con el marcador &amp;2</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translation>Marcar todo con el marcador &amp;3</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translation>Borrar &amp;resaltados</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -5219,10 +5235,6 @@ Por favor, use valores entre 1 y %1.</translation>
         <translation>Margen:</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>Marcador de búsqueda:</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>Personalizado #1:</translation>
     </message>
@@ -5474,6 +5486,14 @@ Por favor, use valores entre 1 y %1.</translation>
     <message>
         <source>&amp;SQL dialect:</source>
         <translation>Dialecto &amp;SQL:</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translation>Resaltado de búsqueda:</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translation>Resaltado al hacer doble clic:</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

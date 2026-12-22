@@ -1679,6 +1679,23 @@ O arquivo pode ser somente leitura.</translation>
         <translation>Encontrar a &amp;Anterior</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translation>&amp;Marcar Todos</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translation>Marcar Todos com Marcador &amp;2</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translation>Marcar Todos com Marcador &amp;3</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Limpar Destaques&quot;.</translatorcomment>
+        <translation>Limpar &amp;Destaques</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -4672,10 +4689,6 @@ Checando identidade binária...</translation>
         <translation>Margem:</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>Marcador de Busca:</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>Marcador 1 Definido pelo Usuário:</translation>
     </message>
@@ -4890,6 +4903,14 @@ Checando identidade binária...</translation>
     <message>
         <source>&amp;SQL dialect:</source>
         <translation>Dialeto &amp;SQL:</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translation>Procurar Destaque:</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translation>Duplo Clique no Destaque:</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

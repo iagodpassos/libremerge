@@ -9,6 +9,7 @@ class PaneSearch;
 class QCheckBox;
 class QComboBox;
 class QPushButton;
+class QToolButton;
 class QRadioButton;
 
 /**
@@ -44,6 +45,10 @@ public:
 	QCheckBox *noCloseForTest() const { return m_noCloseBox; }
 	QPushButton *findNextForTest() const { return m_findNext; }
 	QPushButton *findPrevForTest() const { return m_findPrev; }
+	QToolButton *markAllForTest() const { return m_markAll; }
+
+	/** ShowDialog's part: Mark All only while the markers show. */
+	void enableMarkAll();
 
 	/** OnCancel: the values are kept, the keyboard goes back to the pane. */
 	void reject() override;
@@ -56,6 +61,9 @@ private:
 	void updateControls();
 	void updateRegExp();
 	void updateLastSearch();
+	/** MarkAllWithColor (#3826): what the field holds marked, in a color
+	    of the Marker dialog's, as the boxes ask; the dialog stays. */
+	void markAllWithColor(int color);
 
 	PaneSearch *m_buddy;
 	int m_direction = 1;
@@ -73,6 +81,7 @@ private:
 	QCheckBox *m_noCloseBox;
 	QPushButton *m_findNext;
 	QPushButton *m_findPrev;
+	QToolButton *m_markAll;
 };
 
 /**

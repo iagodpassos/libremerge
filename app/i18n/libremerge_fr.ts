@@ -1756,6 +1756,22 @@ Le fichier est peut-être en lecture seule.</translation>
         <translation>&amp;Précédent</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translation>&amp;Tout marquer</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translation>Tout marquer avec le marqueur &amp;2</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translation>Tout marquer avec le marqueur &amp;3</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translation>Effacer les sur&amp;brillances</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -5209,10 +5225,6 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>Marge :</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>Marqueur de recherche :</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>Marqueur 1 défini par l&apos;utilisateur :</translation>
     </message>
@@ -5464,6 +5476,14 @@ Vérification de l&apos;identité binaire...</translation>
     <message>
         <source>&amp;SQL dialect:</source>
         <translation>Dialecte &amp;SQL :</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translation>Surbrillance de recherche :</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translation>Surbrillance au double-clic :</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

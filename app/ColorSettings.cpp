@@ -431,7 +431,7 @@ bool syntaxBold(int colorIndex)
 
 QColor markerColor(int color)
 {
-	return syntaxColor(COLORINDEX_MARKERBKGND0 + qBound(0, color, 3));
+	return syntaxColor(COLORINDEX_MARKERBKGND0 + qBound(0, color, 4));
 }
 
 namespace ColorSchemes

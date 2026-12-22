@@ -1757,6 +1757,22 @@ Patches sind nicht betroffen.</translation>
         <translation>R&amp;ückwärtssuchen</translation>
     </message>
     <message>
+        <source>&amp;Mark All</source>
+        <translation>Alles &amp;markieren</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;2</source>
+        <translation>Alles mit Markierung &amp;2 markieren</translation>
+    </message>
+    <message>
+        <source>Mark All with Marker &amp;3</source>
+        <translation>Alles mit Markierung &amp;3 markieren</translation>
+    </message>
+    <message>
+        <source>Clear &amp;Highlights</source>
+        <translation>&amp;Hervorhebungen löschen</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
@@ -5216,10 +5232,6 @@ löschen?</translation>
         <translation>Rand:</translation>
     </message>
     <message>
-        <source>Search Marker:</source>
-        <translation>Suchmarkierung:</translation>
-    </message>
-    <message>
         <source>User Defined Marker 1:</source>
         <translation>Benutzerdefiniert 1:</translation>
     </message>
@@ -5473,6 +5485,14 @@ Drücken Sie &apos;Zurücksetzen&apos;, um alle Meldungen wieder sichtbar zu sch
     <message>
         <source>&amp;SQL dialect:</source>
         <translation>&amp;SQL-Dialekt:</translation>
+    </message>
+    <message>
+        <source>Find Highlight:</source>
+        <translation>Suchhervorhebung:</translation>
+    </message>
+    <message>
+        <source>Double Click Highlight:</source>
+        <translation>Doppelklick-Hervorhebung:</translation>
     </message>
     <message>
         <source>Items saved to or restored from the project file:</source>

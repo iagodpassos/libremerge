@@ -40,6 +40,7 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QJsonArray>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -9492,8 +9493,33 @@ int main(int argc, char *argv[])
 			page = dialog.pageForTest(OptionsDialog::MarkerColorsPage);
 			check(button(page, QStringLiteral("markerColor0"))->colorRef() == ref(255, 255, 127),
 				"Markers: the search's yellow");
+			{
+				// five rows (#3706): the search's, the double click's, the
+				// Marker dialog's three
+				auto *grid = qobject_cast<QGridLayout *>(page->layout());
+				QStringList rows;
+				for (int row = 1; grid != nullptr && row <= 5; ++row)
+				{
+					const auto *label = qobject_cast<QLabel *>(
+						grid->itemAtPosition(row, 0) ? grid->itemAtPosition(row, 0)->widget() : nullptr);
+					const QWidget *color = grid->itemAtPosition(row, 1) ? grid->itemAtPosition(row, 1)->widget() : nullptr;
+					rows.append((label ? label->text() : QString()) + QLatin1Char('=')
+						+ (color ? color->objectName() : QString()));
+				}
+				const auto t = [](const char *text) { return OptionsDialog::tr(text) + QLatin1Char('='); };
+				printf("  markers: %s\n", qPrintable(rows.join(QStringLiteral(" | "))));
+				check(rows == QStringList{ t("Find Highlight:") + QStringLiteral("markerColor0"),
+							t("Double Click Highlight:") + QStringLiteral("markerColor4"),
+							t("User Defined Marker 1:") + QStringLiteral("markerColor1"),
+							t("User Defined Marker 2:") + QStringLiteral("markerColor2"),
+							t("User Defined Marker 3:") + QStringLiteral("markerColor3") }
+						&& button(page, QStringLiteral("markerColor4"))->colorRef() == ref(155, 255, 155),
+					"Markers: five rows, the double click's light green second");
+			}
 			next = QColor(70, 80, 90);
 			button(page, QStringLiteral("markerColor0"))->click();
+			next = QColor(11, 22, 33);
+			button(page, QStringLiteral("markerColor4"))->click();
 
 			// Folder Compare
 			dialog.selectCategoryForTest(18);
@@ -9537,6 +9563,9 @@ int main(int argc, char *argv[])
 		check(!mgr->GetBool(OPT_CLR_DEFAULT_TEXT_COLORING) && lm::syntaxColor(COLORINDEX_BKGND) == QColor(40, 50, 60),
 			"customized text colors");
 		check(lm::markerColor(0) == QColor(70, 80, 90), "the search marker's color");
+		check(lm::markerColor(lm::TextMarkers::DoubleClickColor) == QColor(11, 22, 33)
+				&& mgr->GetInt(_T("DefaultSyntaxColors/Color26")) == static_cast<int>(ref(11, 22, 33)),
+			"the double click's, saved as DefaultSyntaxColors/Color26");
 		check(!lm::dirColors().use && lm::dirColors().diff == QColor(100, 110, 120), "the folder colors, off");
 		check(mgr->GetBool(OPT_SYSCOLOR_HOOK_ENABLED)
 				&& QString::fromStdString(mgr->GetString(OPT_SYSCOLOR_HOOK_COLORS)) == QStringLiteral("5:0x00968c82")
@@ -13755,6 +13784,108 @@ int main(int argc, char *argv[])
 				&& find->findTextForTest()->count() == again.size(),
 			"the history: one text the same but for case, the newest");
 
+		// --- Mark All (#3826): a split button, the dialog left open ---
+		{
+			lm::TextMarkers *markers = lm::TextMarkers::instance();
+			markers->setMarkers(markers->markers(), true);
+			search->editFind();
+			settle();
+			QToolButton *markAll = find->markAllForTest();
+			QPushButton *cancel = nullptr;
+			for (QPushButton *button : find->findChildren<QPushButton *>())
+				if (button->text() == FindTextDialog::tr("Cancel"))
+					cancel = button;
+			if (markAll == nullptr || cancel == nullptr || markAll->menu() == nullptr)
+				return 1;
+			QStringList menuTexts;
+			for (const QAction *action : markAll->menu()->actions())
+				menuTexts.append(action->text());
+			const auto action = [markAll](const char *name) {
+				return markAll->menu()->findChild<QAction *>(QLatin1String(name));
+			};
+			check(markAll->isEnabled() && markAll->text() == FindTextDialog::tr("&Mark All")
+					&& markAll->popupMode() == QToolButton::MenuButtonPopup
+					&& menuTexts == QStringList{ FindTextDialog::tr("Mark All with Marker &2"),
+						FindTextDialog::tr("Mark All with Marker &3"), FindTextDialog::tr("Clear &Highlights") }
+					&& find->findPrevForTest()->geometry().bottom() < markAll->geometry().top()
+					&& markAll->geometry().bottom() < cancel->geometry().top(),
+				"Mark All: a split button between Find Prev and Cancel, its menu upstream's");
+			const auto marker = [markers](int color) {
+				const auto it = markers->markers().find(lm::TextMarkers::markAllKey(color));
+				return it == markers->markers().end() ? lm::TextMarkers::Marker() : it->second;
+			};
+			// what the pane shows in a marker color
+			const auto marked = [pane](int color) {
+				QStringList texts;
+				const QStringList all = pane->markedTextsForTest();
+				const QList<QColor> colors = pane->markedColorsForTest();
+				for (int i = 0; i < all.size(); ++i)
+					if (colors.value(i) == lm::markerColor(color))
+						texts.append(all.at(i));
+				return texts;
+			};
+			typeInto(find->findTextForTest(), QStringLiteral("foo"));
+			markAll->click();
+			settle();
+			printf("  Mark All: %s; %s\n", qPrintable(lm::TextMarkers::markAllKey(1)),
+				qPrintable(marked(lm::TextMarkers::MarkerColor1).join(QLatin1Char(' '))));
+			check(lm::TextMarkers::markAllKey(1) == QStringLiteral("FIND_MARK23")
+					&& marker(1).findWhat == QStringLiteral("foo") && marker(1).flags == 0
+					&& marker(1).color == lm::TextMarkers::MarkerColor1 && !marker(1).userDefined
+					&& marked(lm::TextMarkers::MarkerColor1).count(QStringLiteral("foo")) == 3
+					&& find->isVisible()
+					&& QSettings().value(QStringLiteral("Editor/FindText")).toStringList().value(0)
+						== QStringLiteral("foo"),
+				"a click: FIND_MARK23 in Marker 1's color, the dialog open, the text in the history");
+			find->wholeWordForTest()->click();
+			action("markAll2")->trigger();
+			settle();
+			check(marker(2).findWhat == QStringLiteral("foo") && marker(2).flags == lm::FindWholeWord
+					&& marked(lm::TextMarkers::MarkerColor2) == QStringList{ QStringLiteral("foo") }
+					&& markers->markers().count(QStringLiteral("FIND_MARK24")) == 1,
+				"Marker 2 from the menu: FIND_MARK24, the boxes' whole word");
+			find->wholeWordForTest()->click();
+			typeInto(find->findTextForTest(), QStringLiteral("alpha"));
+			markAll->click();
+			typeInto(find->findTextForTest(), QString());
+			markAll->click();
+			typeInto(find->findTextForTest(), QStringLiteral("beta"));
+			action("markAll3")->trigger();
+			settle();
+			check(marker(1).findWhat == QStringLiteral("alpha") && marker(3).findWhat == QStringLiteral("beta")
+					&& markers->markers().count(QStringLiteral("FIND_MARK25")) == 1,
+				"the same color again takes the place of its marker; no text, nothing");
+			// Clear Highlights: the search's, the double click's and the
+			// Mark All ones go, the user's stays
+			markers->setMarker(QStringLiteral("MARKER9999"), QStringLiteral("gamma"), 0,
+				lm::TextMarkers::MarkerColor1);
+			markers->setMarker(lm::TextMarkers::autoSelectionKey(), QStringLiteral("two"),
+				lm::FindWholeWord, lm::TextMarkers::DoubleClickColor, false);
+			const bool hadSearch = markers->markers().count(lm::TextMarkers::searchKey()) == 1;
+			action("clearHighlights")->trigger();
+			settle();
+			QStringList left;
+			for (const auto &entry : markers->markers())
+				left.append(entry.first);
+			printf("  after Clear Highlights: %s\n", qPrintable(left.join(QLatin1Char(' '))));
+			check(hadSearch && left.contains(QStringLiteral("MARKER9999"))
+					&& !left.contains(lm::TextMarkers::searchKey())
+					&& !left.contains(lm::TextMarkers::autoSelectionKey())
+					&& !left.join(QLatin1Char(' ')).contains(QStringLiteral("FIND_MARK"))
+					&& find->isVisible(),
+				"Clear Highlights: the search's, the double click's and Mark All's go, the user's stays");
+			markers->deleteMarker(QStringLiteral("MARKER9999"));
+			find->reject();
+			markers->setMarkers(markers->markers(), false);
+			search->editFind();
+			const bool offDisabled = !markAll->isEnabled();
+			find->reject();
+			markers->setMarkers(markers->markers(), true);
+			search->editFind();
+			check(offDisabled && markAll->isEnabled(), "markers off when it shows: Mark All disabled");
+			find->reject();
+		}
+
 		// --- F3 (OnEditRepeat) ---
 		put(view, 0, 1, 0);
 		search->editFind();
@@ -14226,6 +14357,98 @@ int main(int argc, char *argv[])
 				&& panes[0]->textCursor().selectedText() == QStringLiteral("cherry"),
 			"the dark theme: VS Dark's marker colors, the match found selected");
 		lm::Theme::instance()->setMode(lm::ThemeMode::System);
+
+		// --- the double click's highlight (#3706, OnLButtonDblClk) ---
+		{
+			markers->setMarkers(markers->markers(), true);
+			settle();
+			const auto doubleClick = [&settle](DiffTextEdit *pane, int line, int column) {
+				QTextCursor cursor(pane->document()->findBlockByNumber(line));
+				cursor.setPosition(cursor.position() + column);
+				const QPointF at = QPointF(pane->cursorRect(cursor).center()) + QPointF(1, 0);
+				const QPointF global = pane->viewport()->mapToGlobal(at);
+				for (const QEvent::Type type : { QEvent::MouseButtonPress, QEvent::MouseButtonRelease,
+						QEvent::MouseButtonDblClick, QEvent::MouseButtonRelease })
+				{
+					QMouseEvent event(type, at, global, Qt::LeftButton,
+						type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+					QApplication::sendEvent(pane->viewport(), &event);
+				}
+				settle();
+			};
+			const QColor doubleClickColor = lm::markerColor(lm::TextMarkers::DoubleClickColor);
+			// what a pane shows in the double click's color
+			const auto highlighted = [&doubleClickColor](DiffTextEdit *pane) {
+				QStringList texts;
+				const QStringList all = pane->markedTextsForTest();
+				const QList<QColor> colors = pane->markedColorsForTest();
+				for (int i = 0; i < all.size(); ++i)
+					if (colors.value(i) == doubleClickColor)
+						texts.append(all.at(i));
+				return texts;
+			};
+			const auto autoMarker = [markers]() {
+				return markers->markers().find(lm::TextMarkers::autoSelectionKey());
+			};
+			FileCompareView other;
+			QString otherError;
+			if (!other.compare(QStringList{ left, right }, &otherError))
+				return 2;
+			other.resize(1000, 600);
+			other.show();
+			settle();
+			// "pie", on the line that differs, its difference selected first
+			doubleClick(panes[0], 2, 8);
+			printf("  double click: \"%s\" selected; %s | %s | %s\n",
+				qPrintable(panes[0]->textCursor().selectedText()),
+				qPrintable(highlighted(panes[0]).join(QLatin1Char(' '))),
+				qPrintable(highlighted(panes[1]).join(QLatin1Char(' '))),
+				qPrintable(highlighted(other.paneForTest(0)).join(QLatin1Char(' '))));
+			check(autoMarker() != markers->markers().end()
+					&& autoMarker()->second.findWhat == QStringLiteral("pie")
+					&& autoMarker()->second.flags == lm::FindWholeWord
+					&& autoMarker()->second.color == lm::TextMarkers::DoubleClickColor
+					&& !autoMarker()->second.userDefined,
+				"a double click on a word: AUTO_SELECTION, the word as a whole word, the fifth color");
+			check(doubleClickColor == lm::syntaxColor(COLORINDEX_MARKERBKGND4)
+					&& highlighted(panes[0]) == QStringList{ QStringLiteral("pie") }
+					&& highlighted(panes[1]) == QStringList{ QStringLiteral("pie") }
+					&& highlighted(other.paneForTest(0)) == QStringList{ QStringLiteral("pie") },
+				"highlighted in both panes and in another comparison");
+			{
+				TextMarkerDialog dialog(QString(), 0, nullptr);
+				const QStringList inList = listed(&dialog);
+				dialog.applyForTest()->click();
+				settle();
+				check(!inList.join(QLatin1Char('|')).contains(QStringLiteral("pie"))
+						&& autoMarker() != markers->markers().end(),
+					"the Marker dialog lists it not, and its Apply keeps it");
+			}
+			markers->setMarkers(markers->markers(), false);
+			settle();
+			const bool offHidden = highlighted(panes[0]).isEmpty();
+			markers->setMarkers(markers->markers(), true);
+			settle();
+			check(offHidden && highlighted(panes[0]) == QStringList{ QStringLiteral("pie") },
+				"markers off: not drawn; on again: still there");
+			{
+				QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+				QApplication::sendEvent(panes[0], &right);
+			}
+			settle();
+			check(autoMarker() == markers->markers().end() && highlighted(panes[0]).isEmpty()
+					&& highlighted(other.paneForTest(0)).isEmpty(),
+				"an arrow key: the selection changed, the highlight gone everywhere");
+			// "split" in the right pane, the caret then moved in the left one
+			doubleClick(panes[1], 1, 8);
+			const bool splitMarked = autoMarker() != markers->markers().end()
+				&& autoMarker()->second.findWhat == QStringLiteral("split")
+				&& highlighted(panes[0]) == QStringList{ QStringLiteral("split") };
+			put(view, 0, 2);
+			settle();
+			check(splitMarked && autoMarker() == markers->markers().end(),
+				"in the other pane too; a caret moved in any pane takes it away");
+		}
 
 		// --- the Edit menu ---
 		{
@@ -21996,6 +22219,23 @@ int main(int argc, char *argv[])
 			check(on && !plain.contains(QStringLiteral("td.gl"))
 					&& plain.count(QStringLiteral(" class=\"gl\"")) == 1,
 				"ghost lines: td.gl and the filler's class=\"gl\", no td.gl with the hatch off");
+		}
+		{
+			// a Mark All highlight: GetHTMLLine takes the markers' blocks, the
+			// word's span in Marker 1's class (for which upstream's
+			// GetHTMLStyles writes no rule, the search marker's alike)
+			lm::TextMarkers *markers = lm::TextMarkers::instance();
+			const bool wasEnabled = markers->enabled();
+			markers->setMarkers(markers->markers(), true);
+			markers->markAll(lm::TextMarkers::MarkerColor1, QStringLiteral("same"), lm::FindWholeWord);
+			const QString marked = dir.filePath(QStringLiteral("marked.html"));
+			check(lm::writeFileReport({ &text }, marked, options, &error), "a report with a Mark All highlight");
+			const QString withMark = read(marked);
+			check(withMark.count(QStringLiteral("<span class=\"sf3b23\">same</span>")) == 2
+					&& !page.contains(QStringLiteral("sf3b23")),
+				"the word in Marker 1's class (COLORINDEX_MARKERBKGND1), on both sides");
+			markers->clearAllHighlights();
+			markers->setMarkers(markers->markers(), wasEnabled);
 		}
 		check(page.count(QStringLiteral("class=\"sf3b2\"")) > 0 && page.count(QStringLiteral(".sf3b2 {")) == 1
 				&& !page.contains(QStringLiteral("data-group")),

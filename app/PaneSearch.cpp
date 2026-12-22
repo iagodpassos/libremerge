@@ -417,10 +417,22 @@ void PaneSearch::editFind()
 		if (!word.isEmpty())
 			m_findDialog->m_text = word;
 	}
+	// ShowDialog: Mark All as the markers are, then the fields
+	m_findDialog->enableMarkAll();
 	m_findDialog->updateData(false);
 	m_findDialog->show();
 	m_findDialog->raise();
 	m_findDialog->activateWindow();
+}
+
+void PaneSearch::markAll(int color, const QString &text, unsigned flags)
+{
+	lm::TextMarkers::instance()->markAll(color, text, flags);
+}
+
+void PaneSearch::clearAllHighlights()
+{
+	lm::TextMarkers::instance()->clearAllHighlights();
 }
 
 void PaneSearch::editRepeat(bool control, bool shift)

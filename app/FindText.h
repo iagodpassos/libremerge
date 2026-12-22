@@ -124,14 +124,16 @@ class TextMarkers : public QObject
 {
 	Q_OBJECT
 public:
-	/** The marker colors, upstream's COLORINDEX_MARKERBKGND0 to 3: the
-	    search's, then the three the Marker dialog offers. */
+	/** The marker colors, upstream's COLORINDEX_MARKERBKGND0 to 4: the
+	    search's, the three the Marker dialog offers, and the double
+	    click's (#3706). */
 	enum Color
 	{
 		SearchColor = 0,
 		MarkerColor1,
 		MarkerColor2,
 		MarkerColor3,
+		DoubleClickColor,
 	};
 	struct Marker
 	{
@@ -154,13 +156,29 @@ public:
 	static TextMarkers *instance();
 	/** The key of the search's marker. */
 	static QString searchKey();
+	/** The key of the double click's (CCrystalTextView's AUTO_SELECTION). */
+	static QString autoSelectionKey();
+	/** CCrystalTextView::MarkAll's key for a color: "FIND_MARK" and its
+	    COLORINDEX, one marker to a color. */
+	static QString markAllKey(int color);
 	/** MakeNewId: "MARKER" and the next number, four wide. */
 	static QString makeNewId(const Map &markers);
 
 	/** SetMarker; the views are told only when the markers are on. */
 	void setMarker(const QString &key, const QString &findWhat, unsigned flags,
 		int color, bool userDefined = true, bool visible = true);
+	/** DeleteMarker; the views are told when one went. */
 	void deleteMarker(const QString &key);
+	/** DeleteMarkers: every marker whose key starts so; the views are
+	    told when one went. */
+	void deleteMarkers(const QString &prefix);
+	/** CCrystalTextView::MarkAll: the Find dialog's Mark All, in a color
+	    of the Marker dialog's. */
+	void markAll(int color, const QString &findWhat, unsigned flags);
+	/** CCrystalTextView::ClearAllHighlights: the search's marker, the
+	    double click's and the Mark All ones go, the user's stay; the views
+	    are told always. */
+	void clearAllHighlights();
 	const Map &markers() const { return m_markers; }
 	bool enabled() const { return m_enabled; }
 	/** The Marker dialog's Apply: its markers, and whether they show. */

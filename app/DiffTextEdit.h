@@ -317,6 +317,10 @@ private:
 	QList<QTextEdit::ExtraSelection> m_markerSelections;
 	int m_markerFirst = -1; // the first line the marker was worked out for
 	bool m_markerRefreshPending = false;
+	// the selection as last seen, from its start to its end (upstream's
+	// GetSelection): a new one takes the double click's highlight away
+	QPair<int, int> m_lastSelection{ 0, 0 };
+	void noteSelection();
 	std::function<void(int)> m_doubleClickHook;
 	std::function<void()> m_mouseReleaseHook;
 	std::function<void(const QString &)> m_fileDropHook;

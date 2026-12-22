@@ -9,11 +9,13 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include "DiffTextEdit.h"
@@ -105,9 +107,26 @@ FindTextDialog::FindTextDialog(PaneSearch *buddy, QWidget *parent)
 	m_findNext->setDefault(true);
 	m_findPrev = new QPushButton(tr("Find &Prev"), this);
 	m_findPrev->setObjectName(QStringLiteral("findPrev"));
+	// IDC_EDIT_MARK_ALL, a split button: a click marks in Marker 1's
+	// color, its menu in the others' or takes the highlights away
+	m_markAll = new QToolButton(this);
+	m_markAll->setText(tr("&Mark All"));
+	m_markAll->setObjectName(QStringLiteral("markAll"));
+	m_markAll->setToolButtonStyle(Qt::ToolButtonTextOnly);
+	m_markAll->setPopupMode(QToolButton::MenuButtonPopup);
+	m_markAll->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+	auto *markMenu = new QMenu(m_markAll);
+	QAction *markAll2 = markMenu->addAction(tr("Mark All with Marker &2"));
+	markAll2->setObjectName(QStringLiteral("markAll2"));
+	QAction *markAll3 = markMenu->addAction(tr("Mark All with Marker &3"));
+	markAll3->setObjectName(QStringLiteral("markAll3"));
+	QAction *clearHighlights = markMenu->addAction(tr("Clear &Highlights"));
+	clearHighlights->setObjectName(QStringLiteral("clearHighlights"));
+	m_markAll->setMenu(markMenu);
 	auto *cancel = new QPushButton(tr("Cancel"), this);
 	right->addWidget(m_findNext);
 	right->addWidget(m_findPrev);
+	right->addWidget(m_markAll);
 	right->addWidget(cancel);
 	right->addStretch(1);
 	outer->addLayout(left, 1);
@@ -116,6 +135,14 @@ FindTextDialog::FindTextDialog(PaneSearch *buddy, QWidget *parent)
 	// OnOK, OnFindPrev, OnCancel; the field's own changes, typed or picked
 	connect(m_findNext, &QPushButton::clicked, this, [this]() { findText(1); });
 	connect(m_findPrev, &QPushButton::clicked, this, [this]() { findText(0); });
+	connect(m_markAll, &QToolButton::clicked, this,
+		[this]() { markAllWithColor(lm::TextMarkers::MarkerColor1); });
+	connect(markAll2, &QAction::triggered, this,
+		[this]() { markAllWithColor(lm::TextMarkers::MarkerColor2); });
+	connect(markAll3, &QAction::triggered, this,
+		[this]() { markAllWithColor(lm::TextMarkers::MarkerColor3); });
+	// OnClearHighlights
+	connect(clearHighlights, &QAction::triggered, this, [this]() { m_buddy->clearAllHighlights(); });
 	connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
 	connect(m_findText->lineEdit(), &QLineEdit::textEdited,
 		this, &FindTextDialog::changeEditText);
@@ -164,6 +191,24 @@ void FindTextDialog::updateControls()
 	m_findNext->setEnabled(!m_text.isEmpty());
 	m_findPrev->setEnabled(!m_text.isEmpty());
 	updateRegExp();
+}
+
+void FindTextDialog::enableMarkAll()
+{
+	m_markAll->setEnabled(lm::TextMarkers::instance()->enabled());
+}
+
+void FindTextDialog::markAllWithColor(int color)
+{
+	updateData(true);
+	if (m_text.isEmpty())
+		return;
+	fillCurrent(m_findText, kFindGroup);
+	const unsigned flags = (m_matchCase ? lm::FindMatchCase : 0u)
+		| (m_wholeWord ? lm::FindWholeWord : 0u) | (m_regExp ? lm::FindRegExp : 0u);
+	m_buddy->markAll(color, m_text, flags);
+	// CMemComboBox::SaveSettings
+	lm::saveSearchHistory();
 }
 
 void FindTextDialog::findText(int direction)

@@ -264,6 +264,10 @@ DiffTextEdit::DiffTextEdit(QWidget *parent)
 		this, &DiffTextEdit::updateGutter);
 	connect(this, &QPlainTextEdit::cursorPositionChanged,
 		this, &DiffTextEdit::keepCursorOnShownLine);
+	// CCrystalTextView::SetSelection: another selection, the caret's moves
+	// among them, takes the double click's highlight away
+	connect(this, &QPlainTextEdit::cursorPositionChanged, this, &DiffTextEdit::noteSelection);
+	connect(this, &QPlainTextEdit::selectionChanged, this, &DiffTextEdit::noteSelection);
 	// the search marker follows the lines on screen, what they hold, the
 	// text searched for and the theme's colors
 	connect(this, &QPlainTextEdit::updateRequest, this, [this](const QRect &, int dy) {
@@ -1172,6 +1176,28 @@ void DiffTextEdit::mouseDoubleClickEvent(QMouseEvent *event)
 			cursorForPosition(event->position().toPoint()).blockNumber());
 	// the default word selection still applies, like upstream
 	QPlainTextEdit::mouseDoubleClickEvent(event);
+	// OnLButtonDblClk (#3706): the word selected, when it is on one line,
+	// is highlighted wherever it stands as a whole word, in every pane;
+	// none of the user's markers, so neither saved nor listed (the
+	// gutter, upstream's margin, is a widget of its own)
+	noteSelection();
+	const QTextCursor cursor = textCursor();
+	if (cursor.hasSelection()
+		&& document()->findBlock(cursor.selectionStart()) == document()->findBlock(cursor.selectionEnd()))
+	{
+		lm::TextMarkers::instance()->setMarker(lm::TextMarkers::autoSelectionKey(),
+			cursor.selectedText(), lm::FindWholeWord, lm::TextMarkers::DoubleClickColor, false);
+	}
+}
+
+void DiffTextEdit::noteSelection()
+{
+	const QTextCursor cursor = textCursor();
+	const QPair<int, int> selection{ cursor.selectionStart(), cursor.selectionEnd() };
+	if (selection == m_lastSelection)
+		return;
+	m_lastSelection = selection;
+	lm::TextMarkers::instance()->deleteMarker(lm::TextMarkers::autoSelectionKey());
 }
 
 void DiffTextEdit::mouseReleaseEvent(QMouseEvent *event)

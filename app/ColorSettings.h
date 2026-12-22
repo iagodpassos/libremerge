@@ -74,8 +74,8 @@ QColor ghostHatchColor(const QColor &background);
     put on the text as it scrolls. */
 void drawHatch(QPainter &painter, const QRect &rect, const QColor &color, const QPoint &origin,
 	int step);
-/** The background of what a marker marks (COLORINDEX_MARKERBKGND0 to 3:
-    the search's, then the Marker dialog's three). */
+/** The background of what a marker marks (COLORINDEX_MARKERBKGND0 to 4:
+    the search's, the Marker dialog's three, the double click's). */
 QColor markerColor(int color);
 /** A COLORREF of the options as a color: none (CLR_NONE) invalid, a
     system color (0x80000000 | index) the system's. */

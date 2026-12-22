@@ -81,6 +81,10 @@ public:
 	int lastFindWhatLen() const { return m_lastFindWhatLen; }
 	/** Give the keyboard back to the pane, as upstream's dialogs do. */
 	void focusPane();
+	/** CCrystalTextView::MarkAll and ClearAllHighlights, over the markers
+	    every pane shares. */
+	void markAll(int color, const QString &text, unsigned flags);
+	void clearAllHighlights();
 
 	// --- the commands ---
 	/** Edit > Find... (OnEditFind) */

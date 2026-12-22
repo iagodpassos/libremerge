@@ -618,7 +618,7 @@ QColor colorOf(int colorIndex)
 	case HighlightBkgnd4: return C.selWordDiffDeleted;
 	default: break;
 	}
-	if (index >= MarkerBkgnd0 && index <= MarkerBkgnd0 + 3)
+	if (index >= MarkerBkgnd0 && index <= MarkerBkgnd0 + 4)
 		return markerColor(index - MarkerBkgnd0);
 	return syntaxColor(index);
 }
