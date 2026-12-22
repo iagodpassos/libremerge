@@ -241,6 +241,19 @@ public:
 	/** CMergeDoc::ResetIgnoredColumnsInComparison: those expressions go
 	    from the prediffer, and the files compare again. */
 	void resetIgnoredColumnsInComparison();
+	/** CMergeDoc::ExcludeColumnFromAlignment (#3777): the same expression
+	    in the aligner, which pairs the rows by the other columns and leaves
+	    the column's differences shown. */
+	void excludeColumnFromAlignment(int column, const QString &panePrefix, bool add);
+	/** CMergeDoc::ResetExcludedColumnsFromAlignment. */
+	void resetExcludedColumnsFromAlignment();
+	/** CMergeDoc::GetPrediffer and GetAligner: the pipelines a patch of
+	    the comparison keeps (#3839). */
+	QString prediffPipeline() const { return m_prediffPipeline; }
+	QString alignPipeline() const { return m_alignPipeline; }
+	/** CMergeDoc::GetCurrentTableProperties: a side's layout, as the
+	    engine reads it. */
+	::TableProps currentTableProperties(int side) const;
 	/** The comparison's prediffer pipeline (for tests). */
 	QString prediffPipelineForTest() const { return m_prediffPipeline; }
 	DisplayFilterBar *displayFilterBarForTest() const { return m_filterBar; }
@@ -403,6 +416,9 @@ private:
 	// the document's prediffer (CMergeDoc's), where the columns "Ignore
 	// This Column" leaves out are
 	QString m_prediffPipeline;
+	// and its aligner (#3777), where "Exclude This Column from Alignment"
+	// leaves them out of the rows' pairing
+	QString m_alignPipeline;
 	std::vector<Block> m_blocks;
 	// view row -> real row per side (-1 = ghost)
 	QList<int> m_viewToReal[3];

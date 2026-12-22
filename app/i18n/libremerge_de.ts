@@ -6300,6 +6300,10 @@ Klicken Sie auf Erlauben, damit es den angezeigten Ordner öffnen kann, oder wä
         <translation>Alle zu&amp;rücksetzen</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translation>Diese Spalte von der Ausrichtung au&amp;sschließen</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translation>Nach dieser Spalte &amp;filtern</translation>
     </message>

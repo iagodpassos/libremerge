@@ -6315,6 +6315,10 @@ Click Allow to let it open the folder shown, or pick a folder above it.</source>
         <translation>全部重置(&amp;R)</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translation>对齐时排除该列(&amp;X)</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translation>按该列过滤(&amp;F)</translation>
     </message>

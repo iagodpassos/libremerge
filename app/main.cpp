@@ -7791,8 +7791,12 @@ int main(int argc, char *argv[])
 			if (const QAction *ignore = menu.actions().value(3); ignore != nullptr && ignore->menu())
 				for (const QAction *action : ignore->menu()->actions())
 					ignores.append(action->isSeparator() ? QStringLiteral("-") : action->text());
+			QStringList excludes;
+			if (const QAction *exclude = menu.actions().value(4); exclude != nullptr && exclude->menu())
+				for (const QAction *action : exclude->menu()->actions())
+					excludes.append(action->isSeparator() ? QStringLiteral("-") : action->text());
 			QStringList kinds;
-			if (const QAction *last = menu.actions().value(4); last != nullptr && last->menu())
+			if (const QAction *last = menu.actions().value(5); last != nullptr && last->menu())
 				for (const QAction *action : last->menu()->actions())
 					kinds.append(action->text());
 			const auto t = [](const char *text) {
@@ -7809,10 +7813,12 @@ int main(int argc, char *argv[])
 			const char *const hint = "(Ctrl+Click to add another column)";
 #endif
 			check(items == QStringList{ t("Use First Line as Headers"), t("Auto-Fit All Columns"),
-					QStringLiteral("-"), t("&Ignore This Column"), t("&Filter by This Column") }
+					QStringLiteral("-"), t("&Ignore This Column"), t("E&xclude This Column from Alignment"),
+					t("&Filter by This Column") }
 				&& ignores == QStringList{ t("In &All Panes"),
 					t("In &This Pane Only (Column Not in Other Files)"), t(hint),
 					QStringLiteral("-"), t("&Reset All") }
+				&& excludes == ignores
 				&& kinds == QStringList{ t("&Text..."), t("&Number..."), t("&Date/Time...") }
 				&& headers->isChecked(),
 				"table, header menu: upstream's items");
@@ -21650,6 +21656,82 @@ int main(int argc, char *argv[])
 			answerYes = true;
 		}
 
+		// --- a table's prediffer, aligner and layouts (#3839) ---
+		{
+			const QString lt = dir.filePath(QStringLiteral("left/t.csv"));
+			const QString rt = dir.filePath(QStringLiteral("right/t.csv"));
+			write(lt, "id,name,price\n1,apple,10\n2,pear,20\n");
+			write(rt, "id,name,price\n1,apple,11\n2,PEAR,21\n");
+			const bool plugins = mgr->GetBool(OPT_PLUGINS_ENABLED);
+			mgr->Set(OPT_PLUGINS_ENABLED, true);
+			lm::PatchSettings tableSettings;
+			tableSettings.resultFile = out;
+			lm::PatchFiles tablePair;
+			tablePair.lfile = lt;
+			tablePair.rfile = rt;
+			lm::writePatchFile({ tablePair }, tableSettings);
+			check(read(out) == "2,3c2,3\n< 1,apple,10\n< 2,pear,20\n---\n> 1,apple,11\n> 2,PEAR,21\n",
+				"a table without its pipelines: every row that differs");
+			tablePair.prediffer = QStringLiteral("le:ColumnRange(\"!3\")");
+			tablePair.tablePropsLeft = { true, ',', '"', true };
+			tablePair.tablePropsRight = { true, ',', '"', true };
+			lm::writePatchFile({ tablePair }, tableSettings);
+			printf("  %s\n", read(out).replace('\n', "\\n").constData());
+			check(read(out) == "3c3\n< 2,pear,20\n---\n> 2,PEAR,21\n",
+				"the price ignored: one hunk, the rows as they are, their price too");
+			tableSettings.outputStyle = 2;
+			tableSettings.contextLines = 1;
+			lm::writePatchFile({ tablePair }, tableSettings);
+			check(read(out).endsWith("@@ -2,2 +2,2 @@\n 1,apple,10\n-2,pear,20\n+2,PEAR,21\n"),
+				"Unified: the same hunk, the context line the left file's");
+			tableSettings.outputStyle = 8;
+			lm::writePatchFile({ tablePair }, tableSettings);
+			const QByteArray html = read(out);
+			check(html.contains("<td class=\"vc_diff_change\">&nbsp;2,pear,20\n")
+					&& html.contains("<td class=\"vc_diff_change\">&nbsp;2,PEAR,21\n")
+					&& html.contains("<td class=\"vc_diff_nochange\">&nbsp;1,apple,11\n")
+					&& !html.contains("vc_diff_change\">&nbsp;1,apple"),
+				"HTML: the row that differs changed, the one only its price does context");
+			tableSettings.outputStyle = 0;
+			tableSettings.contextLines = 0;
+			mgr->Set(OPT_PLUGINS_ENABLED, false);
+			lm::writePatchFile({ tablePair }, tableSettings);
+			check(read(out).startsWith("2,3c2,3\n"), "plugins off: the pipelines not run, as upstream");
+			mgr->Set(OPT_PLUGINS_ENABLED, true);
+
+			// PATCHFILES::swap_sides: the layouts and the pipelines' files
+			lm::PatchFiles swapped = tablePair;
+			swapped.prediffer = QStringLiteral("le:2:ColumnRange(\"!2\")");
+			swapped.aligner = QStringLiteral("le:1:ColumnRange(\"!1\")|le:trim(Line)");
+			swapped.tablePropsLeft = { true, ';', '"', true };
+			swapped.swapSides();
+			check(swapped.lfile == rt && swapped.prediffer == QStringLiteral("le:1:ColumnRange(\"!2\")")
+					&& swapped.aligner == QStringLiteral("le:2:ColumnRange(\"!1\")|le:trim(Line)")
+					&& swapped.tablePropsRight.delimiter == ';' && swapped.tablePropsLeft.delimiter == ',',
+				"swapped: the layouts, and the pipelines' files 1 and 2");
+
+			// the aligner: the hunks follow the rows' pairing
+			write(lt, "id,name\n1,apple\n2,pear\n3,plum\n");
+			write(rt, "id,name\n11,apple\n13,plum\n");
+			lm::PatchFiles aligned;
+			aligned.lfile = lt;
+			aligned.rfile = rt;
+			lm::writePatchFile({ aligned }, tableSettings);
+			const QByteArray plain = read(out);
+			aligned.aligner = QStringLiteral("le:ColumnRange(\"!1\")");
+			aligned.tablePropsLeft = { true, ',', '"', true };
+			aligned.tablePropsRight = { true, ',', '"', true };
+			lm::writePatchFile({ aligned }, tableSettings);
+			const QByteArray byNames = read(out);
+			printf("  %s\n  %s\n", QByteArray(plain).replace('\n', "\\n").constData(),
+				QByteArray(byNames).replace('\n', "\\n").constData());
+			check(plain != byNames && byNames.contains("3d2\n< 2,pear\n")
+					&& byNames.contains("< 1,apple\n---\n> 11,apple\n")
+					&& byNames.contains("< 3,plum\n---\n> 13,plum\n"),
+				"the id excluded from the alignment: pear alone deleted, the others paired");
+			mgr->Set(OPT_PLUGINS_ENABLED, plugins);
+		}
+
 		// --- the open comparisons ---
 		{
 			const QString c = dir.filePath(QStringLiteral("left/y.txt"));
@@ -21680,8 +21762,32 @@ int main(int argc, char *argv[])
 			check(called && offered.size() == 2 && offered.at(0).lfile == a && offered.at(0).rfile == b
 					&& !offered.at(0).checked && offered.at(1).checked
 					&& offered.at(0).diffStatus == static_cast<int>(lm::DiffImage::TextDiff)
-					&& offered.at(1).diffStatus == static_cast<int>(lm::DiffImage::TextSame),
+					&& offered.at(1).diffStatus == static_cast<int>(lm::DiffImage::TextSame)
+					&& offered.at(0).prediffer.isEmpty() && !offered.at(0).tablePropsLeft.istable,
 				"every comparison in the list, the one in front checked");
+			{
+				// a table's pipelines and layouts go with it (#3839)
+				const QString lt = dir.filePath(QStringLiteral("left/u.csv"));
+				const QString rt = dir.filePath(QStringLiteral("right/u.csv"));
+				write(lt, "id,name\n1,apple\n");
+				write(rt, "id,name\n2,apple\n");
+				window.openTableComparison(lt, rt);
+				settle();
+				TableCompareView *table = window.findChild<TableCompareView *>();
+				if (table == nullptr)
+					return 2;
+				table->ignoreColumnInComparison(1, QString(), false);
+				table->excludeColumnFromAlignment(0, QStringLiteral("2"), false);
+				called = false;
+				generate->trigger();
+				const lm::PatchFiles tableItem = offered.value(2);
+				check(called && offered.size() == 3 && tableItem.lfile == lt
+						&& tableItem.prediffer == QStringLiteral("le:ColumnRange(\"!2\")")
+						&& tableItem.aligner == QStringLiteral("le:2:ColumnRange(\"!1\")")
+						&& tableItem.tablePropsLeft.istable && tableItem.tablePropsLeft.delimiter == ','
+						&& tableItem.tablePropsRight.istable,
+					"a table's item: its prediffer, its aligner and its layouts");
+			}
 			auto views = window.findChildren<FileCompareView *>();
 			if (views.isEmpty())
 				return 2;
@@ -23518,6 +23624,61 @@ int main(int argc, char *argv[])
 			view.resetIgnoredColumnsInComparison();
 			check(view.prediffPipelineForTest().isEmpty() && view.diffCount() == 1,
 				"Reset All takes both items");
+		}
+
+		// CMergeDoc::ExcludeColumnFromAlignment (#3777): the same
+		// expression in the aligner, which pairs the rows by the other
+		// columns; the column's differences stay shown
+		write(left, "id,name\n1,apple\n2,pear\n3,plum\n");
+		write(right, "id,name\n11,apple\n13,plum\n");
+		{
+			TableCompareView view;
+			QString error;
+			if (!view.compare(left, right, &error))
+				return 2;
+			const QStringList before = view.shownRowsForTest(1);
+			printf("  before: %s\n", qPrintable(before.join(QStringLiteral(" | "))));
+			{
+				QMenu menu;
+				view.buildHeaderMenu(0, -1, &menu);
+				check(menu.findChild<QMenu *>(QStringLiteral("excludeColumnFromAlignment")) != nullptr
+						&& !action(menu, "excludeColumnInAllPanes")->isEnabled()
+						&& !action(menu, "excludeColumnInThisPane")->isEnabled()
+						&& !action(menu, "excludeColumnHint")->isEnabled()
+						&& action(menu, "excludeColumnResetAll")->isEnabled()
+						&& action(menu, "excludeColumnHint")->text() == action(menu, "ignoreColumnHint")->text(),
+					"Exclude This Column from Alignment: as the Ignore, past the last column");
+			}
+			{
+				QMenu menu;
+				view.buildHeaderMenu(0, 0, &menu);
+				QAction *allPanes = action(menu, "excludeColumnInAllPanes");
+				check(allPanes->isEnabled(), "a column clicked can be excluded");
+				allPanes->trigger();
+			}
+			const QStringList leftRows = view.shownRowsForTest(0);
+			const QStringList rightRows = view.shownRowsForTest(1);
+			printf("  aligner: %s; %s / %s\n", qPrintable(view.alignPipeline()),
+				qPrintable(leftRows.join(QStringLiteral(" | "))), qPrintable(rightRows.join(QStringLiteral(" | "))));
+			check(view.alignPipeline() == QStringLiteral("le:ColumnRange(\"!1\")")
+					&& view.prediffPipelineForTest().isEmpty()
+					&& leftRows == QStringList({ QStringLiteral("1,apple"), QStringLiteral("2,pear"), QStringLiteral("3,plum") })
+					&& rightRows == QStringList({ QStringLiteral("11,apple"), QString(), QStringLiteral("13,plum") }),
+				"the id left out of the pairing: each name on the row of its own");
+			check(view.diffCount() >= 2 && view.cellDiffersForTest(1, 0, 0) && !view.cellDiffersForTest(1, 0, 1),
+				"the ids still differ, the names do not");
+			view.excludeColumnFromAlignment(1, QStringLiteral("2"), true);
+			check(view.alignPipeline() == QStringLiteral("le:ColumnRange(\"!1\")|le:2:ColumnRange(\"!2\")"),
+				"This Pane Only: an item for that file");
+			{
+				QMenu menu;
+				view.buildHeaderMenu(0, 0, &menu);
+				action(menu, "excludeColumnResetAll")->trigger();
+			}
+			check(view.alignPipeline().isEmpty() && view.shownRowsForTest(1) == before,
+				"Reset All: the rows paired as before");
+			check(!view.isModified() && read(right) == "id,name\n11,apple\n13,plum\n",
+				"the files stay as they were");
 		}
 
 		printf("ok: %d\n", ok);

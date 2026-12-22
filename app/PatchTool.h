@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "TableProps.h"
+
 class PatchDialog;
 class QWidget;
 
@@ -30,9 +32,18 @@ struct PatchFiles
 	QString pathRight; ///< its name in the patch, the path when empty
 	bool checked = true;
 	int diffStatus = -1; ///< the lm::DiffImage the list shows, -1 none
+	/** The comparison's prediffer and aligner pipelines (#3839), empty for
+	    none; upstream's unpacker is left out, as no comparison here
+	    unpacks its files. */
+	QString prediffer;
+	QString aligner;
+	/** Each side's table layout, as the engine reads it; no table when
+	    no comparison gave one (upstream leaves them unset). */
+	::TableProps tablePropsLeft{};
+	::TableProps tablePropsRight{};
 
-	/** PATCHFILES::swap_sides: the files and their names, not the title
-	    nor the image. */
+	/** PATCHFILES::swap_sides: the files and their names, the layouts and
+	    the pipelines' sides, not the title nor the image. */
 	void swapSides();
 };
 

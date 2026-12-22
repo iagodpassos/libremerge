@@ -5816,6 +5816,10 @@ Clique em Permitir para que ele abra a pasta mostrada, ou escolha uma pasta acim
         <translation>&amp;Restaurar Tudo</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translation>E&amp;xcluir Esta Coluna do Alinhamento</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translation>&amp;Filtrar por Esta Coluna</translation>
     </message>

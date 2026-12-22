@@ -6316,6 +6316,10 @@ Cliquez sur Autoriser pour qu&apos;il puisse ouvrir le dossier affiché, ou choi
         <translation>&amp;Tout réinitialiser</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translation>E&amp;xclure cette colonne de l&apos;alignement</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translation>&amp;Filtrer par cette colonne</translation>
     </message>

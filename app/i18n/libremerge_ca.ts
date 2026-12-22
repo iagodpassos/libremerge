@@ -6640,6 +6640,11 @@ Feu clic a Permet perquè pugui obrir la carpeta que es mostra, o trieu una carp
         <translation>&amp;Reinicialitza-ho tot</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>E&amp;xclude This Column from Alignment</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
         <translation>&amp;Filtra per aquesta columna</translation>

@@ -12,6 +12,8 @@
 #include "DiffWrapper.h"
 #include "DirItem.h"
 #include "DirTravel.h"
+#include "DiffList.h"
+#include "FileTransform.h"
 #include "FileTextEncoding.h"
 #include "OptionsDef.h"
 #include "OptionsMgr.h"
@@ -195,6 +197,19 @@ void PatchFiles::swapSides()
 {
 	std::swap(lfile, rfile);
 	std::swap(pathLeft, pathRight);
+	std::swap(tablePropsLeft, tablePropsRight);
+	if (!prediffer.isEmpty())
+	{
+		PrediffingInfo info(prediffer.toStdString());
+		info.SwapPanes(0, 1);
+		prediffer = QString::fromStdString(info.GetPluginPipeline());
+	}
+	if (!aligner.isEmpty())
+	{
+		AligningInfo info(aligner.toStdString());
+		info.SwapPanes(0, 1);
+		aligner = QString::fromStdString(info.GetPluginPipeline());
+	}
 }
 
 QStringList patchHistoryKeys()
@@ -245,6 +260,8 @@ PatchWriteResult writePatchFile(const QList<PatchFiles> &files, const PatchSetti
 		wrapper.SetCreatePatchFile(result);
 		wrapper.SetAppendFiles(append);
 		wrapper.SetPrediffer(nullptr);
+		wrapper.SetAligner(nullptr);
+		wrapper.EnablePlugins(GetOptionsMgr()->GetBool(OPT_PLUGINS_ENABLED));
 		wrapper.SetPatchOptions(&patchOptions);
 		wrapper.SetOptions(&diffOptions);
 	};
@@ -258,14 +275,26 @@ PatchWriteResult writePatchFile(const QList<PatchFiles> &files, const PatchSetti
 
 	for (const PatchFiles &item : files)
 	{
-		// a wrapper of its own for each pair: upstream's one wrapper keeps
-		// the binary flag of a pair, so every pair after a binary one was
-		// left out too
+		// a wrapper of its own for each pair, as upstream's one wrapper
+		// leaves nothing of a pair to the next one since it clears the
+		// binary flag on each run (647511f1c): the same patch either way
 		CDiffWrapper wrapper;
 		setUp(wrapper, true);
+		// the aligner runs with a list of differences only (#3839)
+		DiffList diffList;
+		wrapper.SetCreateDiffList(&diffList);
 		wrapper.SetPaths(PathContext(fileToOpen(item.lfile), fileToOpen(item.rfile)), false);
 		wrapper.SetAlternativePaths(PathContext(toEngine(item.pathLeft), toEngine(item.pathRight)));
 		wrapper.SetCompareFiles(PathContext(toEngine(item.lfile), toEngine(item.rfile)));
+		wrapper.SetTextForAutomaticPrediff(
+			toEngine(item.pathLeft.isEmpty() ? item.lfile : item.pathLeft) + _T("|")
+			+ toEngine(item.pathRight.isEmpty() ? item.rfile : item.pathRight));
+		wrapper.SetTableProps(0, item.tablePropsLeft);
+		wrapper.SetTableProps(1, item.tablePropsRight);
+		const PrediffingInfo prediffer(item.prediffer.toStdString());
+		const AligningInfo aligner(item.aligner.toStdString());
+		wrapper.SetPrediffer(item.prediffer.isEmpty() ? nullptr : &prediffer);
+		wrapper.SetAligner(item.aligner.isEmpty() ? nullptr : &aligner);
 		// a folder is no file to compare: Windows does not open it, and
 		// here diff would read it and stop the application
 		if (QFileInfo(item.lfile).isDir() || QFileInfo(item.rfile).isDir()

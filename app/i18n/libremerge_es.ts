@@ -6305,6 +6305,10 @@ Haga clic en Permitir para que pueda abrir la carpeta mostrada, o elija una carp
         <translation>&amp;Restablecer todo</translation>
     </message>
     <message>
+        <source>E&amp;xclude This Column from Alignment</source>
+        <translation>E&amp;xcluir esta columna de la alineación</translation>
+    </message>
+    <message>
         <source>&amp;Filter by This Column</source>
         <translation>&amp;Filtrar por esta columna</translation>
     </message>

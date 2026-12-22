@@ -1325,6 +1325,8 @@ bool TableCompareView::runDiff(QString *error)
 	wrapper.SetPaths(paths, true);
 	const PrediffingInfo prediffer(m_prediffPipeline.toStdString());
 	wrapper.SetPrediffer(&prediffer);
+	const AligningInfo aligner(m_alignPipeline.toStdString());
+	wrapper.SetAligner(&aligner);
 	for (int i = 0; i < m_paneCount; ++i)
 		wrapper.SetTableProps(i, lm::engineTableProps(m_sides[i].props));
 	wrapper.SetOptions(&options);
@@ -1720,6 +1722,29 @@ void TableCompareView::buildHeaderMenu(int side, int column, QMenu *menu)
 	QAction *reset = ignore->addAction(tr("&Reset All"));
 	reset->setObjectName(QStringLiteral("ignoreColumnResetAll"));
 	connect(reset, &QAction::triggered, this, &TableCompareView::resetIgnoredColumnsInComparison);
+	// OnUpdateExcludeColumnFromAlignment: as the Ignore's
+	QMenu *exclude = menu->addMenu(tr("E&xclude This Column from Alignment"));
+	exclude->setObjectName(QStringLiteral("excludeColumnFromAlignment"));
+	QAction *excludeAll = exclude->addAction(tr("In &All Panes"));
+	excludeAll->setObjectName(QStringLiteral("excludeColumnInAllPanes"));
+	excludeAll->setEnabled(canIgnore);
+	connect(excludeAll, &QAction::triggered, this, [this, column, adding]() {
+		excludeColumnFromAlignment(column, QString(), adding());
+	});
+	QAction *excludeThis = exclude->addAction(tr("In &This Pane Only (Column Not in Other Files)"));
+	excludeThis->setObjectName(QStringLiteral("excludeColumnInThisPane"));
+	excludeThis->setEnabled(canIgnore);
+	connect(excludeThis, &QAction::triggered, this, [this, side, column, adding]() {
+		excludeColumnFromAlignment(column, QString::number(side + 1), adding());
+	});
+	QAction *excludeHint = exclude->addAction(hint->text());
+	excludeHint->setObjectName(QStringLiteral("excludeColumnHint"));
+	excludeHint->setEnabled(false);
+	exclude->addSeparator();
+	QAction *excludeReset = exclude->addAction(tr("&Reset All"));
+	excludeReset->setObjectName(QStringLiteral("excludeColumnResetAll"));
+	connect(excludeReset, &QAction::triggered, this,
+		&TableCompareView::resetExcludedColumnsFromAlignment);
 	QMenu *filter = menu->addMenu(tr("&Filter by This Column"));
 	const struct { const char *text; const char *name; } kinds[] = {
 		{ QT_TR_NOOP("&Text..."), "filterColumnText" },
@@ -1754,24 +1779,32 @@ void TableCompareView::addColumnToDisplayFilter(int side, int column, int dataTy
 	applyDisplayFilter();
 }
 
-void TableCompareView::ignoreColumnInComparison(int column, const QString &panePrefix, bool add)
+namespace
+{
+
+/** MergeDoc.cpp's ToggleColumnExpressionInPipeline: a column left out by
+    a ColumnRange("!N") line expression of a pipeline, for every file (an
+    empty prefix) or for the files of the prefix ("2" the second); add
+    keeps the columns left out before. False, logged, when the pipeline
+    does not read. */
+bool toggleColumnExpressionInPipeline(String &pipeline, int column, const String &panePrefix, bool add)
 {
 	String errorMessage;
-	auto expressions = PluginForFile::ParsePluginPipeline(m_prediffPipeline.toStdString(), errorMessage);
+	auto expressions = PluginForFile::ParsePluginPipeline(pipeline, errorMessage);
 	if (!errorMessage.empty())
 	{
 		RootLogger::Error(errorMessage);
-		return;
+		return false;
 	}
 
 	uint8_t targetFlags = 0xff;
-	if (!panePrefix.isEmpty())
+	if (!panePrefix.empty())
 	{
 		targetFlags = 0;
-		for (const QChar ch : panePrefix)
+		for (const tchar_t ch : panePrefix)
 		{
-			if (ch >= QLatin1Char('1') && ch <= QLatin1Char('3'))
-				targetFlags |= 1 << (ch.unicode() - '1');
+			if (ch >= '1' && ch <= '3')
+				targetFlags |= 1 << (ch - '1');
 		}
 	}
 
@@ -1819,19 +1852,20 @@ void TableCompareView::ignoreColumnInComparison(int column, const QString &paneP
 			targetFlags, expressionPrefix + _T("!") + columnNumber + columnSuffix });
 	}
 
-	m_prediffPipeline = QString::fromStdString(PluginForFile::MakePluginPipeline(expressions));
-	// FlushAndRescan(true)
-	recompare();
+	pipeline = PluginForFile::MakePluginPipeline(expressions);
+	return true;
 }
 
-void TableCompareView::resetIgnoredColumnsInComparison()
+/** MergeDoc.cpp's RemoveColumnExpressionsFromPipeline: those expressions
+    gone from a pipeline. */
+bool removeColumnExpressionsFromPipeline(String &pipeline)
 {
 	String errorMessage;
-	const auto expressions = PluginForFile::ParsePluginPipeline(m_prediffPipeline.toStdString(), errorMessage);
+	const auto expressions = PluginForFile::ParsePluginPipeline(pipeline, errorMessage);
 	if (!errorMessage.empty())
 	{
 		RootLogger::Error(errorMessage);
-		return;
+		return false;
 	}
 	std::vector<PluginForFile::PipelineItem> updatedExpressions;
 	for (const auto &pipelineItem : expressions)
@@ -1845,8 +1879,52 @@ void TableCompareView::resetIgnoredColumnsInComparison()
 			continue;
 		updatedExpressions.push_back(pipelineItem);
 	}
-	m_prediffPipeline = QString::fromStdString(PluginForFile::MakePluginPipeline(updatedExpressions));
+	pipeline = PluginForFile::MakePluginPipeline(updatedExpressions);
+	return true;
+}
+
+} // namespace
+
+void TableCompareView::ignoreColumnInComparison(int column, const QString &panePrefix, bool add)
+{
+	String pipeline = m_prediffPipeline.toStdString();
+	if (!toggleColumnExpressionInPipeline(pipeline, column, panePrefix.toStdString(), add))
+		return;
+	m_prediffPipeline = QString::fromStdString(pipeline);
+	// FlushAndRescan(true)
 	recompare();
+}
+
+void TableCompareView::resetIgnoredColumnsInComparison()
+{
+	String pipeline = m_prediffPipeline.toStdString();
+	if (!removeColumnExpressionsFromPipeline(pipeline))
+		return;
+	m_prediffPipeline = QString::fromStdString(pipeline);
+	recompare();
+}
+
+void TableCompareView::excludeColumnFromAlignment(int column, const QString &panePrefix, bool add)
+{
+	String pipeline = m_alignPipeline.toStdString();
+	if (!toggleColumnExpressionInPipeline(pipeline, column, panePrefix.toStdString(), add))
+		return;
+	m_alignPipeline = QString::fromStdString(pipeline);
+	recompare();
+}
+
+void TableCompareView::resetExcludedColumnsFromAlignment()
+{
+	String pipeline = m_alignPipeline.toStdString();
+	if (!removeColumnExpressionsFromPipeline(pipeline))
+		return;
+	m_alignPipeline = QString::fromStdString(pipeline);
+	recompare();
+}
+
+::TableProps TableCompareView::currentTableProperties(int side) const
+{
+	return lm::engineTableProps(m_sides[side].props);
 }
 
 void TableCompareView::autoFitColumns()

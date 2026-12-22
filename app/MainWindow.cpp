@@ -2526,6 +2526,15 @@ void MainWindow::generatePatch()
 		item.checked = page == m_tabs->currentWidget();
 		const int diffs = file != nullptr ? file->diffCount() : table->diffCount();
 		item.diffStatus = static_cast<int>(diffs == 0 ? lm::DiffImage::TextSame : lm::DiffImage::TextDiff);
+		// the comparison's prediffer, aligner and table layouts (#3839):
+		// a table's ignored and excluded columns
+		if (table != nullptr)
+		{
+			item.prediffer = table->prediffPipeline();
+			item.aligner = table->alignPipeline();
+			item.tablePropsLeft = table->currentTableProperties(0);
+			item.tablePropsRight = table->currentTableProperties(1);
+		}
 		items.append(item);
 	}
 	if (modified)
