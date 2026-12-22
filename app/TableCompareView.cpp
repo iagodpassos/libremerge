@@ -118,6 +118,8 @@ quint64 cellKey(int row, int column)
 
 /** A row's header tells whether hidden rows follow the row. */
 constexpr int kBoundaryRole = Qt::UserRole + 1;
+/** ... and whether the side has no row there (LF_GHOST). */
+constexpr int kGhostRole = Qt::UserRole + 3;
 
 int rawCellCount(const QString &line, const lm::TableProps &props);
 
@@ -386,6 +388,17 @@ class RuledTableView : public QTableView
 public:
 	using QTableView::QTableView;
 
+	/** CCrystalTextView::SetGhostLineStyle, as the text panes have it:
+	    upstream's table is its text view. */
+	void setGhostLineStyle(int style)
+	{
+		if (style == m_ghostLineStyle)
+			return;
+		m_ghostLineStyle = style;
+		viewport()->update();
+	}
+	int ghostLineStyle() const { return m_ghostLineStyle; }
+
 protected:
 	void paintEvent(QPaintEvent *event) override
 	{
@@ -402,6 +415,23 @@ protected:
 		if (last < 0)
 			last = rows->rowCount() - 1;
 		QPainter painter(viewport());
+		if (m_ghostLineStyle == 1)
+		{
+			// DrawSingleLine's hatch over a ghost row, the whole of it,
+			// fixed to the table as it scrolls
+			const QPoint origin(columnViewportPosition(0), rowViewportPosition(0));
+			const int step = std::max(8, fontMetrics().height() / 2);
+			for (int row = first; row <= last; ++row)
+			{
+				if (!rows->headerData(row, Qt::Vertical, kGhostRole).toBool())
+					continue;
+				const QVariant background = rows->index(row, 0).data(Qt::BackgroundRole);
+				lm::drawHatch(painter, QRect(0, rowViewportPosition(row), viewport()->width(),
+						rowHeight(row)),
+					lm::ghostHatchColor(background.isValid() ? background.value<QColor>() : QColor()),
+					origin, step);
+			}
+		}
 		painter.setPen(palette().color(QPalette::Text));
 		for (int row = first; row <= last; ++row)
 		{
@@ -411,6 +441,9 @@ protected:
 			painter.drawLine(0, y, viewport()->width(), y);
 		}
 	}
+
+private:
+	int m_ghostLineStyle = 0;
 };
 
 /** The margin's part of that rule. */
@@ -744,6 +777,12 @@ public:
 	{
 		if (orientation == Qt::Vertical && role == kBoundaryRole)
 			return m_view->endsShownStretch(toViewRow(section));
+		if (orientation == Qt::Vertical && role == kGhostRole)
+		{
+			const int viewRow = toViewRow(section);
+			return viewRow >= 0 && viewRow < m_view->m_viewToReal[m_side].size()
+				&& m_view->m_viewToReal[m_side].at(viewRow) < 0;
+		}
 		if (role != Qt::DisplayRole)
 			return {};
 		if (orientation == Qt::Horizontal)
@@ -1030,7 +1069,11 @@ void TableCompareView::applyTheme()
 	pal.setColor(QPalette::Highlight, lm::syntaxColor(COLORINDEX_SELBKGND));
 	pal.setColor(QPalette::HighlightedText, lm::syntaxColor(COLORINDEX_SELTEXT));
 	for (QTableView *table : m_tables)
+	{
 		table->setPalette(pal);
+		// RefreshOptions
+		static_cast<RuledTableView *>(table)->setGhostLineStyle(lm::diffColors().deletedLineStyle);
+	}
 	m_status->setStyleSheet(dark
 		? QStringLiteral("QLabel { background: #2c2c2c; color: #b8b8b8; }")
 		: QStringLiteral("QLabel { background: #ececec; color: #303030; }"));

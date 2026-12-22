@@ -4753,6 +4753,10 @@ Checking binary identity...</source>
         <translation>无</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translation>删除行显示斜纹(&amp;H)</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translation>查看设置(&amp;S)...</translation>
     </message>

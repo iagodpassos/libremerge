@@ -138,11 +138,11 @@ comment, which Qt Linguist shows next to it:
 
 | Catalog | WinMerge's, unchanged | Fitted | LibreMerge's own | Left in English upstream | Changed in review |
 |---|---|---|---|---|---|
-| German | 921 | 243 | 272 | 0 | 4 |
-| Spanish | 902 | 257 | 272 | 9 | 0 |
-| Catalan | 564 | 249 | 272 | 355 | 0 |
-| French | 920 | 255 | 265 | 0 | 0 |
-| Simplified Chinese | 912 | 201 | 265 | 0 | 62 |
+| German | 922 | 243 | 272 | 0 | 4 |
+| Spanish | 903 | 257 | 272 | 9 | 0 |
+| Catalan | 564 | 249 | 272 | 356 | 0 |
+| French | 921 | 255 | 265 | 0 | 0 |
+| Simplified Chinese | 913 | 201 | 265 | 0 | 62 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says
@@ -348,7 +348,10 @@ upstream's rules: a line's background and text in a difference
 included), the word differences (`GetAdditionalTextBlocks`), the margin
 and its numbers (`DrawMargin`), the folder items by result
 (`CDirView::GetColors`, `OPT_DIRCLR_USE_COLORS`), the location pane on
-`COLORINDEX_WHITESPACE`. Where Windows is in upstream's way:
+`COLORINDEX_WHITESPACE`, the hatch over the ghost lines of the text and
+table panes and of the HTML report (`DrawSingleLine`, `DrawHatch`,
+`OPT_DELETED_LINE_STYLE`, on as upstream's starts). Where Windows is in
+upstream's way:
 
 - `GetSysColor` (`ports/posix_compat.h`, the indexes in
   `ports/windows.h`) is answered by the application: the scheme's own

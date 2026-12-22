@@ -121,6 +121,11 @@ public:
 	/** WinMerge's View Whitespace (CCrystalTextView::SetViewTabs): a
 	    tab's and a space's glyph over them, as the text is painted. */
 	void setViewWhitespace(bool on);
+	/** CCrystalTextView::SetGhostLineStyle: 1 hatches the ghost lines
+	    (Colors > Differences' "Hatch deleted lines"), 0 leaves them plain,
+	    as the pane starts. */
+	void setGhostLineStyle(int style);
+	int ghostLineStyle() const { return m_ghostLineStyle; }
 	/** View EOL (SetViewEols): the glyph a line's ending shows as, from
 	    this function, none where it gives an empty text; without a
 	    function, none at all. */
@@ -210,6 +215,7 @@ protected:
 	void paintEvent(QPaintEvent *event) override;
 	void scrollContentsBy(int dx, int dy) override;
 	void paintWhitespace(QPaintEvent *event);
+	void paintGhostHatch(QPaintEvent *event);
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void resizeEvent(QResizeEvent *event) override;
@@ -302,6 +308,7 @@ private:
 	int m_lastCursorPosition = 0;
 	std::function<void(QMenu *)> m_contextMenuHook;
 	bool m_viewWhitespace = false;
+	int m_ghostLineStyle = 0;
 	std::function<QString(const QTextBlock &)> m_eolGlyphOf;
 	QHash<int, QColor> m_lineColors;
 	QList<int> m_lineNumbers;

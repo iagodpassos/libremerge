@@ -758,6 +758,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestMerge3Opt(QStringLiteral("selftest-merge3"),
 		QStringLiteral("3-way: merge left into middle, then middle into right, and verify (for testing)"));
 	parser.addOption(selftestMerge3Opt);
+	QCommandLineOption selftestGhostHatchOpt(QStringLiteral("selftest-ghost-hatch"),
+		QStringLiteral("The hatch over the ghost lines of the text and table panes (for testing)"));
+	parser.addOption(selftestGhostHatchOpt);
 	QCommandLineOption selftestAutoMergeOpt(QStringLiteral("selftest-auto-merge"),
 		QStringLiteral("Merge > Auto Merge and -al/-am/-ar in text, table and image windows (for testing)"));
 	parser.addOption(selftestAutoMergeOpt);
@@ -9443,6 +9446,12 @@ int main(int argc, char *argv[])
 			useDiffText->click();
 			check(diffText->isVisible() && diffText->colorRef() == 0, "ticked again: black");
 			useDiffText->click();
+			// "Hatch deleted lines" (#3810), on as upstream starts
+			QCheckBox *hatch = box(page, QStringLiteral("hatchDeletedLines"));
+			check(hatch->isChecked() && mgr->GetInt(OPT_DELETED_LINE_STYLE) == 1
+					&& hatch->text() == OptionsDialog::tr("&Hatch deleted lines"),
+				"Hatch deleted lines: on, as the option starts");
+			hatch->click();
 
 			// Syntax
 			dialog.selectCategoryForTest(15);
@@ -9513,6 +9522,10 @@ int main(int argc, char *argv[])
 		}
 		check(lm::diffColors().diff == QColor(10, 20, 30) && !lm::diffColors().diffText.isValid(),
 			"OK: the difference's colors, its text the line's own");
+		check(mgr->GetInt(OPT_DELETED_LINE_STYLE) == 0 && lm::diffColors().deletedLineStyle == 0,
+			"the hatch off: Settings/DeletedLineStyle 0");
+		mgr->SaveOption(OPT_DELETED_LINE_STYLE, 1);
+		lm::reloadColors();
 		check(lm::syntaxColor(COLORINDEX_KEYWORD) == QColor(1, 2, 3) && !lm::syntaxBold(COLORINDEX_KEYWORD),
 			"the keywords' color, not bold");
 		check(!mgr->GetBool(OPT_CLR_DEFAULT_TEXT_COLORING) && lm::syntaxColor(COLORINDEX_BKGND) == QColor(40, 50, 60),
@@ -9899,6 +9912,7 @@ int main(int argc, char *argv[])
 			check(text.startsWith("[WinMerge]\n") && text.contains("\nSettings/DifferenceColor=")
 					&& text.contains("\nDefaultSyntaxColors/Values=27\n")
 					&& text.contains("\nCustom Colors/15=") && text.contains("\nSettings/SysColorHookEnabled=0\n")
+					&& text.contains("\nSettings/DeletedLineStyle=1\n")
 					&& !text.contains("DefaultTextColoring"),
 				"Save current scheme: the colors in the user's folder, .ini added");
 			check(light->findText(QStringLiteral("Mine")) >= 0
@@ -21776,8 +21790,32 @@ int main(int argc, char *argv[])
 				&& page.contains(QStringLiteral(">&nbsp;&amp; &lt;x&gt;</span>"))
 				// (a scheme may leave the text's color to the syntax's, as VS Dark does)
 				&& page.contains(QStringLiteral("<td class=\"ln\"></td><td ")
-					+ R::htmlAttribute(R::NormalText, R::Bkgnd, C.diffText, C.diffDeleted) + QLatin1Char('>')),
+					+ R::htmlAttribute(R::NormalText, R::Bkgnd, C.diffText, C.diffDeleted, true)
+					+ QLatin1Char('>')),
 			"lines: common in classes, an anchor on the difference, a filler");
+		{
+			// the ghost lines' hatch (#3810): td.gl's stripes in the normal
+			// text's color, the filler's cell marked; once off, no stripes,
+			// the cell marked still (GetHTMLLine's bGhostLine asks no option)
+			const QColor normal = R::colorOf(R::NormalText);
+			const QString stripes = QStringLiteral("td.gl { background-image: repeating-linear-gradient("
+				"-45deg, transparent 0px, transparent calc(0.4714em - 2px), rgba(%1, %2, %3, 0.10) "
+				"calc(0.4714em - 2px), rgba(%1, %2, %3, 0.10) 0.4714em); }\n")
+				.arg(normal.red()).arg(normal.green()).arg(normal.blue());
+			const bool on = page.count(stripes) == 1 && page.count(QStringLiteral(" class=\"gl\"")) == 1
+				&& R::htmlAttribute(R::NormalText, R::Bkgnd, QColor(), QColor(), true)
+					== QStringLiteral("class=\"sf3b2\"");
+			GetOptionsMgr()->SaveOption(OPT_DELETED_LINE_STYLE, 0);
+			lm::reloadColors();
+			const QString off = dir.filePath(QStringLiteral("off.html"));
+			check(lm::writeFileReport({ &text }, off, options, &error), "the report without the hatch written");
+			const QString plain = read(off);
+			GetOptionsMgr()->SaveOption(OPT_DELETED_LINE_STYLE, 1);
+			lm::reloadColors();
+			check(on && !plain.contains(QStringLiteral("td.gl"))
+					&& plain.count(QStringLiteral(" class=\"gl\"")) == 1,
+				"ghost lines: td.gl and the filler's class=\"gl\", no td.gl with the hatch off");
+		}
 		check(page.count(QStringLiteral("class=\"sf3b2\"")) > 0 && page.count(QStringLiteral(".sf3b2 {")) == 1
 				&& !page.contains(QStringLiteral("data-group")),
 			"the styles once; no scroll script without a table or an image");
@@ -24393,6 +24431,154 @@ int main(int argc, char *argv[])
 			&& view.diffCount() == 0;
 		printf("merged ok: %d, undone: %d, redone: %d\n", ok, undone, redone);
 		return (ok && undone && redone) ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestGhostHatchOpt))
+	{
+		// WinMerge's hatch over the ghost lines (#3810, DrawSingleLine and
+		// DrawHatch): "/" lines a tenth of the way from the background to
+		// the text, over the whole line, fixed to the text as it scrolls;
+		// none with Colors > Differences' "Hatch deleted lines" off
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-62s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [&dir](const char *name, const QByteArray &bytes)
+		{
+			const QString path = dir.filePath(QString::fromLatin1(name));
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+			return path;
+		};
+		const auto settle = []()
+		{
+			for (int i = 0; i < 10; ++i)
+			{
+				QThread::msleep(10);
+				QCoreApplication::processEvents();
+			}
+		};
+		COptionsMgr *mgr = GetOptionsMgr();
+		if (mgr == nullptr)
+			return 2;
+		lm::Theme::instance()->setMode(lm::ThemeMode::Light);
+		lm::importColorScheme(lm::ColorSchemes::path(QStringLiteral("Default")));
+		lm::setColorsAreDark(false);
+		mgr->SaveOption(OPT_DELETED_LINE_STYLE, 1);
+		lm::reloadColors();
+		const QColor hatch = lm::ghostHatchColor(lm::diffColors().diffDeleted);
+		// the x of the hatch's pixels along a row of an image
+		const auto hatchAt = [&hatch](const QImage &image, int y, int from = 0) {
+			QList<int> xs;
+			for (int x = from; x < image.width(); ++x)
+				if (image.pixelColor(x, y) == hatch)
+					xs.append(x);
+			return xs;
+		};
+		const QString longLine = QString(300, QLatin1Char('x'));
+		const QString left = write("l.txt", (longLine + QStringLiteral("\nold\nend\n")).toUtf8());
+		const QString right = write("r.txt", (longLine + QStringLiteral("\nnew\nadded\nend\n")).toUtf8());
+		printf("  the hatch: %s over %s\n", qPrintable(hatch.name()),
+			qPrintable(lm::diffColors().diffDeleted.name()));
+		check(hatch == lm::intermediateColor(lm::syntaxColor(COLORINDEX_NORMALTEXT),
+				lm::diffColors().diffDeleted, 0.1f) && hatch != lm::diffColors().diffDeleted,
+			"its color: a tenth of the way to the text's");
+		{
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ left, right }, &error))
+				return 2;
+			view.resize(900, 400);
+			view.show();
+			settle();
+			DiffTextEdit *pane = view.paneForTest(0);
+			const QTextBlock ghost = pane->document()->findBlockByNumber(2);
+			const QTextBlock real = pane->document()->findBlockByNumber(1);
+			const QRect ghostRow = pane->cursorRect(QTextCursor(ghost));
+			const QRect realRow = pane->cursorRect(QTextCursor(real));
+			const int y = ghostRow.top() + ghostRow.height() / 2;
+			const QImage before = pane->viewport()->grab().toImage();
+			const QList<int> xs = hatchAt(before, y);
+			const int step = std::max(8, pane->fontMetrics().height() / 2);
+			printf("  ghost row at %d, %lld hatch pixels on it, the first at %d\n", y,
+				static_cast<long long>(xs.size()), xs.value(0, -1));
+			check(isGhostBlock(ghost) && pane->ghostLineStyle() == 1 && xs.size() >= 10
+					&& hatchAt(before, realRow.top() + realRow.height() / 2).isEmpty(),
+				"a ghost line hatched across the pane, a real line not");
+			bool spaced = xs.size() >= 2;
+			for (int i = 1; spaced && i < xs.size(); ++i)
+				spaced = xs.at(i) - xs.at(i - 1) >= 4;
+			check(spaced, "thin lines apart, not a fill");
+			check(hatchAt(before, y - 1).value(0, -1) == xs.value(0) + 1
+					|| hatchAt(before, y - 1).value(0, -1) == xs.value(0) + 1 - step,
+				"the lines lean as a slash: one row up, one pixel right");
+			pane->horizontalScrollBar()->setValue(3);
+			settle();
+			const QImage after = pane->viewport()->grab().toImage();
+			const QList<int> moved = hatchAt(after, y);
+			int follows = 0;
+			for (const int x : moved)
+				if (xs.contains(x + 3))
+					++follows;
+			printf("  scrolled by 3: %lld hatch pixels, %d of them 3 to the left\n",
+				static_cast<long long>(moved.size()), follows);
+			check(pane->horizontalScrollBar()->value() == 3 && moved != xs
+					&& follows * 10 >= static_cast<int>(moved.size()) * 8,
+				"scrolled sideways: the hatch moves with the text");
+		}
+		{
+			mgr->SaveOption(OPT_DELETED_LINE_STYLE, 0);
+			lm::reloadColors();
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ left, right }, &error))
+				return 2;
+			view.resize(900, 400);
+			view.show();
+			settle();
+			DiffTextEdit *pane = view.paneForTest(0);
+			const QRect ghostRow = pane->cursorRect(QTextCursor(pane->document()->findBlockByNumber(2)));
+			const QImage image = pane->viewport()->grab().toImage();
+			check(pane->ghostLineStyle() == 0
+					&& hatchAt(image, ghostRow.top() + ghostRow.height() / 2).isEmpty(),
+				"Hatch deleted lines off: the ghost line plain");
+			mgr->SaveOption(OPT_DELETED_LINE_STYLE, 1);
+			lm::reloadColors();
+		}
+		{
+			// the table: its ghost rows, as upstream's table is its text view
+			const QString tableLeft = write("l.csv", "id,v\n1,a\n3,c\n");
+			const QString tableRight = write("r.csv", "id,v\n1,a\n2,b\n3,c\n");
+			TableCompareView table;
+			QString error;
+			if (!table.compare({ tableLeft, tableRight }, &error))
+				return 2;
+			table.resize(900, 400);
+			table.show();
+			settle();
+			QTableView *grid = table.tableForTest(0);
+			int ghostRow = -1;
+			// (a filler row's number is blank)
+			for (int row = 0; row < grid->model()->rowCount(); ++row)
+				if (grid->model()->headerData(row, Qt::Vertical, Qt::DisplayRole).toString().trimmed().isEmpty())
+					ghostRow = row;
+			const QImage image = grid->viewport()->grab().toImage();
+			const QRect ghostRect = grid->visualRect(grid->model()->index(ghostRow, 0));
+			const QRect realRect = grid->visualRect(grid->model()->index(0, 0));
+			const QList<int> xs = hatchAt(image, ghostRect.center().y());
+			printf("  table: ghost row %d, %lld hatch pixels\n", ghostRow, static_cast<long long>(xs.size()));
+			check(ghostRow >= 0 && xs.size() >= 10 && hatchAt(image, realRect.center().y()).isEmpty(),
+				"a table's ghost row hatched, a real row not");
+		}
+		printf("ghost hatch: %s\n", ok ? "ok" : "FAILED");
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestAutoMergeOpt))

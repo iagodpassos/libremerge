@@ -4757,6 +4757,10 @@ Die binäre Übereinstimmung wird geprüft...</translation>
         <translation>keine</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translation>Gelöschte Zeilen sc&amp;hraffieren</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translation>&amp;Einstellungen...</translation>
     </message>

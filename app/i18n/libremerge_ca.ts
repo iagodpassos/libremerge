@@ -5062,6 +5062,11 @@ S&apos;està comprovant la identitat binària...</translation>
         <translation>cap</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>&amp;Hatch deleted lines</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translatorcomment>After WinMerge&apos;s &quot;View &amp;Settings...&quot;.</translatorcomment>
         <translation>Opcions de &amp;visualització...</translation>

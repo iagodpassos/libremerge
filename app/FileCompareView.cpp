@@ -4049,6 +4049,8 @@ void FileCompareView::applyTheme()
 	for (int i = 0; i < 3; ++i)
 	{
 		m_panes[i]->setPalette(pal);
+		// RefreshOptions: the panes' ghost lines, not the diff pane's
+		m_panes[i]->setGhostLineStyle(lm::diffColors().deletedLineStyle);
 		m_diffPaneEdits[i]->setPalette(pal);
 		m_posLabels[i]->setStyleSheet(statusStyle);
 		m_encLabels[i]->setStyleSheet(statusStyle);

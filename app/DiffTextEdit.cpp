@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "DiffTextEdit.h"
+#include "ColorSettings.h"
 
 #include "FindText.h"
 #include "Theme.h"
@@ -965,6 +966,40 @@ void DiffTextEdit::setViewWhitespace(bool on)
 	viewport()->update();
 }
 
+void DiffTextEdit::setGhostLineStyle(int style)
+{
+	if (style == m_ghostLineStyle)
+		return;
+	m_ghostLineStyle = style;
+	viewport()->update();
+}
+
+void DiffTextEdit::paintGhostHatch(QPaintEvent *event)
+{
+	QPainter painter(viewport());
+	const QPointF offset = contentOffset();
+	const int width = viewport()->width();
+	for (QTextBlock block = firstVisibleBlock(); block.isValid(); block = block.next())
+	{
+		const QRectF geometry = blockBoundingGeometry(block).translated(offset);
+		if (geometry.top() > event->rect().bottom())
+			break;
+		if (!block.isVisible() || !isGhostBlock(block) || geometry.bottom() < event->rect().top())
+			continue;
+		// the line's rows, its blank ones of wrap mode included
+		const QRect rect(0, qRound(geometry.top()), width, qRound(geometry.height()));
+		const qreal row = m_layout->rowHeight(block);
+		const QBrush background = lineBackground(block);
+		const QColor hatch = lm::ghostHatchColor(
+			background.style() != Qt::NoBrush ? background.color() : QColor());
+		// fixed to the text: the origin the document's first row has,
+		// scrolled (-m_nOffsetChar * nCharWidth, -m_nTopSubLine * GetLineHeight())
+		const QPoint origin(qRound(offset.x()),
+			qRound(geometry.top() - block.firstLineNumber() * row));
+		lm::drawHatch(painter, rect, hatch, origin, std::max(8, qRound(row) / 2));
+	}
+}
+
 void DiffTextEdit::setEolGlyphs(std::function<QString(const QTextBlock &block)> glyphOf)
 {
 	m_eolGlyphOf = std::move(glyphOf);
@@ -1370,6 +1405,9 @@ void DiffTextEdit::paintEvent(QPaintEvent *event)
 	}
 	if (m_viewWhitespace || m_eolGlyphOf)
 		paintWhitespace(event);
+	// DrawSingleLine ends a ghost line with its hatch, over all of it
+	if (m_ghostLineStyle == 1)
+		paintGhostHatch(event);
 	if (m_hasHiddenLines)
 	{
 		// CCrystalTextView draws a boundary under each shown line that

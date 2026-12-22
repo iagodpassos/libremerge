@@ -174,6 +174,7 @@ run_one selftest-image "$TMP/left.png" "$TMP/right.png"
 run_one selftest-image "$TMP/big.png" "$TMP/small.png"
 run_one selftest-merge3 "$TMP/w3a.txt" "$TMP/w3b.txt" "$TMP/w3c.txt"
 run_one selftest-auto-merge
+run_one selftest-ghost-hatch
 
 echo "== $fails failure(s)"
 exit "$((fails > 0 ? 1 : 0))"

@@ -5148,6 +5148,10 @@ $linenum: Número da linha atual do cursor</translation>
         <translation>nenhum</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translation>&amp;Hachurar linhas apagadas</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translation>Visualizar &amp;Configurações...</translation>
     </message>

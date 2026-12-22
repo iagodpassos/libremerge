@@ -4752,6 +4752,10 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>aucun</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translation>&amp;Hachurer les lignes supprimées</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translation>Paramètre&amp;s d&apos;affichage...</translation>
     </message>

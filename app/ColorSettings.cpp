@@ -8,6 +8,9 @@
 
 #include "Theme.h"
 
+#include <QPainter>
+#include <QPen>
+
 #include <algorithm>
 #include <map>
 #include <set>
@@ -337,6 +340,7 @@ void reloadColors()
 	d.selWordDiff = of(colors.clrSelWordDiff);
 	d.selWordDiffDeleted = of(colors.clrSelWordDiffDeleted);
 	d.selWordDiffText = of(colors.clrSelWordDiffText);
+	d.deletedLineStyle = colors.nDeletedLineStyle;
 
 	DIRCOLORSETTINGS dirColors;
 	Options::DirColors::Load(mgr, dirColors);
@@ -358,6 +362,51 @@ void reloadColors()
 const DiffColors &diffColors()
 {
 	return cache().diff;
+}
+
+QColor intermediateColor(const QColor &a, const QColor &b, float ratio)
+{
+	const auto mix = [ratio](int p, int q) {
+		return static_cast<uint8_t>(static_cast<int8_t>((p - q) * ratio) + q);
+	};
+	return QColor(mix(a.red(), b.red()), mix(a.green(), b.green()), mix(a.blue(), b.blue()));
+}
+
+QColor ghostHatchColor(const QColor &background)
+{
+	return intermediateColor(syntaxColor(COLORINDEX_NORMALTEXT),
+		background.isValid() ? background : syntaxColor(COLORINDEX_WHITESPACE), 0.1f);
+}
+
+void drawHatch(QPainter &painter, const QRect &rect, const QColor &color, const QPoint &origin,
+	int step)
+{
+	step = std::max(step, 4);
+	painter.save();
+	painter.setClipRect(rect, Qt::IntersectClip);
+	painter.setRenderHint(QPainter::Antialiasing, false);
+	painter.setPen(QPen(color, std::max(1, step / 8)));
+	// GDI's right and bottom, past the rect
+	const int left = rect.left();
+	const int top = rect.top();
+	const int right = rect.left() + rect.width();
+	const int bottom = rect.top() + rect.height();
+	const int originSum = origin.x() + origin.y();
+	const int start = left + top;
+	const int rem = ((start - originSum) % step + step) % step;
+	int c = start - rem;
+	if (c < start)
+		c += step;
+	for (; c <= right + bottom; c += step)
+	{
+		const int y0 = std::max(top, c - right);
+		const int y1 = std::min(bottom, c - left);
+		// MoveTo(c - y1, y1), LineTo(c - y0 + 1, y0 - 1), the last point
+		// GDI leaves out
+		if (y0 <= y1)
+			painter.drawLine(c - y1, y1, c - y0, y0);
+	}
+	painter.restore();
 }
 
 const DirColors &dirColors()

@@ -7,6 +7,10 @@
 #include <QString>
 #include <QStringList>
 
+class QPainter;
+class QPoint;
+class QRect;
+
 namespace lm
 {
 
@@ -25,6 +29,9 @@ struct DiffColors
 	QColor selSnp, selSnpDeleted, selSnpText;
 	QColor wordDiff, wordDiffDeleted, wordDiffText;
 	QColor selWordDiff, selWordDiffDeleted, selWordDiffText;
+	/** OPT_DELETED_LINE_STYLE (nDeletedLineStyle): 0 none, 1 a hatch over
+	    the ghost lines (WinMerge's #3810). */
+	int deletedLineStyle = 1;
 };
 
 /** WinMerge's DIRCOLORSETTINGS (Options::DirColors), with whether the
@@ -55,6 +62,18 @@ const DirColors &dirColors();
     that follow the system (IsThemeableColorIndex), are the system's. */
 QColor syntaxColor(int colorIndex);
 bool syntaxBold(int colorIndex);
+/** CEColor::GetIntermediateColor: ratio of the way from b to a, each
+    channel's step truncated to a signed byte as upstream's is. */
+QColor intermediateColor(const QColor &a, const QColor &b, float ratio);
+/** The ghost lines' hatch (CCrystalTextView::DrawSingleLine): a tenth of
+    the way from the background to the text's color. background: the
+    line's, invalid where it has none (then COLORINDEX_WHITESPACE). */
+QColor ghostHatchColor(const QColor &background);
+/** CCrystalRendererGDI::DrawHatch: parallel "/" lines x + y = c over
+    rect, c stepping by step from origin's x + y, so that the pattern stays
+    put on the text as it scrolls. */
+void drawHatch(QPainter &painter, const QRect &rect, const QColor &color, const QPoint &origin,
+	int step);
 /** The background of what a marker marks (COLORINDEX_MARKERBKGND0 to 3:
     the search's, then the Marker dialog's three). */
 QColor markerColor(int color);

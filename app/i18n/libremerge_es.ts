@@ -4760,6 +4760,10 @@ Comprobando la identidad binaria...</translation>
         <translation>ninguno/a</translation>
     </message>
     <message>
+        <source>&amp;Hatch deleted lines</source>
+        <translation>&amp;Sombrear las líneas eliminadas</translation>
+    </message>
+    <message>
         <source>View &amp;Settings...</source>
         <translation>Ver Confi&amp;guración...</translation>
     </message>

@@ -301,6 +301,7 @@ private:
 	QList<QPair<QCheckBox *, lm::ColorButton *>> m_mergeTextColors;
 	QList<ColorBinding> m_dirColorBindings;
 	QCheckBox *m_chkUseDirColors = nullptr;
+	QCheckBox *m_chkHatchDeleted = nullptr; // Differences: IDC_HATCH_DELETED_LINES
 	// Colors > Syntax, Text and Markers edit a copy of the editor's colors,
 	// saved with OK (CPreferencesDlg::m_pSyntaxColors)
 	std::unique_ptr<SyntaxColors> m_syntaxColors;

@@ -198,7 +198,9 @@ QString cellOpen(const R::HtmlLine &line, const QString &tag, int column)
 	QString out = QLatin1Char('<') + tag + QLatin1Char(' ');
 	if (column + 1 == line.columnCount && line.columnCountMax - column > 1)
 		out += QStringLiteral("colspan=\"%1\" ").arg(line.columnCountMax - column);
-	return out + R::htmlAttribute(R::NormalText, R::Bkgnd, line.text, line.background)
+	// the first cell of a ghost line is the one marked, as upstream's
+	return out + R::htmlAttribute(R::NormalText, R::Bkgnd, line.text, line.background,
+			column == 0 && line.ghost)
 		+ QStringLiteral("><code>");
 }
 
@@ -650,10 +652,20 @@ QString htmlStyles()
 	styles += QStringLiteral(".cn {text-align: center; word-break: normal; color: %1; background-color: %2;}\n"
 		".ln {text-align: right; word-break: normal; color: %1; background-color: %2;}\n")
 		.arg(normal, margin);
+	if (diffColors().deletedLineStyle == 1)
+	{
+		const QColor text = rgbOf(colorOf(NormalText));
+		const QString rgba = QStringLiteral("rgba(%1, %2, %3, 0.10)")
+			.arg(text.red()).arg(text.green()).arg(text.blue());
+		styles += QStringLiteral("td.gl { background-image: repeating-linear-gradient(-45deg, "
+			"transparent 0px, transparent calc(0.4714em - 2px), %1 calc(0.4714em - 2px), "
+			"%1 0.4714em); }\n").arg(rgba);
+	}
 	return styles;
 }
 
-QString htmlAttribute(int colorIndex, int bgColorIndex, const QColor &text, const QColor &background)
+QString htmlAttribute(int colorIndex, int bgColorIndex, const QColor &text, const QColor &background,
+	bool ghostLine)
 {
 	const bool forceText = !text.isValid() || (colorIndex & kApplyForce) != 0;
 	const bool forceBack = !background.isValid() || (bgColorIndex & kApplyForce) != 0;
@@ -669,7 +681,10 @@ QString htmlAttribute(int colorIndex, int bgColorIndex, const QColor &text, cons
 	attribute += QStringLiteral("background-color: ") + hex(back) + QStringLiteral("; ");
 	if (syntaxBold(colorIndex & ~kColorMask))
 		attribute += QStringLiteral("font-weight: bold; ");
-	return attribute + QStringLiteral("\"");
+	attribute += QStringLiteral("\"");
+	if (ghostLine)
+		attribute += QStringLiteral(" class=\"gl\"");
+	return attribute;
 }
 
 QString columnName(int column)
@@ -781,7 +796,8 @@ QString htmlLine(const HtmlLine &line, const QString &tag)
 		return html + QStringLiteral("</code></") + tag + QStringLiteral(">");
 	}
 	html += QLatin1Char('<') + tag + QLatin1Char(' ')
-		+ htmlAttribute(NormalText, Bkgnd, line.text, line.background) + QStringLiteral("><code>");
+		+ htmlAttribute(NormalText, Bkgnd, line.text, line.background, line.ghost)
+		+ QStringLiteral("><code>");
 	size_t i = 0;
 	for (; i + 1 < blocks.size(); ++i)
 	{
@@ -1022,6 +1038,7 @@ bool FileCompareView::generateReport(lm::ReportContext &context)
 		const QTextBlock textBlock = docs[p]->findBlockByNumber(v);
 		const bool ghost = ghostAt(p, v);
 		lm::report::HtmlLine line;
+		line.ghost = ghost;
 		line.chars = textBlock.text();
 		line.textLength = static_cast<int>(line.chars.size());
 		line.length = line.textLength;
@@ -1238,6 +1255,7 @@ bool TableCompareView::generateReport(lm::ReportContext &context)
 
 			lm::report::HtmlLine line;
 			line.table = true;
+			line.ghost = real < 0;
 			line.chars = rawLine(real);
 			line.textLength = line.length = static_cast<int>(line.chars.size());
 			line.delimiter = delimiter;

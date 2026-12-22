@@ -1095,6 +1095,13 @@ QWidget *OptionsDialog::buildMergeColorsPage()
 		});
 		++r;
 	}
+	// IDC_HATCH_DELETED_LINES (#3810), under the colors: the ghost lines'
+	// hatch (OPT_DELETED_LINE_STYLE, 1 or 0)
+	m_chkHatchDeleted = new QCheckBox(tr("&Hatch deleted lines"), page);
+	m_chkHatchDeleted->setObjectName(QStringLiteral("hatchDeletedLines"));
+	connect(m_chkHatchDeleted, &QCheckBox::clicked, this, [this]() { m_colorsChanged = true; });
+	grid->addWidget(m_chkHatchDeleted, r, 0, 1, 6);
+	++r;
 	grid->setColumnStretch(5, 1);
 	grid->setRowStretch(r, 1);
 	return page;
@@ -1349,6 +1356,7 @@ void OptionsDialog::loadColorPages()
 	for (const ColorBinding &binding : m_mergeColorBindings)
 		binding.button->setColorRef(mgr->GetInt(binding.option));
 	updateTextColorButtons();
+	m_chkHatchDeleted->setChecked(mgr->GetInt(OPT_DELETED_LINE_STYLE) == 1);
 	for (auto it = m_syntaxButtons.cbegin(); it != m_syntaxButtons.cend(); ++it)
 	{
 		it.value()->setColorRef(colorRefOf(m_syntaxColors->GetColor(it.key())));
@@ -1388,6 +1396,7 @@ void OptionsDialog::saveColorPages()
 		return;
 	for (const ColorBinding &binding : m_mergeColorBindings)
 		mgr->SaveOption(binding.option, binding.button->colorRef());
+	mgr->SaveOption(OPT_DELETED_LINE_STYLE, m_chkHatchDeleted->isChecked() ? 1 : 0);
 	mgr->SaveOption(OPT_CLR_DEFAULT_TEXT_COLORING, !m_chkCustomTextColors->isChecked());
 	Options::SyntaxColors::Save(mgr, m_syntaxColors.get());
 	mgr->SaveOption(OPT_DIRCLR_USE_COLORS, m_chkUseDirColors->isChecked());

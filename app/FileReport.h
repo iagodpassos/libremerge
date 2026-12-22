@@ -120,12 +120,13 @@ QColor intermediateColor(const QColor &a, const QColor &b, float ratio);
     markers' colors. */
 QColor colorOf(int colorIndex);
 /** GetHTMLStyles: the classes of every color pair, and the line
-    numbers' and column names'. */
+    numbers' and column names'; with the ghost lines hatched
+    (OPT_DELETED_LINE_STYLE), td.gl's stripes. */
 QString htmlStyles();
 /** GetHTMLAttribute: a class when the line has no colors of its own, a
-    style otherwise. */
+    style otherwise, which a ghost line's cell follows with class="gl". */
 QString htmlAttribute(int colorIndex, int bgColorIndex, const QColor &text,
-	const QColor &background);
+	const QColor &background, bool ghostLine = false);
 /** GetColumnName: A, B, ... Z, AA, ... */
 QString columnName(int column);
 
@@ -141,6 +142,7 @@ struct HtmlLine
 	bool viewEols = false;
 	QColor text;         ///< the line's colors (GetLineColors), none invalid
 	QColor background;
+	bool ghost = false;  ///< LF_GHOST
 	TextBlocks blocks;
 	// the table's
 	bool table = false;
