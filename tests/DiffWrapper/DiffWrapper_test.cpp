@@ -904,6 +904,9 @@ TEST(DiffWrapper, RunFileDiff_Aligner)
 
 TEST(DiffWrapper, RunFileDiff_Aligner_NoDiff)
 {
+	// LibreMerge: upstream leaves this out and passes only after the tests
+	// above ran in the same process; ctest runs each test in its own
+	initOptions();
 	// LibreMerge: not wide, a String holds UTF-8 here
 	{
 		String leftText = R"(int funcA()
