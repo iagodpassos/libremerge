@@ -14450,6 +14450,76 @@ int main(int argc, char *argv[])
 				"in the other pane too; a caret moved in any pane takes it away");
 		}
 
+		// --- an expression over two lines (GetMarkerTextBlocks, #3706) ---
+		{
+			markers->setMarkers(markers->markers(), true);
+			const QString lfLeft = dir.filePath(QStringLiteral("lines-l.txt"));
+			const QString lfRight = dir.filePath(QStringLiteral("lines-r.txt"));
+			write(lfLeft, "xa\nby\nza\nq\n");
+			write(lfRight, "xa\nby\nza\nr\n");
+			const QString crlf = dir.filePath(QStringLiteral("lines-crlf.txt"));
+			write(crlf, "xa\r\nby\r\n");
+			const QColor color2 = lm::markerColor(lm::TextMarkers::MarkerColor2);
+			// what a pane shows in Marker 2's color, line by line
+			const auto inColor2 = [&color2](DiffTextEdit *pane) {
+				QStringList texts;
+				const QStringList all = pane->markedTextsForTest();
+				const QList<QColor> colors = pane->markedColorsForTest();
+				for (int i = 0; i < all.size(); ++i)
+					if (colors.value(i) == color2)
+						texts.append(all.at(i));
+				return texts;
+			};
+			FileCompareView lines;
+			QString linesError;
+			if (!lines.compare(QStringList{ lfLeft, lfRight }, &linesError))
+				return 2;
+			lines.resize(800, 400);
+			lines.show();
+			markers->setMarker(QStringLiteral("MARKER8888"), QStringLiteral("a\\nb"),
+				lm::FindRegExp, lm::TextMarkers::MarkerColor2);
+			settle();
+			const QStringList lf = inColor2(lines.paneForTest(0));
+			const QList<lm::TextMarkers::Stretch> first = markers->stretches(0, 4,
+				[](int l) { return QStringList{ "xa", "by", "za", "q" }.value(l); },
+				[](int) { return QStringLiteral("\n"); });
+			const QList<lm::TextMarkers::Stretch> second = markers->stretches(1, 4,
+				[](int l) { return QStringList{ "xa", "by", "za", "q" }.value(l); },
+				[](int) { return QStringLiteral("\n"); });
+			printf("  over two lines: %s\n", qPrintable(lf.join(QLatin1Char(' '))));
+			check(lf == QStringList{ QStringLiteral("a"), QStringLiteral("b") }
+					&& first.size() == 1 && first.at(0).start == 1 && first.at(0).length == 1
+					&& second.size() == 1 && second.at(0).start == 0 && second.at(0).length == 1,
+				"a\\nb: the end of one line and the start of the next, a lone \"za\" not");
+			{
+				FileCompareView windows;
+				if (!windows.compare(QStringList{ crlf, crlf }, &linesError))
+					return 2;
+				windows.resize(800, 400);
+				windows.show();
+				markers->setMarker(QStringLiteral("MARKER8888"), QStringLiteral("a\\r\\nb"),
+					lm::FindRegExp, lm::TextMarkers::MarkerColor2);
+				settle();
+				const QStringList crlfMarked = inColor2(windows.paneForTest(0));
+				markers->setMarker(QStringLiteral("MARKER8888"), QStringLiteral("a\\nb"),
+					lm::FindRegExp, lm::TextMarkers::MarkerColor2);
+				settle();
+				check(crlfMarked == QStringList{ QStringLiteral("a"), QStringLiteral("b") }
+						&& inColor2(windows.paneForTest(0)).isEmpty(),
+					"CR LF lines: a\\r\\nb across them (one break), a\\nb not, as upstream's");
+			}
+			const QString report = dir.filePath(QStringLiteral("lines.html"));
+			QString reportError;
+			const bool written = lm::writeFileReport({ &lines }, report, lm::fileReportOptions(), &reportError);
+			QFile reportFile(report);
+			const QString page = reportFile.open(QIODevice::ReadOnly)
+				? QString::fromUtf8(reportFile.readAll()) : QString();
+			check(written && page.count(QStringLiteral("<span class=\"sf3b24\">a</span>")) == 2
+					&& page.count(QStringLiteral("<span class=\"sf3b24\">b</span>")) == 2,
+				"the report: the same two parts, on each side");
+			markers->deleteMarker(QStringLiteral("MARKER8888"));
+		}
+
 		// --- the Edit menu ---
 		{
 			MainWindow window;

@@ -1010,6 +1010,12 @@ void DiffTextEdit::setEolGlyphs(std::function<QString(const QTextBlock &block)> 
 	viewport()->update();
 }
 
+void DiffTextEdit::setLineEols(std::function<QString(const QTextBlock &block)> eolOf)
+{
+	m_lineEolOf = std::move(eolOf);
+	scheduleMarkerRefresh();
+}
+
 void DiffTextEdit::contextMenuEvent(QContextMenuEvent *event)
 {
 	// CCrystalTextView::OnRButtonDown: outside the selection, the cursor
@@ -1233,7 +1239,15 @@ QList<QTextEdit::ExtraSelection> DiffTextEdit::markerSelections()
 		if (!block.isVisible())
 			continue;
 		top += blockBoundingRect(block).height();
-		for (const lm::TextMarkers::Stretch &stretch : markers->stretches(block.text()))
+		// GetMarkerTextBlocks(nLineIndex): the lines hidden among them, as
+		// upstream's buffer has them
+		const QTextDocument *doc = document();
+		const auto textOf = [doc](int line) { return doc->findBlockByNumber(line).text(); };
+		const auto eolOf = [this, doc](int line) {
+			return m_lineEolOf ? m_lineEolOf(doc->findBlockByNumber(line)) : QStringLiteral("\n");
+		};
+		for (const lm::TextMarkers::Stretch &stretch
+			: markers->stretches(block.blockNumber(), doc->blockCount(), textOf, eolOf))
 		{
 			QTextEdit::ExtraSelection selection;
 			selection.format.setBackground(lm::markerColor(stretch.color));

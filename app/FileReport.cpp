@@ -1111,7 +1111,10 @@ bool FileCompareView::generateReport(lm::ReportContext &context)
 		if (marking)
 		{
 			// GetMarkerTextBlocks
-			QList<lm::TextMarkers::Stretch> stretches = markers->stretches(line.chars.left(line.textLength));
+			const QTextDocument *doc = docs[p];
+			QList<lm::TextMarkers::Stretch> stretches = markers->stretches(v, lineCount[p],
+				[doc](int l) { return doc->findBlockByNumber(l).text(); },
+				[this, p, doc](int l) { return markerEol(p, doc->findBlockByNumber(l)); });
 			if (!stretches.isEmpty())
 			{
 				std::sort(stretches.begin(), stretches.end(),

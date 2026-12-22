@@ -130,6 +130,10 @@ public:
 	    this function, none where it gives an empty text; without a
 	    function, none at all. */
 	void setEolGlyphs(std::function<QString(const QTextBlock &block)> glyphOf);
+	/** Each line's own line break (GetTextBufferEol), which a marker's
+	    expression over several lines is matched across; LF when none
+	    is given. */
+	void setLineEols(std::function<QString(const QTextBlock &block)> eolOf);
 
 	/** Hide the view lines whose entry is true and show the others; an
 	    empty list shows every line. */
@@ -310,6 +314,7 @@ private:
 	bool m_viewWhitespace = false;
 	int m_ghostLineStyle = 0;
 	std::function<QString(const QTextBlock &)> m_eolGlyphOf;
+	std::function<QString(const QTextBlock &)> m_lineEolOf;
 	QHash<int, QColor> m_lineColors;
 	QList<int> m_lineNumbers;
 	QList<InsertionMarker> m_markers;

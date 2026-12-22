@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "FindText.h"
 
+#include <algorithm>
+#include <utility>
+#include <vector>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSettings>
@@ -447,6 +450,123 @@ QList<TextMarkers::Stretch> TextMarkers::stretches(const QString &line) const
 				found.append({ pos, shown, marker.color });
 			at = pos + (length == 0 ? 1 : length);
 		}
+	}
+	return found;
+}
+
+QList<TextMarkers::Stretch> TextMarkers::stretches(int line, int lineCount,
+	const std::function<QString(int)> &lineText, const std::function<QString(int)> &lineEol) const
+{
+	QList<Stretch> found;
+	if (!m_enabled)
+		return found;
+	const QString text = lineText(line);
+	const int length = static_cast<int>(text.size());
+	for (const auto &entry : m_markers)
+	{
+		const Marker &marker = entry.second;
+		if (!marker.visible || marker.findWhat.isEmpty())
+			continue;
+		// the line breaks of the expression, CR LF as one
+		QString pattern = marker.findWhat;
+		if (marker.flags & FindRegExp)
+		{
+			pattern.replace(QStringLiteral("\\r"), QStringLiteral("\r"));
+			pattern.replace(QStringLiteral("\\n"), QStringLiteral("\n"));
+		}
+		int newlineCount = 0;
+		bool afterCR = false;
+		for (const QChar ch : pattern)
+		{
+			if (ch == QLatin1Char('\r'))
+			{
+				++newlineCount;
+				afterCR = true;
+			}
+			else if (ch == QLatin1Char('\n'))
+			{
+				if (!afterCR)
+					++newlineCount;
+				afterCR = false;
+			}
+			else
+				afterCR = false;
+		}
+		if (!(marker.flags & FindRegExp) || newlineCount == 0)
+		{
+			// the per-line matcher
+			for (int at = 0; at < length;)
+			{
+				int matched = 0;
+				const int pos = findStringHelper(text, at, marker.findWhat,
+					marker.flags | FindNoWrap, &matched);
+				if (pos < 0)
+					break;
+				const int shown = qMin(matched, length - pos);
+				if (shown > 0)
+					found.append({ pos, shown, marker.color });
+				at = pos + (matched == 0 ? 1 : matched);
+			}
+			continue;
+		}
+		// a match that starts on an earlier line can still cover this one
+		std::vector<std::pair<int, int>> ranges;
+		for (int startLine = qMax(0, line - newlineCount); startLine <= line; ++startLine)
+		{
+			QString window;
+			int targetStart = 0;
+			int targetEnd = 0;
+			int startLineEnd = 0;
+			const int endLine = qMin(lineCount - 1, startLine + newlineCount);
+			for (int l = startLine; l <= endLine; ++l)
+			{
+				// each line's own break, as the search finds them
+				if (l != startLine)
+					window += lineEol(l - 1);
+				if (l == startLine + 1)
+					startLineEnd = static_cast<int>(window.size());
+				if (l == line)
+					targetStart = static_cast<int>(window.size());
+				window += lineText(l);
+				if (l == line)
+					targetEnd = static_cast<int>(window.size());
+			}
+			if (startLine == endLine)
+				startLineEnd = static_cast<int>(window.size());
+			for (int searchPos = 0; searchPos < window.size();)
+			{
+				int matched = 0;
+				const int pos = findStringHelper(window, searchPos, marker.findWhat,
+					marker.flags | FindNoWrap, &matched);
+				if (pos < 0)
+					break;
+				// a match that begins on a later line is that line's
+				if (pos < startLineEnd)
+				{
+					const int begin = qMax(pos, targetStart);
+					const int end = qMin(pos + matched, targetEnd);
+					if (begin < end)
+						ranges.emplace_back(begin - targetStart, end - targetStart);
+				}
+				searchPos = pos + qMax(matched, 1);
+			}
+		}
+		// the ranges in order, those that overlap joined
+		std::sort(ranges.begin(), ranges.end());
+		QList<Stretch> joined;
+		for (const auto &range : ranges)
+		{
+			if (range.first < 0 || range.second > length)
+				continue;
+			if (!joined.isEmpty() && range.first <= joined.last().start + joined.last().length)
+			{
+				Stretch &last = joined.last();
+				last.length = qMax(last.start + last.length, range.second) - last.start;
+				continue;
+			}
+			joined.append({ range.first, range.second - range.first, marker.color });
+		}
+		found += joined;
 	}
 	return found;
 }

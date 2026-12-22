@@ -520,6 +520,7 @@ private:
 	    is the file's. */
 	void setBlockEol(QTextBlockFormat &format, int side, const QString &eol) const;
 	QString eolGlyph(int side, const QTextBlock &block) const;
+	QString markerEol(int side, const QTextBlock &block) const;
 	void updateEncodingLabels(int side);
 	/** CMergeDoc::OpenDocs' question about files whose lines end
 	    otherwise. */

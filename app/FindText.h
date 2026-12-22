@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <functional>
 #include <QList>
 #include <QObject>
 #include <QPair>
@@ -186,6 +187,13 @@ public:
 	/** GetMarkerTextBlocks: what the markers that show mark in a line, in
 	    the order they are drawn; nothing when they are off. */
 	QList<Stretch> stretches(const QString &line) const;
+	/** GetMarkerTextBlocks(nLineIndex) of a text of lineCount lines: a
+	    regular expression with line breaks in it (written or as \r and
+	    \n, CR LF counted once) is matched over the lines before the line
+	    too, joined by each one's own line break, and marks the part of
+	    the line its matches cover (#3706); the others as above. */
+	QList<Stretch> stretches(int line, int lineCount, const std::function<QString(int)> &lineText,
+		const std::function<QString(int)> &lineEol) const;
 
 	/** SaveToRegistry and LoadFromRegistry: the user's markers and the
 	    switch, in the settings. */

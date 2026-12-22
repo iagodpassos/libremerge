@@ -2559,6 +2559,13 @@ QString FileCompareView::eolGlyph(int side, const QTextBlock &block) const
 	return QString(QChar(0xA4));
 }
 
+/** GetTextBufferEol for the markers: a line's own break, none on a ghost
+    line, which upstream's buffer gives none. */
+QString FileCompareView::markerEol(int side, const QTextBlock &block) const
+{
+	return isGhostBlock(block) ? QString() : lineEol(side, block);
+}
+
 QString FileCompareView::eolGlyphForTest(int side, int viewLine) const
 {
 	return eolGlyph(side, m_panes[side]->document()->findBlockByNumber(viewLine));
@@ -2577,6 +2584,8 @@ void FileCompareView::refreshViewOptions()
 				[this, side](const QTextBlock &block) { return eolGlyph(side, block); });
 		else
 			m_panes[side]->setEolGlyphs({});
+		m_panes[side]->setLineEols(
+			[this, side](const QTextBlock &block) { return markerEol(side, block); });
 		// the diff pane shows them too, in Qt's own glyphs
 		QTextOption option = m_diffPaneEdits[side]->document()->defaultTextOption();
 		QTextOption::Flags flags = option.flags();
