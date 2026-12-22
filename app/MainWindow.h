@@ -263,5 +263,8 @@ private:
 	/** The command line's auto-merges still to run: the unattended close
 	    waits for them. */
 	int m_pendingAutoMerges = 0;
+	/** The display filter of the command line being opened (-displayfilter,
+	    -fd), empty otherwise: ParseArgsAndDoOpen's m_sDisplayFilter. */
+	QString openingDisplayFilter() const;
 	int m_lastCompareResult = -1;
 };

@@ -1615,6 +1615,23 @@ void TableCompareView::applyDisplayFilter()
 	QGuiApplication::restoreOverrideCursor();
 }
 
+void TableCompareView::setDisplayLineFilter(const QString &filter)
+{
+	m_displayFilter->SetStringOrExpression(filter.toStdString());
+}
+
+void TableCompareView::syncDisplayLineFilterUI()
+{
+	ensureFilterBar();
+	const QString filter = displayFilter();
+	m_filterBar->setFilterText(filter);
+	// CBN_EDITCHANGE: the field checked and no longer applied
+	m_filterBar->setFilterApplied(false);
+	if (!filter.isEmpty()
+		&& m_displayFilter->GetFilterExpression().errorCode == FILTER_ERROR_NO_ERROR)
+		m_filterBar->setFilterApplied(true);
+}
+
 void TableCompareView::buildHeaderMenu(int side, int column, QMenu *menu)
 {
 	QAction *headers = menu->addAction(tr("Use First Line as Headers"));

@@ -83,6 +83,7 @@ struct CommandLine
 	QString middleDesc;
 	QString rightDesc;
 	QString fileFilter; ///< mask or expression (-f)
+	QString displayFilter; ///< the display filter, mask or expression (-displayfilter, -fd)
 	QString fileExt;    ///< with its dot (-fileext)
 	/** The default codepage for this run, 0 for the saved one (-cp). */
 	int codepage = 0;

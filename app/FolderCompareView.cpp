@@ -1339,6 +1339,21 @@ void FolderCompareView::applyDisplayFilter()
 	QGuiApplication::restoreOverrideCursor();
 }
 
+void FolderCompareView::setDisplayFileFilter(const QString &filter)
+{
+	m_displayFilter.setMask(filter);
+}
+
+void FolderCompareView::syncDisplayFileFilterUI()
+{
+	ensureFilterBar();
+	m_filterBar->setFilterText(m_displayFilter.mask());
+	// CBN_EDITCHANGE: the field checked and no longer applied
+	m_filterBar->setFilterApplied(false);
+	if (!m_displayFilter.mask().isEmpty() && m_displayFilter.errors().isEmpty())
+		m_filterBar->setFilterApplied(true);
+}
+
 QString FolderCompareView::columnRegistryName(int column) const
 {
 	switch (column)

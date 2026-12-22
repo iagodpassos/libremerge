@@ -18186,6 +18186,18 @@ int main(int argc, char *argv[])
 				"read: -al, -am and -ar asked of their panes");
 		}
 		{
+			// -displayfilter, -fd (#3764): a value of their own, as -f has
+			const Cmd shortName = parse({ QStringLiteral("-fd"), QStringLiteral("*.txt"), left, right });
+			const Cmd longName = parse({ QStringLiteral("-DisplayFilter"),
+				QStringLiteral("Line contains \"b\""), left, right });
+			check(shortName.displayFilter == QStringLiteral("*.txt") && shortName.paths.size() == 2
+					&& longName.displayFilter == QStringLiteral("Line contains \"b\"")
+					&& longName.paths.size() == 2 && shortName.errors.isEmpty()
+					&& longName.errors.isEmpty() && shortName.unsupported.isEmpty()
+					&& longName.unsupported.isEmpty(),
+				"read: -fd and -displayfilter, the filter not taken for a path");
+		}
+		{
 			const Cmd cmd = parse({ QStringLiteral("-noninteractive"), QStringLiteral("-EnableExitCode"),
 				QStringLiteral("-noprefs"), QStringLiteral("-o"), QStringLiteral("out.txt"),
 				QStringLiteral("-inifile"), QStringLiteral("opts.ini") });
@@ -18268,6 +18280,101 @@ int main(int argc, char *argv[])
 				window.findChild<QTabWidget *>()->currentWidget());
 			check(view != nullptr && view->diffCount() == 1 && view->diffRowsForTest() == QList<int>({ 1 }),
 				"-t table: text files as tables, by the delimiter given");
+		}
+		// -displayfilter, -fd: the comparison opens with the filter applied
+		// in its bar, kept out of the bar's list (ParseArgsAndDoOpen)
+		{
+			const QStringList lineHistory = lm::fileFilterHistory(lm::lineDisplayFilterHistoryKey());
+			const QStringList itemHistory = lm::fileFilterHistory(lm::displayFilterHistoryKey());
+			const QString many = dir.filePath(QStringLiteral("many.txt"));
+			const QString many2 = dir.filePath(QStringLiteral("many2.txt"));
+			write(many, "apple\nbanana\ncherry\n");
+			write(many2, "apple\nblueberry\ncherry\n");
+			{
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-u"), QStringLiteral("-fd"),
+					QStringLiteral("an"), many, many2 }));
+				FileCompareView *view = fileView(window);
+				DisplayFilterBar *bar = view != nullptr ? view->displayFilterBarForTest() : nullptr;
+				check(bar != nullptr && bar->filterText() == QStringLiteral("an")
+						&& bar->field()->isApplied() && view->displayFilter() == QStringLiteral("an")
+						&& view->lineHiddenForTest(0) && !view->lineHiddenForTest(1),
+					"-fd: files open with the bar applied, the lines without the text hidden");
+			}
+			{
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-u"), QStringLiteral("-fd"),
+					QStringLiteral("le:Line contains"), many, many2 }));
+				FileCompareView *view = fileView(window);
+				DisplayFilterBar *bar = view != nullptr ? view->displayFilterBarForTest() : nullptr;
+				check(bar != nullptr && bar->filterText() == QStringLiteral("le:Line contains")
+						&& !bar->field()->isApplied(),
+					"-fd: an expression that does not read, in the bar, not applied");
+			}
+			{
+				const QString fruits = dir.filePath(QStringLiteral("fruits.txt"));
+				const QString fruits2 = dir.filePath(QStringLiteral("fruits2.txt"));
+				write(fruits, "id;name\n1;apple\n2;pear\n3;fig\n");
+				write(fruits2, "id;name\n1;apple\n2;plum\n3;fig\n");
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-u"), QStringLiteral("-t"),
+					QStringLiteral("table"), QStringLiteral("-table-delimiter"), QStringLiteral(";"),
+					QStringLiteral("-displayfilter"), QStringLiteral("p"), fruits, fruits2 }));
+				auto *view = qobject_cast<TableCompareView *>(
+					window.findChild<QTabWidget *>()->currentWidget());
+				DisplayFilterBar *bar = view != nullptr ? view->displayFilterBarForTest() : nullptr;
+				check(bar != nullptr && bar->field()->isApplied()
+						&& view->shownRowsForTest(0) == QStringList({ QStringLiteral("1;apple"),
+							QStringLiteral("2;pear") }),
+					"-displayfilter on a table: the rows without the text hidden");
+			}
+			{
+				const QString folderA = dir.filePath(QStringLiteral("fdA"));
+				const QString folderB = dir.filePath(QStringLiteral("fdB"));
+				QDir().mkpath(folderA);
+				QDir().mkpath(folderB);
+				for (const QString &folder : { folderA, folderB })
+				{
+					write(folder + QStringLiteral("/one.txt"), "1\n");
+					write(folder + QStringLiteral("/two.md"), "2\n");
+				}
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-u"), QStringLiteral("-fd"),
+					QStringLiteral("*.txt"), folderA, folderB }));
+				auto *folder = qobject_cast<FolderCompareView *>(
+					window.findChild<QTabWidget *>()->currentWidget());
+				for (int i = 0; folder != nullptr && folder->isComparingForTest() && i < 500; ++i)
+				{
+					QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+					QThread::msleep(10);
+				}
+				DisplayFilterBar *bar = folder != nullptr ? folder->displayFilterBarForTest() : nullptr;
+				check(bar != nullptr && bar->filterText() == QStringLiteral("*.txt")
+						&& bar->field()->isApplied() && folder->hiddenRowsForTest() == 1,
+					"-fd on folders: the bar applied, the other items hidden");
+			}
+			{
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-u"), QStringLiteral("-t"),
+					QStringLiteral("binary"), QStringLiteral("-fd"), QStringLiteral("an"), many, many2 }));
+				check(window.findChild<DisplayFilterBar *>() == nullptr,
+					"-fd on a binary comparison: no bar");
+			}
+			{
+				MainWindow window;
+				window.openFromCommandLine(parse({ QStringLiteral("-fd"), QStringLiteral("an") }));
+				const bool startBlank = window.findChild<DisplayFilterBar *>() == nullptr;
+				MainWindow blank;
+				blank.openFromCommandLine(parse({ QStringLiteral("-new"), QStringLiteral("-fd"),
+					QStringLiteral("an") }));
+				FileCompareView *view = fileView(blank);
+				check(startBlank && view != nullptr && view->displayFilterBarForTest() != nullptr
+						&& view->displayFilterBarForTest()->field()->isApplied(),
+					"-fd with -new: the blank comparison's bar; without -new, none");
+			}
+			check(lm::fileFilterHistory(lm::lineDisplayFilterHistoryKey()) == lineHistory
+					&& lm::fileFilterHistory(lm::displayFilterHistoryKey()) == itemHistory,
+				"-fd: the bars' lists as they were");
 		}
 		const QString script = dir.filePath(QStringLiteral("script"));
 		const QString script2 = dir.filePath(QStringLiteral("script2"));

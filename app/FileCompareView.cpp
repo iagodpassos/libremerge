@@ -5725,6 +5725,23 @@ void FileCompareView::applyDisplayFilter()
 	QGuiApplication::restoreOverrideCursor();
 }
 
+void FileCompareView::setDisplayLineFilter(const QString &filter)
+{
+	m_displayFilter->SetStringOrExpression(filter.toStdString());
+}
+
+void FileCompareView::syncDisplayLineFilterUI()
+{
+	ensureFilterBar();
+	const QString filter = displayFilter();
+	m_filterBar->setFilterText(filter);
+	// CBN_EDITCHANGE: the field checked and no longer applied
+	m_filterBar->setFilterApplied(false);
+	if (!filter.isEmpty()
+		&& m_displayFilter->GetFilterExpression().errorCode == FILTER_ERROR_NO_ERROR)
+		m_filterBar->setFilterApplied(true);
+}
+
 void FileCompareView::addToDisplayFilter(const QString &text)
 {
 	m_displayFilter->AddToExpression(

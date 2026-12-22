@@ -206,6 +206,12 @@ public:
 	/** The bar's Apply (CDirView::OnViewDisplayFilterBarApply): the
 	    field's filter is the one the list is shown by from then on. */
 	void applyDisplayFilter();
+	/** CDirView::SetDisplayFileFilter: the command line's display filter
+	    (-displayfilter, -fd), set before the comparison lists the items. */
+	void setDisplayFileFilter(const QString &filter);
+	/** CDirView::SyncDisplayFileFilterUI: the bar shown with that filter
+	    in its field, applied when it reads; the bar's list keeps it out. */
+	void syncDisplayFileFilterUI();
 	/** The filter the list is shown by, empty when there is none. */
 	QString displayFilter() const { return m_displayFilter.mask(); }
 	DisplayFilterBar *displayFilterBarForTest() const { return m_filterBar; }

@@ -215,6 +215,12 @@ public:
 	/** CMergeDoc::OnViewDisplayFilterBarApply: the bar's field becomes the
 	    filter and the files are compared again. */
 	void applyDisplayFilter();
+	/** CMergeDoc::SetDisplayLineFilter: the command line's display filter
+	    (-displayfilter, -fd), set before the comparison hides the rows. */
+	void setDisplayLineFilter(const QString &filter);
+	/** CMergeDoc::SyncDisplayLineFilterUI: the bar shown with that filter
+	    in its field, applied when it reads; the bar's list keeps it out. */
+	void syncDisplayLineFilterUI();
 	QString displayFilter() const;
 	/** The header's context menu (upstream's IDR_POPUP_MERGEVIEWHEADER)
 	    for a column of one side, -1 for a click past the last one. */

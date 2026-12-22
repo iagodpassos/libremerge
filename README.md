@@ -230,7 +230,8 @@ The descriptions (`-dl`, `-dm`, `-dr`), read-only sides (`-wl`, `-wm`,
 `-wr`), the focus (`-fl`, `-fm`, `-fr`), `-e`, `-x` and `-xq`, `-u`, the
 auto-merge of three files (`-al`, `-am`, `-ar`), the window type (`-t`), the
 compare method (`-m`), the subfolders (`-r`, `-r-`),
-the file filter (`-f`), the line and character to go to (`-l`, `-c`),
+the file filter (`-f`), the display filter (`-displayfilter`, `-fd`), the
+line and character to go to (`-l`, `-c`),
 `-fileext`, the codepage (`-cp`), the table switches, the compare options
 (`-ignorews` and the like, and any option of the Options by WinMerge's name
 with `-cfg`), the output file (`-o`), the comparison's report (`-or`: of

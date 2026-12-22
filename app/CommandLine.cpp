@@ -116,6 +116,8 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 			cmd.escShutdown = true;
 		else if (param == QStringLiteral("f"))
 			cmd.fileFilter = value();
+		else if (param == QStringLiteral("displayfilter") || param == QStringLiteral("fd"))
+			cmd.displayFilter = value();
 		else if (param == QStringLiteral("t"))
 		{
 			const QString type = value().toLower();
@@ -376,6 +378,9 @@ QString CommandLine::usage()
 		"                  sizedate, size or existence\n"
 		"  -f filter       the file filter (\"*.h;*.cpp\", a filter's name or\n"
 		"                  an expression)\n"
+		"  -displayfilter filter, -fd filter\n"
+		"                  the display filter: a mask or expression for folders,\n"
+		"                  a text or line expression for files and tables\n"
 		"  -l line, -c character\n"
 		"                  go to that line and character when the files open\n"
 		"  -fileext ext    color the text as files of that extension\n"

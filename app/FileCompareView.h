@@ -372,6 +372,12 @@ public:
 	    field's filter is the one in use, and the files are compared again
 	    as upstream does, which hides the lines. */
 	void applyDisplayFilter();
+	/** CMergeDoc::SetDisplayLineFilter: the command line's display filter
+	    (-displayfilter, -fd), set before the comparison hides the lines. */
+	void setDisplayLineFilter(const QString &filter);
+	/** CMergeDoc::SyncDisplayLineFilterUI: the bar shown with that filter
+	    in its field, applied when it reads; the bar's list keeps it out. */
+	void syncDisplayLineFilterUI();
 	/** The filter in use, empty when there is none. */
 	QString displayFilter() const;
 	DisplayFilterBar *displayFilterBarForTest() const { return m_filterBar; }

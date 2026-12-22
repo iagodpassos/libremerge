@@ -1260,6 +1260,11 @@ void MainWindow::openFileComparison(const QStringList &paths, const QList<bool> 
 
 	auto *view = new FileCompareView(this);
 	view->setReadOnlySides(readOnly);
+	// ShowTextOrTableMergeDoc: the command line's display filter before
+	// the comparison, its bar after it
+	const QString displayFilter = openingDisplayFilter();
+	if (!displayFilter.isEmpty())
+		view->setDisplayLineFilter(displayFilter);
 	QString error;
 	if (!view->compare(paths, &error))
 	{
@@ -1268,7 +1273,14 @@ void MainWindow::openFileComparison(const QStringList &paths, const QList<bool> 
 			tr("Could not compare files:\n%1").arg(error));
 		return;
 	}
+	if (!displayFilter.isEmpty())
+		view->syncDisplayLineFilterUI();
 	attachFileView(view);
+}
+
+QString MainWindow::openingDisplayFilter() const
+{
+	return m_openingCommandLine != nullptr ? m_openingCommandLine->displayFilter : QString();
 }
 
 void MainWindow::openTableComparison(const QStringList &paths)
@@ -1277,6 +1289,9 @@ void MainWindow::openTableComparison(const QStringList &paths)
 	if (m_openingCommandLine != nullptr)
 		view->setTableOverrides(m_openingCommandLine->tableDelimiter,
 			m_openingCommandLine->tableQuote, m_openingCommandLine->tableAllowNewlinesInQuotes);
+	const QString displayFilter = openingDisplayFilter();
+	if (!displayFilter.isEmpty())
+		view->setDisplayLineFilter(displayFilter);
 	QString error;
 	if (!view->compare(paths, &error))
 	{
@@ -1285,6 +1300,8 @@ void MainWindow::openTableComparison(const QStringList &paths)
 			tr("Could not compare files:\n%1").arg(error));
 		return;
 	}
+	if (!displayFilter.isEmpty())
+		view->syncDisplayLineFilterUI();
 	view->setSavePrompt([this, view]() { return promptAndSaveIfNeeded(view, false); });
 	auto refreshTab = [this](TableCompareView *v) {
 		const int tabIndex = m_tabs->indexOf(v);
@@ -1410,7 +1427,14 @@ void MainWindow::openBlankComparison()
 {
 	// WinMerge's File > New: paste or type text on both sides
 	auto *view = new FileCompareView(this);
+	// -new's (DoFileNew), not the blank comparison LibreMerge starts on
+	const QString displayFilter = m_openingCommandLine != nullptr
+			&& m_openingCommandLine->newCompare ? openingDisplayFilter() : QString();
+	if (!displayFilter.isEmpty())
+		view->setDisplayLineFilter(displayFilter);
 	view->startBlank();
+	if (!displayFilter.isEmpty())
+		view->syncDisplayLineFilterUI();
 	attachFileView(view);
 }
 
@@ -2285,7 +2309,14 @@ void MainWindow::openFolderComparison(const QStringList &dirs, std::optional<boo
 	// what a project or the selection screen keeps out of the list
 	// (OpenFolderParams::m_hiddenItems, CDirDoc::SetHiddenItems)
 	view->setHiddenItems(hiddenItems);
+	// ShowDirDoc: the command line's display filter before the scan, its
+	// bar once the scan started
+	const QString displayFilter = openingDisplayFilter();
+	if (!displayFilter.isEmpty())
+		view->setDisplayFileFilter(displayFilter);
 	view->start(dirs);
+	if (!displayFilter.isEmpty())
+		view->syncDisplayFileFilterUI();
 	nameTab();
 }
 
@@ -2392,7 +2423,12 @@ void MainWindow::openArchiveComparison(const QStringList &sources,
 	m_tabs->setTabToolTip(index, sources.join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	rememberComparison(sources);
+	const QString displayFilter = openingDisplayFilter();
+	if (!displayFilter.isEmpty())
+		view->setDisplayFileFilter(displayFilter);
 	view->start(roots);
+	if (!displayFilter.isEmpty())
+		view->syncDisplayFileFilterUI();
 }
 
 void MainWindow::showOptions()
