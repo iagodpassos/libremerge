@@ -53,6 +53,55 @@
     </message>
 </context>
 <context>
+    <name>AutoMerge</name>
+    <message>
+        <source>Base File</source>
+        <translation>Archivo base</translation>
+    </message>
+    <message>
+        <source>Theirs File</source>
+        <translation>Su archivo</translation>
+    </message>
+    <message>
+        <source>Mine File</source>
+        <translation>Mi archivo</translation>
+    </message>
+    <message>
+        <source>Pane roles: Left=%1, Middle=%2, Right=%3</source>
+        <translation>Funciones del panel: izquierdo=%1, central=%2, derecho=%3</translation>
+    </message>
+    <message>
+        <source>Codepage change merged.</source>
+        <translation>Se ha combinado el cambio de codificación.</translation>
+    </message>
+    <message>
+        <source>Codepage changes are conflicting.</source>
+        <translation>Los cambios en la codificación son conflictivos.</translation>
+    </message>
+    <message>
+        <source>EOL change merged.</source>
+        <translation>El cambio de fin de línea se ha combinado.</translation>
+    </message>
+    <message>
+        <source>EOL changes are conflicting.</source>
+        <translation>Los cambios de fin de línea son conflictivos.</translation>
+    </message>
+    <message>
+        <source>Automatic merge completed.
+
+%1
+
+Automatic merges: %2
+Unresolved conflicts: %3</source>
+        <translation>Combinación automática completada.
+
+%1
+
+Combinaciones automáticas: %2
+Conflictos sin resolver: %3</translation>
+    </message>
+</context>
+<context>
     <name>ComparisonResultFilterDialog</name>
     <message>
         <source>Filter by Comparison Result</source>
@@ -251,6 +300,11 @@
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>Copiar todo al izquierdo</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Autocombinar</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -2905,6 +2959,11 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
         <translation>Copiar todo al izquierdo</translation>
     </message>
     <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Autocombinar</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translatorcomment>After WinMerge&apos;s &quot;&amp;Undo&quot;.</translatorcomment>
         <translation>Deshacer</translation>
@@ -3884,6 +3943,11 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
         <source>Copy All to Le&amp;ft</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cop&amp;y All to Left&quot;.</translatorcomment>
         <translation>Co&amp;piar todo al lado izquierdo</translation>
+    </message>
+    <message>
+        <source>A&amp;uto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;A&amp;uto Merge\tCtrl+Alt+M&quot;.</translatorcomment>
+        <translation>A&amp;utocombinar</translation>
     </message>
     <message>
         <source>S&amp;wap Panes</source>
@@ -6139,6 +6203,11 @@ Haga clic en Permitir para que pueda abrir la carpeta mostrada, o elija una carp
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>Copiar todo al izquierdo</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Autocombinar</translation>
     </message>
     <message>
         <source>Undo</source>

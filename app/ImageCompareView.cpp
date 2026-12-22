@@ -31,6 +31,7 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include "AutoMerge.h"
 #include "FileReport.h"
 #include "FilepathEdit.h"
 #include "Icons.h"
@@ -368,6 +369,12 @@ void ImageCompareView::buildToolbar(QVBoxLayout *layout)
 		[this]() { copyAllToRight(); });
 	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"), QKeySequence(),
 		[this]() { copyAllToLeft(); });
+	// WinMerge's ID_AUTO_MERGE, in its 3-way toolbars only
+	m_autoMergeSeparator = toolbar->addSeparator();
+	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, tr("Auto Merge"),
+		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [this]() { autoMergeActive(); });
+	m_autoMergeSeparator->setVisible(false);
+	m_actAutoMerge->setVisible(false);
 	toolbar->addSeparator();
 	m_actUndo = addToolAction(lm::Icon::Undo, tr("Undo"),
 		QKeySequence(QKeySequence::Undo), [this]() { undo(); });
@@ -622,7 +629,10 @@ bool ImageCompareView::compare(const QStringList &paths, QString *error)
 		return false;
 	}
 	m_buffer->CompareImages();
+	m_autoMerged = false;
 	m_columns[2]->setVisible(m_paneCount == 3);
+	m_autoMergeSeparator->setVisible(m_paneCount == 3);
+	m_actAutoMerge->setVisible(m_paneCount == 3);
 	for (int i = 0; i < m_paneCount; ++i)
 	{
 		m_panes[i]->setBuffer(m_buffer.get(), i);
@@ -634,6 +644,15 @@ bool ImageCompareView::compare(const QStringList &paths, QString *error)
 	afterBufferChange();
 	emit pathsChanged();
 	return true;
+}
+
+QList<int> ImageCompareView::modifiedPaneIndexes() const
+{
+	QList<int> panes;
+	for (int i = 0; i < m_paneCount; ++i)
+		if (m_buffer->IsModified(i))
+			panes.append(i);
+	return panes;
 }
 
 bool ImageCompareView::isModified() const
@@ -838,7 +857,40 @@ void ImageCompareView::undo()
 {
 	cancelSelection();
 	if (m_buffer->Undo())
+	{
+		// OnEditUndo: with nothing left to undo, Auto Merge again
+		if (!m_buffer->IsUndoable())
+			m_autoMerged = false;
 		afterBufferChange();
+	}
+}
+
+bool ImageCompareView::canAutoMerge() const
+{
+	return m_paneCount == 3 && m_activePane >= 0 && m_activePane < m_paneCount
+		&& !isModified() && !m_autoMerged && !m_buffer->GetReadOnly(m_activePane);
+}
+
+void ImageCompareView::autoMergeActive()
+{
+	if (canAutoMerge())
+		autoMerge(m_activePane);
+}
+
+void ImageCompareView::autoMerge(int dst)
+{
+	// LibreMerge: three panes only, as upstream's text path has it; its
+	// ShowImgMergeDoc merges two images too and reports three roles
+	if (m_paneCount != 3 || dst < 0 || dst > 2)
+		return;
+	cancelSelection();
+	const int merged = m_buffer->CopyDiff3Way(dst);
+	if (merged > 0)
+		m_autoMerged = true;
+	m_buffer->FirstConflict();
+	afterBufferChange();
+	afterDiffNavigation();
+	lm::automerge::reportCompleted(this, 2 - dst, merged, m_buffer->GetConflictCount());
 }
 
 void ImageCompareView::redo()
@@ -902,6 +954,9 @@ bool ImageCompareView::reload(QString *error)
 	// read-only panes, the diff settings and the active pane all stay
 	const bool opened = m_buffer->OpenImages(m_paneCount, files);
 	m_buffer->CompareImages();
+	// LibreMerge: Auto Merge again, where upstream's flag outlives a
+	// reload (OnFileReload)
+	m_autoMerged = false;
 	afterBufferChange();
 	if (!opened && error != nullptr)
 		*error = tr("Could not open the files as images.");
@@ -1182,6 +1237,7 @@ void ImageCompareView::setActivePane(int pane)
 		m_panes[pane]->setFocus();
 	for (int i = 0; i < m_paneCount; ++i)
 		updatePaneHeader(i);
+	updateActions();
 }
 
 void ImageCompareView::commitFloatingImage(int pane)
@@ -1778,6 +1834,8 @@ void ImageCompareView::updateActions()
 		m_actRedo->setEnabled(m_buffer->IsRedoable());
 	if (m_actSave != nullptr)
 		m_actSave->setEnabled(isModified());
+	if (m_actAutoMerge != nullptr)
+		m_actAutoMerge->setEnabled(canAutoMerge());
 }
 
 void ImageCompareView::updateAnimationTimer()

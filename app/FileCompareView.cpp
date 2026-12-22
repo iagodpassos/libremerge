@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "FileCompareView.h"
+#include "AutoMerge.h"
 
 #include "BinaryFiles.h"
 #include "FilepathEdit.h"
@@ -1846,6 +1847,12 @@ FileCompareView::FileCompareView(QWidget *parent)
 		QKeySequence(), [this]() { copyAllToRight(); });
 	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"),
 		QKeySequence(), [this]() { copyAllToLeft(); });
+	// WinMerge's ID_AUTO_MERGE, in its 3-way toolbars only
+	m_autoMergeSeparator = toolbar->addSeparator();
+	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, tr("Auto Merge"),
+		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [this]() { autoMergeActive(); });
+	m_autoMergeSeparator->setVisible(false);
+	m_actAutoMerge->setVisible(false);
 	toolbar->addSeparator();
 	addToolAction(lm::Icon::Undo, tr("Undo"), QKeySequence(QKeySequence::Undo),
 		[this]() { undoActive(); });
@@ -2216,6 +2223,8 @@ bool FileCompareView::compare(const QStringList &paths, QString *error)
 	}
 	m_paneCount = paths.size();
 	m_locationPane->setPaneCount(m_paneCount);
+	m_autoMergeSeparator->setVisible(m_paneCount == 3);
+	m_actAutoMerge->setVisible(m_paneCount == 3);
 	for (int i = 0; i < 3; ++i)
 	{
 		const bool visible = i < m_paneCount;
@@ -2267,6 +2276,8 @@ void FileCompareView::startBlank()
 {
 	m_paneCount = 2;
 	m_locationPane->setPaneCount(m_paneCount);
+	m_autoMergeSeparator->setVisible(false);
+	m_actAutoMerge->setVisible(false);
 	for (int i = 0; i < 3; ++i)
 	{
 		const bool visible = i < m_paneCount;
@@ -3215,6 +3226,10 @@ void FileCompareView::tagLastCommand(int side, bool alignment,
     were rebuilt wholesale and nothing on the stacks matches them. */
 void FileCompareView::resetUndoHistory()
 {
+	// nothing to undo, nothing auto-merged; LibreMerge: the files loaded
+	// again too, where upstream's flag outlives a reload (OnFileReload)
+	// and leaves Auto Merge disabled in that window for good
+	m_autoMerged = false;
 	m_syncing = true;
 	for (int side = 0; side < m_paneCount; ++side)
 	{
@@ -3795,6 +3810,7 @@ void FileCompareView::updateStatus()
 	if (modified)
 		text += tr("  \xE2\x80\xA2 unsaved changes");
 	m_status->setText(text);
+	updateAutoMergeAction();
 }
 
 void FileCompareView::updatePaneStatus(int side)
@@ -4056,6 +4072,7 @@ void FileCompareView::applyTheme()
 
 void FileCompareView::updateHeaderStyles()
 {
+	updateAutoMergeAction();
 	for (int i = 0; i < 3; ++i)
 		m_headers[i]->setActive(i == m_activePane);
 }
@@ -4917,6 +4934,124 @@ void FileCompareView::copyAllFrom(int sourceSide, int targetSide)
 	emit rescanned();
 }
 
+bool FileCompareView::canAutoMerge() const
+{
+	return m_paneCount == 3 && !isModified() && !m_autoMerged
+		&& m_activePane >= 0 && m_activePane < 3 && !m_readOnly[m_activePane];
+}
+
+void FileCompareView::updateAutoMergeAction()
+{
+	if (m_actAutoMerge != nullptr)
+		m_actAutoMerge->setEnabled(canAutoMerge());
+}
+
+void FileCompareView::autoMergeActive()
+{
+	if (canAutoMerge())
+		autoMerge(m_activePane);
+}
+
+void FileCompareView::autoMerge(int dst)
+{
+	using lm::automerge::Result;
+	if (m_paneCount < 3 || dst < 0 || dst > 2)
+		return;
+	if (m_diffStale)
+		recompare();
+	rescanIfMerged();
+	const int base = 2 - dst;
+	// LibreMerge: a read-only destination takes nothing, its encoding and
+	// line endings included, as upstream's image path has it
+	// (CopyDiff3Way); its text path copies into the buffer that refuses
+	// the edits and reports merges that did not happen
+	if (m_readOnly[dst])
+	{
+		int conflicts = 0;
+		for (const Block &block : m_blocks)
+			if (block.op == OP_DIFF && !block.trivial)
+				++conflicts;
+		lm::automerge::reportCompleted(this, base, 0, conflicts);
+		return;
+	}
+
+	// the encoding and the line ending style (DoMergeValue), neither
+	// marked modified nor undoable, as upstream's setEncoding and
+	// SetCRLFMode
+	const auto encoding = [this](int side) {
+		return std::make_tuple(m_sides[side].unicoding, m_sides[side].codepage, m_sides[side].bom);
+	};
+	const auto [encodingResult, mergedEncoding] =
+		lm::automerge::mergeValue(encoding(0), encoding(1), encoding(2), dst);
+	if (encodingResult == Result::Merged)
+	{
+		std::tie(m_sides[dst].unicoding, m_sides[dst].codepage, m_sides[dst].bom) = mergedEncoding;
+		updateEncodingLabels(dst);
+	}
+	lm::automerge::reportEncodingMerge(this, encodingResult);
+	// (a file whose lines end in more than one way is a style of its own)
+	const auto eolStyle = [this](int side) {
+		return std::make_pair(m_sides[side].eol, m_sides[side].mixedEol);
+	};
+	const auto [eolResult, mergedEol] =
+		lm::automerge::mergeValue(eolStyle(0), eolStyle(1), eolStyle(2), dst);
+	if (eolResult == Result::Merged)
+	{
+		m_sides[dst].eol = mergedEol.first;
+		m_sides[dst].mixedEol = mergedEol.second;
+		updateEncodingLabels(dst);
+	}
+	lm::automerge::reportEolMerge(this, eolResult);
+
+	// the destination's cursor, at its line's start, back on that line
+	// afterwards
+	const int cursorReal = realLineOfView(dst, m_panes[dst]->textCursor().blockNumber());
+	// bottom up, one undoable step; with no hidden-lines refusal, as
+	// ListCopy has none
+	int merged = 0;
+	int conflicts = 0;
+	for (int b = static_cast<int>(m_blocks.size()) - 1; b >= 0; --b)
+	{
+		const Block &block = m_blocks[b];
+		if (block.trivial || block.resolved)
+			continue;
+		const int source = lm::automerge::mergeableSource(block.op, dst);
+		if (source >= 0)
+		{
+			applyBlockCopy(b, source, dst, merged > 0);
+			++merged;
+		}
+		if (block.op == OP_DIFF)
+			++conflicts;
+	}
+	if (merged > 0)
+	{
+		refreshSideMaps(dst);
+		setSideModified(dst, true);
+		applyHiddenLines();
+		// FlushAndRescan
+		recompare();
+		if (cursorReal >= 0 && cursorReal < static_cast<int>(m_realToView[dst].size()))
+		{
+			m_syncing = true;
+			m_panes[dst]->setTextCursor(QTextCursor(
+				m_panes[dst]->document()->findBlockByNumber(m_realToView[dst][cursorReal])));
+			m_syncing = false;
+		}
+		m_autoMerged = true;
+		emit rescanned();
+	}
+	// FirstSignificant3wayDiff(THREEWAYDIFFTYPE_CONFLICT)
+	for (int b = 0; b < static_cast<int>(m_blocks.size()); ++b)
+		if (m_blocks[b].op == OP_DIFF && !m_blocks[b].trivial)
+		{
+			gotoDiff(b);
+			break;
+		}
+	updateAutoMergeAction();
+	lm::automerge::reportCompleted(this, base, merged, conflicts);
+}
+
 void FileCompareView::gotoFirstDiff()
 {
 	if (m_diffStale)
@@ -5141,9 +5276,22 @@ void FileCompareView::undoActive()
 			m_diffStale = true;
 			updateStatus();
 		}
+		autoMergedUndone();
 		return;
 	}
 	m_panes[m_activePane]->undo();
+	autoMergedUndone();
+}
+
+/** OnEditUndo's end: with nothing left to undo, Auto Merge again. */
+void FileCompareView::autoMergedUndone()
+{
+	for (const UndoRef &ref : m_undoOrder)
+		if (!ref.alignment && ref.side < m_paneCount
+			&& m_panes[ref.side]->document()->isUndoAvailable())
+			return;
+	m_autoMerged = false;
+	updateAutoMergeAction();
 }
 
 void FileCompareView::redoActive()

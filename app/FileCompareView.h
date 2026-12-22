@@ -208,6 +208,16 @@ public:
 	void addLineDiffToSubstitutionFilters(int side);
 	void copyAllToRight();
 	void copyAllToLeft();
+	/** Merge > Auto Merge enabled (CMergeEditView::OnUpdateAutoMerge):
+	    three panes, nothing modified, not merged yet, the active pane
+	    editable. */
+	bool canAutoMerge() const;
+	/** OnAutoMerge: into the active pane. */
+	void autoMergeActive();
+	/** CMergeDoc::DoAutoMerge, WinMerge's classic path (no merge result
+	    pane): into pane dst, the base being 2 - dst, every difference only
+	    one side changed taken from that side; the conflicts stay. */
+	void autoMerge(int dst);
 	void gotoNextDiff();
 	void gotoPrevDiff();
 	void gotoFirstDiff();
@@ -668,6 +678,13 @@ private:
 	int m_drawnWordSpans[3] = {};
 	bool m_recordingAlignment = false;
 	QAction *m_actSave = nullptr;
+	QAction *m_actAutoMerge = nullptr;
+	QAction *m_autoMergeSeparator = nullptr;
+	/** CMergeDoc::m_bAutoMerged: merged once, until nothing is left to
+	    undo or the files load again. */
+	bool m_autoMerged = false;
+	void updateAutoMergeAction();
+	void autoMergedUndone();
 	QAction *m_actCopyFromLeft = nullptr;
 	QAction *m_actCopyFromRight = nullptr;
 	QAction *m_actDiffPane = nullptr;

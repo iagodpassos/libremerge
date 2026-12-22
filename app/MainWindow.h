@@ -260,5 +260,8 @@ private:
 	bool m_shellRequestSeen = false;
 	lm::CommandLine::ExitNoDiff m_exitIfNoDiff = lm::CommandLine::ExitNoDiff::Disabled;
 	const lm::CommandLine *m_openingCommandLine = nullptr; // while it opens
+	/** The command line's auto-merges still to run: the unattended close
+	    waits for them. */
+	int m_pendingAutoMerges = 0;
 	int m_lastCompareResult = -1;
 };

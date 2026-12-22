@@ -45,6 +45,58 @@
     </message>
 </context>
 <context>
+    <name>AutoMerge</name>
+    <message>
+        <source>Base File</source>
+        <translation>Arquivo Base</translation>
+    </message>
+    <message>
+        <source>Theirs File</source>
+        <translation>O Arquivo Deles</translation>
+    </message>
+    <message>
+        <source>Mine File</source>
+        <translation>Meu Arquivo</translation>
+    </message>
+    <message>
+        <source>Pane roles: Left=%1, Middle=%2, Right=%3</source>
+        <translation>Funções dos painéis: Esquerda=%1, Meio=%2, Direita=%3</translation>
+    </message>
+    <message>
+        <source>Codepage change merged.</source>
+        <translatorcomment>WinMerge&apos;s, with Mesclar, the Merge menu&apos;s word, for its Unir.</translatorcomment>
+        <translation>Alteração de página de código mesclada.</translation>
+    </message>
+    <message>
+        <source>Codepage changes are conflicting.</source>
+        <translation>As alterações de página de código estão em conflito.</translation>
+    </message>
+    <message>
+        <source>EOL change merged.</source>
+        <translatorcomment>WinMerge&apos;s, with Mesclar, the Merge menu&apos;s word, for its Unir.</translatorcomment>
+        <translation>Alteração de caractere EOL mesclada.</translation>
+    </message>
+    <message>
+        <source>EOL changes are conflicting.</source>
+        <translation>As alterações de caractere EOL estão em conflito.</translation>
+    </message>
+    <message>
+        <source>Automatic merge completed.
+
+%1
+
+Automatic merges: %2
+Unresolved conflicts: %3</source>
+        <translatorcomment>WinMerge&apos;s, with Mesclar, the Merge menu&apos;s word, for its Unir.</translatorcomment>
+        <translation>Mesclagem automática completada.
+
+%1
+
+Mesclagens automáticas: %2
+Conflitos não resolvidos: %3</translation>
+    </message>
+</context>
+<context>
     <name>ComparisonResultFilterDialog</name>
     <message>
         <source>Filter by Comparison Result</source>
@@ -230,6 +282,11 @@
     <message>
         <source>Copy All to Left</source>
         <translation>Copiar Tudo para a Esquerda</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot; (&quot;União Automática&quot; there), with Mesclar, the Merge menu&apos;s word.</translatorcomment>
+        <translation>Mesclagem Automática</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -2651,6 +2708,11 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
         <translation>Copiar Tudo para a Esquerda</translation>
     </message>
     <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot; (&quot;União Automática&quot; there), with Mesclar, the Merge menu&apos;s word.</translatorcomment>
+        <translation>Mesclagem Automática</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Desfazer</translation>
     </message>
@@ -3525,6 +3587,11 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
     <message>
         <source>Copy All to Le&amp;ft</source>
         <translation>Copiar Tudo para a E&amp;squerda</translation>
+    </message>
+    <message>
+        <source>A&amp;uto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;A&amp;uto Merge\tCtrl+Alt+M&quot; (&quot;&amp;Unir Automaticamente&quot; there), with this menu&apos;s Mesclar and the M: the U is &quot;Diferença At&amp;ual&quot;&apos;s.</translatorcomment>
+        <translation>Mesclar Auto&amp;maticamente</translation>
     </message>
     <message>
         <source>S&amp;wap Panes</source>
@@ -5658,6 +5725,11 @@ Clique em Permitir para que ele abra a pasta mostrada, ou escolha uma pasta acim
     <message>
         <source>Copy All to Left</source>
         <translation>Copiar Tudo para a Esquerda</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot; (&quot;União Automática&quot; there), with Mesclar, the Merge menu&apos;s word.</translatorcomment>
+        <translation>Mesclagem Automática</translation>
     </message>
     <message>
         <source>Undo</source>

@@ -35,6 +35,7 @@ enum class Icon
 	DiffPane,
 	CopyRightNext,
 	CopyLeftNext,
+	AutoMerge,
 };
 
 QIcon icon(Icon id);

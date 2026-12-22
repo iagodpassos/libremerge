@@ -200,6 +200,12 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 			cmd.middleFlags |= SetFocus;
 		else if (param == QStringLiteral("fr"))
 			cmd.rightFlags |= SetFocus;
+		else if (param == QStringLiteral("al"))
+			cmd.leftFlags |= AutoMerge;
+		else if (param == QStringLiteral("am"))
+			cmd.middleFlags |= AutoMerge;
+		else if (param == QStringLiteral("ar"))
+			cmd.rightFlags |= AutoMerge;
 		else if (param == QStringLiteral("l"))
 		{
 			cmd.lineIndex = value().toInt();
@@ -323,8 +329,7 @@ CommandLine CommandLine::parse(const QStringList &arguments)
 		}
 		else if (param == QStringLiteral("r-"))
 			cmd.recursive = false;
-		else if (param == QStringLiteral("clipboard-compare") || param == QStringLiteral("al")
-			|| param == QStringLiteral("am") || param == QStringLiteral("ar"))
+		else if (param == QStringLiteral("clipboard-compare"))
 			unsupported(param);
 		else
 			cmd.errors.append(QStringLiteral("Unknown option '-%1'").arg(param));
@@ -357,6 +362,8 @@ QString CommandLine::usage()
 		"                  the description of the left, middle and right side\n"
 		"  -wl, -wm, -wr   open the left, middle or right side read-only\n"
 		"  -fl, -fm, -fr   put the focus on the left, middle or right pane\n"
+		"  -al, -am, -ar   merge automatically into the left, middle or right pane\n"
+		"                  (3 files)\n"
 		"  -u, -ul, -um, -ur\n"
 		"                  leave the paths out of the recent comparisons\n"
 		"  -e              Esc closes LibreMerge when one window is open\n"

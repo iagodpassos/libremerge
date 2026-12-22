@@ -66,6 +66,11 @@ public:
 	/** Where a pane is saved in place of its file (the command line's
 	    -o); the pane goes on with that file once saved. */
 	void setSaveAsPath(const QString &path) { m_saveAsPath = path; }
+	QString saveAsPath() const { return m_saveAsPath; }
+	/** The panes modified, in pane order. */
+	QList<int> modifiedPaneIndexes() const;
+	/** Save one pane, to the output path when one is set. */
+	bool savePane(int pane, QString *error);
 	/** WinMerge's ChangeFile, which the path bar calls: save what was
 	    changed (after asking), then open the images again with another
 	    one in one pane. */
@@ -107,6 +112,14 @@ public:
 	void copyToLeft();
 	void copyAllToRight();
 	void copyAllToLeft();
+	/** Merge > Auto Merge enabled (CImgMergeFrame::OnUpdateAutoMerge):
+	    three panes, nothing modified, not merged yet, the active pane
+	    editable. */
+	bool canAutoMerge() const;
+	/** OnAutoMerge: into the active pane. */
+	void autoMergeActive();
+	/** CImgMergeFrame::DoAutoMerge: into pane dst (CopyDiff3Way). */
+	void autoMerge(int dst);
 	void undo();
 	void redo();
 	void focusNextPane();
@@ -200,7 +213,6 @@ private:
 	QRect realRect(int pane, const QRect &viewRect) const;
 	void scrollAllTo(int x, int y, bool force);
 	void setActivePane(int pane);
-	bool savePane(int pane, QString *error);
 
 	int mergeTarget(int sourceSide) const
 	{
@@ -251,6 +263,11 @@ private:
 	QAction *m_actUndo = nullptr;
 	QAction *m_actRedo = nullptr;
 	QAction *m_actSave = nullptr;
+	QAction *m_actAutoMerge = nullptr;
+	QAction *m_autoMergeSeparator = nullptr;
+	/** m_bAutoMerged: merged once, until nothing is left to undo or the
+	    images load again. */
+	bool m_autoMerged = false;
 
 	int m_draggingMode = 1; // MOVE (WinMerge default)
 	int m_draggingCurrent = 0;

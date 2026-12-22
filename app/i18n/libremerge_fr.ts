@@ -53,6 +53,55 @@
     </message>
 </context>
 <context>
+    <name>AutoMerge</name>
+    <message>
+        <source>Base File</source>
+        <translation>Fichiers de base</translation>
+    </message>
+    <message>
+        <source>Theirs File</source>
+        <translation>Leurs fichiers</translation>
+    </message>
+    <message>
+        <source>Mine File</source>
+        <translation>Mes fichiers</translation>
+    </message>
+    <message>
+        <source>Pane roles: Left=%1, Middle=%2, Right=%3</source>
+        <translation>Rôles des volets : Gauche=%1, Milieu=%2, Droite=%3</translation>
+    </message>
+    <message>
+        <source>Codepage change merged.</source>
+        <translation>Le changement de page de code a été fusionné.</translation>
+    </message>
+    <message>
+        <source>Codepage changes are conflicting.</source>
+        <translation>Les changements de page de code sont en conflit.</translation>
+    </message>
+    <message>
+        <source>EOL change merged.</source>
+        <translation>Les changements d&apos;EOL ont été fusionnés.</translation>
+    </message>
+    <message>
+        <source>EOL changes are conflicting.</source>
+        <translation>Les changements d&apos;EOL sont en conflit.</translation>
+    </message>
+    <message>
+        <source>Automatic merge completed.
+
+%1
+
+Automatic merges: %2
+Unresolved conflicts: %3</source>
+        <translation>Fusion automatique terminée.
+
+%1
+
+Fusions automatiques : %2
+Conflits non résolus : %3</translation>
+    </message>
+</context>
+<context>
     <name>ComparisonResultFilterDialog</name>
     <message>
         <source>Filter by Comparison Result</source>
@@ -254,6 +303,11 @@
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>Tout copier vers la gauche</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Fusionner automatiquement</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -2895,6 +2949,11 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
         <translation>Tout copier vers la gauche</translation>
     </message>
     <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Fusionner automatiquement</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translatorcomment>After WinMerge&apos;s &quot;&amp;Undo&quot;.</translatorcomment>
         <translation>Annuler</translation>
@@ -3889,6 +3948,11 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
         <source>Copy All to Le&amp;ft</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cop&amp;y All to Left&quot;.</translatorcomment>
         <translation>Copier toutes vers la &amp;Gauche</translation>
+    </message>
+    <message>
+        <source>A&amp;uto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;A&amp;uto Merge\tCtrl+Alt+M&quot; (&quot;Fusion a&amp;utomatique&quot; there), with the M: the U is &quot;Copier vers la Ga&amp;uche&quot;&apos;s.</translatorcomment>
+        <translation>Fusion auto&amp;matique</translation>
     </message>
     <message>
         <source>S&amp;wap Panes</source>
@@ -6150,6 +6214,11 @@ Cliquez sur Autoriser pour qu&apos;il puisse ouvrir le dossier affiché, ou choi
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>Tout copier vers la gauche</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>Fusionner automatiquement</translation>
     </message>
     <message>
         <source>Undo</source>

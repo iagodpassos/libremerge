@@ -53,6 +53,55 @@
     </message>
 </context>
 <context>
+    <name>AutoMerge</name>
+    <message>
+        <source>Base File</source>
+        <translation>基准文件</translation>
+    </message>
+    <message>
+        <source>Theirs File</source>
+        <translation>他们的文件</translation>
+    </message>
+    <message>
+        <source>Mine File</source>
+        <translation>我的文件</translation>
+    </message>
+    <message>
+        <source>Pane roles: Left=%1, Middle=%2, Right=%3</source>
+        <translation>窗格角色: 左侧=%1, 中间=%2, 右侧=%3</translation>
+    </message>
+    <message>
+        <source>Codepage change merged.</source>
+        <translation>代码页的变更已被合并。</translation>
+    </message>
+    <message>
+        <source>Codepage changes are conflicting.</source>
+        <translation>代码页的变更存在冲突。</translation>
+    </message>
+    <message>
+        <source>EOL change merged.</source>
+        <translation>换行符的变更已被合并。</translation>
+    </message>
+    <message>
+        <source>EOL changes are conflicting.</source>
+        <translation>换行符的变更存在冲突。</translation>
+    </message>
+    <message>
+        <source>Automatic merge completed.
+
+%1
+
+Automatic merges: %2
+Unresolved conflicts: %3</source>
+        <translation>自动合并完成.
+
+%1
+
+自动合并数量: %2
+未解决冲突数量: %3</translation>
+    </message>
+</context>
+<context>
     <name>ComparisonResultFilterDialog</name>
     <message>
         <source>Filter by Comparison Result</source>
@@ -252,6 +301,11 @@
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>全部复制到左侧</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>自动合并</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -2885,6 +2939,11 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>全部复制到左侧</translation>
     </message>
     <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>自动合并</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translatorcomment>After WinMerge&apos;s &quot;&amp;Undo&quot;.</translatorcomment>
         <translation>撤销</translation>
@@ -3878,6 +3937,11 @@ Click Allow to give it, or pick a folder above it.</source>
         <source>Copy All to Le&amp;ft</source>
         <translatorcomment>After WinMerge&apos;s &quot;Cop&amp;y All to Left&quot;.</translatorcomment>
         <translation>全部复制到左侧(&amp;B)</translation>
+    </message>
+    <message>
+        <source>A&amp;uto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;A&amp;uto Merge\tCtrl+Alt+M&quot; (&quot;自动合并(&amp;U)&quot; there), with the M: the U is &quot;当前差异(&amp;U)&quot;&apos;s.</translatorcomment>
+        <translation>自动合并(&amp;M)</translation>
     </message>
     <message>
         <source>S&amp;wap Panes</source>
@@ -6149,6 +6213,11 @@ Click Allow to let it open the folder shown, or pick a folder above it.</source>
         <source>Copy All to Left</source>
         <translatorcomment>After WinMerge&apos;s &quot;\nCopy All to Left&quot;.</translatorcomment>
         <translation>全部复制到左侧</translation>
+    </message>
+    <message>
+        <source>Auto Merge</source>
+        <translatorcomment>After WinMerge&apos;s &quot;\nAuto Merge (Ctrl+Alt+M)&quot;.</translatorcomment>
+        <translation>自动合并</translation>
     </message>
     <message>
         <source>Undo</source>

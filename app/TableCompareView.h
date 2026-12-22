@@ -149,6 +149,14 @@ public:
 	    first, as upstream's table view (its text view) asks. */
 	void copyAllToRight();
 	void copyAllToLeft();
+	/** Merge > Auto Merge enabled (OnUpdateAutoMerge): three sides,
+	    nothing modified, not merged yet. */
+	bool canAutoMerge() const;
+	/** OnAutoMerge: into the active side. */
+	void autoMergeActive();
+	/** CMergeDoc::DoAutoMerge, as the text window's: into side dst, the
+	    base being 2 - dst. */
+	void autoMerge(int dst);
 	void undo();
 	void redo();
 	void swapSides();
@@ -185,6 +193,9 @@ public:
 	/** Where a side is saved in place of its file (the command line's
 	    -o); the side goes on with that file once saved. */
 	void setSaveAsPath(const QString &path) { m_saveAsPath = path; }
+	QString saveAsPath() const { return m_saveAsPath; }
+	/** The sides modified, in side order. */
+	QList<int> modifiedSideIndexes() const;
 	/** Whether a side's file ends its rows in more than one way, and
 	    whether this comparison treats line endings as the same (for
 	    tests). */
@@ -405,6 +416,16 @@ private:
 	QAction *m_actHeader = nullptr;
 	QAction *m_actUndo = nullptr;
 	QAction *m_actRedo = nullptr;
+	QAction *m_actAutoMerge = nullptr;
+	QAction *m_autoMergeSeparator = nullptr;
+	/** CMergeDoc::m_bAutoMerged: merged once, until nothing is left to
+	    undo or the tables load again. */
+	bool m_autoMerged = false;
+	void updateAutoMergeAction();
+	/** ListCopy's rows: a block's rows of the target side replaced with
+	    the source's, their line endings along (the cells are the
+	    caller's to split again). */
+	void spliceRows(const Block &block, int sourceSide, int targetSide);
 	QList<UndoEntry> m_undoStack;
 	QList<UndoEntry> m_redoStack;
 	int m_saveSerial[3] = { 0, 0, 0 };

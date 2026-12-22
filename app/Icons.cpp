@@ -198,6 +198,20 @@ QIcon icon(Icon id)
 			drawArrowH(p, false, 11, 15, 4, kGold);
 			drawArrowDown(p, 9.5, 17.5, 28.5);
 		});
+	case Icon::AutoMerge:
+		// WinMerge's auto_merge: the outer sides going into the middle one
+		return renderIcon([](QPainter &p) {
+			drawPaneOutline(p, QRectF(11.5, 6, 9, 20), kGold);
+			p.setPen(linePen(baseColor()));
+			p.setBrush(Qt::NoBrush);
+			const qreal head = 4.0;
+			p.drawLine(QPointF(2, 16), QPointF(8.5, 16));
+			p.drawLine(QPointF(8.5 - head, 16 - head), QPointF(8.5, 16));
+			p.drawLine(QPointF(8.5 - head, 16 + head), QPointF(8.5, 16));
+			p.drawLine(QPointF(30, 16), QPointF(23.5, 16));
+			p.drawLine(QPointF(23.5 + head, 16 - head), QPointF(23.5, 16));
+			p.drawLine(QPointF(23.5 + head, 16 + head), QPointF(23.5, 16));
+		});
 	case Icon::CopyAllRight:
 		return renderIcon([](QPainter &p) {
 			drawPaneOutline(p, QRectF(4.5, 8, 9, 16));

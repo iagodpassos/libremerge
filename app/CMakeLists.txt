@@ -18,6 +18,7 @@ qt_add_executable(LibreMerge
   Translations.cpp
   MainWindow.cpp
   MessageBoxes.cpp
+  AutoMerge.cpp
   NewComparisonView.cpp
   FileCompareView.cpp
   TableCompareView.cpp

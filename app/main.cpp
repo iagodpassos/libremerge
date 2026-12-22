@@ -76,6 +76,7 @@
 #include "LocationPane.h"
 #include "ImagePane.h"
 #include "MessageBoxes.h"
+#include "AutoMerge.h"
 #include <QTextBrowser>
 #include <QThread>
 #include <QTextBlock>
@@ -757,6 +758,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestMerge3Opt(QStringLiteral("selftest-merge3"),
 		QStringLiteral("3-way: merge left into middle, then middle into right, and verify (for testing)"));
 	parser.addOption(selftestMerge3Opt);
+	QCommandLineOption selftestAutoMergeOpt(QStringLiteral("selftest-auto-merge"),
+		QStringLiteral("Merge > Auto Merge and -al/-am/-ar in text, table and image windows (for testing)"));
+	parser.addOption(selftestAutoMergeOpt);
 	QCommandLineOption selftestLocationPaneOpt(QStringLiteral("selftest-location-pane"),
 		QStringLiteral("Click, drag and right-click the location pane, and use its Go To dialog (for testing)"));
 	parser.addOption(selftestLocationPaneOpt);
@@ -18172,6 +18176,16 @@ int main(int argc, char *argv[])
 				"read: -aligner told as unsupported, its pipeline not taken for a path");
 		}
 		{
+			// -al, -am, -ar: the panes to auto-merge into
+			const Cmd cmd = parse({ QStringLiteral("-al"), QStringLiteral("-am"), QStringLiteral("-ar"),
+				QStringLiteral("-clipboard-compare") });
+			check((cmd.leftFlags & Cmd::AutoMerge) && (cmd.middleFlags & Cmd::AutoMerge)
+					&& (cmd.rightFlags & Cmd::AutoMerge)
+					&& cmd.unsupported == QStringList({ QStringLiteral("-clipboard-compare") })
+					&& cmd.errors.isEmpty(),
+				"read: -al, -am and -ar asked of their panes");
+		}
+		{
 			const Cmd cmd = parse({ QStringLiteral("-noninteractive"), QStringLiteral("-EnableExitCode"),
 				QStringLiteral("-noprefs"), QStringLiteral("-o"), QStringLiteral("out.txt"),
 				QStringLiteral("-inifile"), QStringLiteral("opts.ini") });
@@ -24272,6 +24286,360 @@ int main(int argc, char *argv[])
 			&& view.diffCount() == 0;
 		printf("merged ok: %d, undone: %d, redone: %d\n", ok, undone, redone);
 		return (ok && undone && redone) ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestAutoMergeOpt))
+	{
+		// WinMerge's Merge > Auto Merge and -al/-am/-ar (CMergeDoc::DoAutoMerge,
+		// CImgMergeFrame::DoAutoMerge) as WinMerge has them with its merge
+		// result pane turned off, and the cases of its NonInteractiveTest
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%-66s %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [&dir](const char *name, const QByteArray &bytes)
+		{
+			const QString path = dir.filePath(QString::fromLatin1(name));
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+			return path;
+		};
+		const auto read = [](const QString &path)
+		{
+			QFile f(path);
+			return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(none)");
+		};
+		const auto translated = [](const char *text) {
+			return QCoreApplication::translate("AutoMerge", text);
+		};
+		QStringList shown;
+		lm::setMessageSinkForTest([&shown](const QString &text) { shown.append(text); });
+		// the different line endings ignored, when asked
+		lm::setQuestionSinkForTest([](const QString &, bool *) { return true; });
+		const auto lines = [](FileCompareView &view, int side) {
+			return view.realLinesForTest(side).join(QLatin1Char('|'));
+		};
+		const auto said = [&shown]() {
+			return QString(shown.join(QStringLiteral(" / "))).replace(QLatin1Char('\n'), QLatin1Char(' '));
+		};
+		using lm::automerge::completedText;
+
+		// the engine's table and DoMergeValue
+		{
+			check(lm::automerge::sourcesMatchEngineForTest(),
+				"the sources: DiffList::GetMergeableSrcIndex's");
+			using lm::automerge::Result;
+			using lm::automerge::mergeValue;
+			const auto is = [](std::pair<Result, char> got, Result result, char value) {
+				return got.first == result && got.second == value;
+			};
+			check(is(mergeValue('a', 'a', 'a', 1), Result::NoMergeNeeded, 'a')
+					&& is(mergeValue('a', 'b', 'c', 0), Result::Conflict, 'a')
+					&& is(mergeValue('a', 'b', 'a', 0), Result::Merged, 'b')
+					&& is(mergeValue('b', 'a', 'a', 0), Result::NoMergeNeeded, 'b')
+					&& is(mergeValue('a', 'a', 'b', 1), Result::Merged, 'b')
+					&& is(mergeValue('b', 'a', 'a', 1), Result::Merged, 'b')
+					&& is(mergeValue('a', 'b', 'a', 2), Result::Merged, 'b')
+					&& is(mergeValue('a', 'a', 'b', 2), Result::NoMergeNeeded, 'a'),
+				"DoMergeValue: none needed, a conflict, merged by the destination");
+			check(lm::automerge::paneRoles(1) == translated("Pane roles: Left=%1, Middle=%2, Right=%3")
+					.arg(translated("Theirs File"), translated("Base File"), translated("Mine File"))
+				&& lm::automerge::paneRoles(2) == translated("Pane roles: Left=%1, Middle=%2, Right=%3")
+					.arg(translated("Mine File"), translated("Theirs File"), translated("Base File")),
+				"the pane roles by the base (GetMergePaneMapping)");
+		}
+
+		// NonInteractiveTest's files: the left and the right changed apart
+		const QString middle = write("m.txt", "a\nb\nc\nd\ne\n");
+		const QString left = write("l.txt", "a2\nb\nc\nd\ne\n");
+		const QString right = write("r.txt", "a\nb\nc\nd\ne2\n");
+		const QString conflictLeft = write("cl.txt", "a2\nb\nc1\nd\ne\n");
+		const QString conflictRight = write("cr.txt", "a\nb\nc2\nd\ne2\n");
+		{
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ left, middle, right }, &error))
+				return 2;
+			const bool offered = view.canAutoMerge();
+			shown.clear();
+			view.autoMerge(1);
+			printf("  %s\n", qPrintable(said()));
+			check(offered && lines(view, 1) == QStringLiteral("a2|b|c|d|e2")
+					&& view.modifiedSideIndexes() == QList<int>{ 1 }
+					&& shown == QStringList{ completedText(1, 2, 0) } && !view.canAutoMerge(),
+				"into the middle: both changes, the message, then greyed out");
+			view.undoActive();
+			check(lines(view, 1) == QStringLiteral("a|b|c|d|e") && view.modifiedSideIndexes().isEmpty()
+					&& view.canAutoMerge(),
+				"one undo: the middle as it was, Auto Merge again");
+			view.redoActive();
+			check(lines(view, 1) == QStringLiteral("a2|b|c|d|e2") && !view.canAutoMerge(),
+				"redo: merged again, still greyed out");
+			view.reload(&error);
+			check(lines(view, 1) == QStringLiteral("a|b|c|d|e") && view.canAutoMerge(),
+				"reloaded: Auto Merge again (LibreMerge)");
+		}
+		{
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ conflictLeft, middle, conflictRight }, &error))
+				return 2;
+			shown.clear();
+			view.autoMerge(1);
+			check(lines(view, 1) == QStringLiteral("a2|b|c|d|e2")
+					&& shown == QStringList{ completedText(1, 2, 1) } && view.currentDiffForTest() == 1,
+				"a conflict stays, counted, and is the current difference");
+		}
+		{
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ left, middle, right }, &error))
+				return 2;
+			shown.clear();
+			view.autoMerge(0);
+			const bool nothing = lines(view, 0) == QStringLiteral("a2|b|c|d|e")
+				&& view.modifiedSideIndexes().isEmpty() && shown == QStringList{ completedText(2, 0, 0) };
+			if (!view.compare({ write("ml.txt", "a\nb\n"), write("mm.txt", "a\nB\n"),
+					write("mr.txt", "a\nb\n") }, &error))
+				return 2;
+			shown.clear();
+			view.autoMerge(0);
+			// (the right pane the base, as GetMergePaneMapping pairs them)
+			check(nothing && lines(view, 0) == QStringLiteral("a|B")
+					&& shown == QStringList{ completedText(2, 1, 0) },
+				"into the left: only what the middle changed, the right its base");
+		}
+		{
+			// LibreMerge: a read-only destination takes nothing
+			FileCompareView view;
+			view.setReadOnlySides({ false, true, false });
+			QString error;
+			if (!view.compare({ conflictLeft, middle, conflictRight }, &error))
+				return 2;
+			shown.clear();
+			view.autoMerge(1);
+			view.setCursorViewLineForTest(1, 0);
+			check(lines(view, 1) == QStringLiteral("a|b|c|d|e") && view.modifiedSideIndexes().isEmpty()
+					&& shown == QStringList{ completedText(1, 0, 1) } && !view.canAutoMerge(),
+				"a read-only destination: nothing merged, the conflicts told");
+		}
+		{
+			// the encoding and the line endings: the left's BOM and CRLF
+			// into the middle, saved with it
+			const QString encodedLeft = write("el.txt", "\xEF\xBB\xBFx2\r\ny\r\n");
+			const QString encodedMiddle = write("em.txt", "x\ny\n");
+			const QString encodedRight = write("er.txt", "x\ny\n");
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ encodedLeft, encodedMiddle, encodedRight }, &error))
+				return 2;
+			shown.clear();
+			view.autoMerge(1);
+			printf("  %s\n", qPrintable(said()));
+			const bool saved = view.saveSideAt(1, &error);
+			printf("  saved: %s\n", read(encodedMiddle).toHex().constData());
+			check(shown == QStringList({ translated("Codepage change merged."),
+						translated("EOL change merged."), completedText(1, 1, 0) })
+					&& saved && read(encodedMiddle) == QByteArray("\xEF\xBB\xBFx2\r\ny\r\n"),
+				"the encoding and the line endings merged, saved with the file");
+			FileCompareView endings;
+			if (!endings.compare({ write("e1.txt", "x\n"), write("e2.txt", "x\r\n"),
+					write("e3.txt", "x\r") }, &error))
+				return 2;
+			shown.clear();
+			endings.autoMerge(1);
+			check(shown == QStringList({ translated("EOL changes are conflicting."),
+					completedText(1, 0, 0) }) && endings.modifiedSideIndexes().isEmpty(),
+				"three line ending styles: conflicting, nothing modified");
+		}
+		// the toolbar: the button after Copy All to Left, in 3-way only (3),
+		// hidden with its separator otherwise (2)
+		const auto button = [](QWidget *view) {
+			QToolBar *bar = view->findChild<QToolBar *>();
+			const QList<QAction *> actions = bar != nullptr ? bar->actions() : QList<QAction *>();
+			for (int i = 1; i < actions.size(); ++i)
+				if (actions.at(i)->data().isValid()
+					&& actions.at(i)->data().toInt() == static_cast<int>(lm::Icon::AutoMerge))
+					return actions.at(i - 1)->isSeparator() && actions.at(i - 1)->isVisible()
+							&& actions.at(i)->isVisible() && i >= 2
+							&& actions.at(i - 2)->data().toInt() == static_cast<int>(lm::Icon::CopyAllLeft)
+						? 3 : actions.at(i)->isVisible() || actions.at(i - 1)->isVisible() ? 1 : 2;
+			return 0;
+		};
+		{
+			FileCompareView three;
+			FileCompareView two;
+			QString error;
+			if (!three.compare({ left, middle, right }, &error) || !two.compare({ left, right }, &error))
+				return 2;
+			check(button(&three) == 3 && button(&two) == 2 && !two.canAutoMerge(),
+				"the toolbar: after Copy All to Left in 3-way, hidden in 2-way");
+		}
+		{
+			// Merge > Auto Merge: into the active pane
+			MainWindow window;
+			window.openFileComparison({ left, middle, right });
+			QCoreApplication::processEvents();
+			auto *view = window.findChild<FileCompareView *>();
+			QAction *action = window.findChild<QAction *>(QStringLiteral("mergeAutoMerge"));
+			if (view == nullptr || action == nullptr)
+				return 2;
+			view->setCursorViewLineForTest(1, 0);
+			shown.clear();
+			action->trigger();
+			check(action->shortcut() == QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M)
+					&& lines(*view, 1) == QStringLiteral("a2|b|c|d|e2"),
+				"Merge > Auto Merge (Ctrl+Alt+M): into the active pane");
+			view->undoActive();
+		}
+
+		// tables
+		const QString tableMiddle = write("m.csv", "id,v\n1,a\n2,b\n3,c\n");
+		const QString tableLeft = write("l.csv", "id,v\n1,A\n2,b\n3,c\n");
+		const QString tableRight = write("r.csv", "id,v\n1,a\n2,b\n3,C\n");
+		{
+			TableCompareView table;
+			QString error;
+			if (!table.compare({ tableLeft, tableMiddle, tableRight }, &error))
+				return 2;
+			const bool offered = table.canAutoMerge();
+			shown.clear();
+			table.autoMerge(1);
+			printf("  table: %s\n", qPrintable(said()));
+			check(button(&table) == 3, "a table: the toolbar button after Copy All to Left");
+			check(offered && table.rawLinesForTest(1).join(QLatin1Char('|')) == QStringLiteral("id,v|1,A|2,b|3,C")
+					&& shown == QStringList{ completedText(1, 2, 0) } && !table.canAutoMerge(),
+				"a table: into the middle, the message");
+			table.undo();
+			check(table.rawLinesForTest(1).join(QLatin1Char('|')) == QStringLiteral("id,v|1,a|2,b|3,c")
+					&& table.canAutoMerge(),
+				"a table: one undo, Auto Merge again");
+		}
+
+		// images: a red box on the left, a green one on the right
+		QImage white(64, 48, QImage::Format_RGB32);
+		white.fill(Qt::white);
+		QImage red = white;
+		QImage green = white;
+		{
+			QPainter painter(&red);
+			painter.fillRect(QRect(4, 4, 12, 12), Qt::red);
+		}
+		{
+			QPainter painter(&green);
+			painter.fillRect(QRect(40, 28, 12, 12), Qt::green);
+		}
+		const QString imageLeft = dir.filePath(QStringLiteral("l.png"));
+		const QString imageMiddle = dir.filePath(QStringLiteral("m.png"));
+		const QString imageRight = dir.filePath(QStringLiteral("r.png"));
+		red.save(imageLeft);
+		white.save(imageMiddle);
+		green.save(imageRight);
+		{
+			ImageCompareView image;
+			QString error;
+			if (!image.compare({ imageLeft, imageMiddle, imageRight }, &error))
+				return 2;
+			const bool offered = image.canAutoMerge();
+			shown.clear();
+			image.autoMerge(1);
+			printf("  image: %s\n", qPrintable(said()));
+			check(button(&image) == 3, "images: the toolbar button after Copy All to Left");
+			check(offered && image.modifiedPaneIndexes() == QList<int>{ 1 }
+					&& shown == QStringList{ completedText(1, 2, 0) } && !image.canAutoMerge(),
+				"images: both boxes into the middle, the message");
+			image.undo();
+			check(image.modifiedPaneIndexes().isEmpty() && image.canAutoMerge(),
+				"images: one undo, Auto Merge again");
+			ImageCompareView two;
+			if (!two.compare({ imageLeft, imageMiddle }, &error))
+				return 2;
+			shown.clear();
+			two.autoMerge(1);
+			check(shown.isEmpty() && two.modifiedPaneIndexes().isEmpty() && !two.canAutoMerge()
+					&& button(&two) == 2,
+				"two images: nothing (LibreMerge)");
+		}
+
+		// unattended runs of LibreMerge itself
+		const auto run = [](const QStringList &arguments, QByteArray *output = nullptr) {
+			QProcess process;
+			process.start(QCoreApplication::applicationFilePath(), arguments);
+			if (!process.waitForFinished(60000))
+			{
+				process.kill();
+				process.waitForFinished();
+				return -100;
+			}
+			if (output != nullptr)
+				*output = process.readAllStandardError();
+			return process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -101;
+		};
+		const QStringList unattended = { QStringLiteral("-noninteractive"),
+			QStringLiteral("-enableexitcode"), QStringLiteral("-noprefs"), QStringLiteral("-u") };
+		const QString out = dir.filePath(QStringLiteral("out.txt"));
+		const auto runTo = [&](const QStringList &arguments, QByteArray *output = nullptr) {
+			QFile::remove(out);
+			return run(unattended + arguments, output);
+		};
+		{
+			QByteArray stderrText;
+			const int code = runTo({ QStringLiteral("-am"), QStringLiteral("-o"), out, left, middle, right },
+				&stderrText);
+			printf("  -am: exit %d, %s\n", code, read(out).toHex().constData());
+			check(code == 1 && read(out) == QByteArray("a2\nb\nc\nd\ne2\n")
+					&& stderrText.contains(completedText(1, 2, 0).toUtf8())
+					&& !stderrText.contains(": Cancel"),
+				"-am -o: the merged middle written, the message on the terminal");
+			runTo({ QStringLiteral("-am"), QStringLiteral("-o"), out, conflictLeft, middle, conflictRight });
+			check(read(out) == QByteArray("a2\nb\nc\nd\ne2\n"), "-am -o with a conflict: the middle's own text there");
+			runTo({ QStringLiteral("-al"), QStringLiteral("-fr"), QStringLiteral("-o"), out,
+				dir.filePath(QStringLiteral("ml.txt")), dir.filePath(QStringLiteral("mm.txt")),
+				dir.filePath(QStringLiteral("mr.txt")) });
+			const bool cancelled = !QFile::exists(out);
+			runTo({ QStringLiteral("-al"), QStringLiteral("-ar"), QStringLiteral("-o"), out,
+				dir.filePath(QStringLiteral("ml.txt")), dir.filePath(QStringLiteral("mm.txt")),
+				dir.filePath(QStringLiteral("mr.txt")) });
+			check(cancelled && read(out) == QByteArray("a\nB\n"),
+				"the last pane asked decides: -fr after -al none, -al -ar the right");
+			runTo({ QStringLiteral("-am"), QStringLiteral("-o"), out, left, right }, &stderrText);
+			check(!QFile::exists(out) && !stderrText.contains("not supported"),
+				"two files: nothing merged, nothing told");
+			runTo({ QStringLiteral("-wm"), QStringLiteral("-am"), QStringLiteral("-o"), out, left, middle, right },
+				&stderrText);
+			check(!QFile::exists(out) && stderrText.contains(completedText(1, 0, 0).toUtf8()),
+				"-wm -am: a read-only middle takes nothing");
+			const QString outCsv = dir.filePath(QStringLiteral("out.csv"));
+			run(unattended + QStringList{ QStringLiteral("-t"), QStringLiteral("table"), QStringLiteral("-am"),
+				QStringLiteral("-o"), outCsv, tableLeft, tableMiddle, tableRight });
+			check(read(outCsv) == QByteArray("id,v\n1,A\n2,b\n3,C\n"), "a table: -am -o writes the merged rows");
+			const QString outPng = dir.filePath(QStringLiteral("out.png"));
+			run(unattended + QStringList{ QStringLiteral("-am"), QStringLiteral("-o"), outPng,
+				imageLeft, imageMiddle, imageRight });
+			QImage merged(outPng);
+			check(!merged.isNull() && merged.pixelColor(8, 8) == QColor(Qt::red)
+					&& merged.pixelColor(44, 32) == QColor(Qt::green),
+				"images: -am -o writes the merged image");
+			const QString report = dir.filePath(QStringLiteral("report.html"));
+			run(unattended + QStringList{ QStringLiteral("-or"), report, left, middle, right });
+			const int before = read(report).count("e2");
+			run(unattended + QStringList{ QStringLiteral("-am"), QStringLiteral("-or"), report, left, middle, right });
+			const int after = read(report).count("e2");
+			printf("  report: e2 %d times, then %d\n", before, after);
+			check(before > 0 && after > before, "-or after -am: the report shows the merged middle");
+		}
+
+		lm::setMessageSinkForTest({});
+		lm::setQuestionSinkForTest({});
+		printf("auto merge: %s\n", ok ? "ok" : "FAILED");
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestMerge3Opt))

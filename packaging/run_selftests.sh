@@ -173,6 +173,7 @@ run_one selftest-table "$TMP/left.csv" "$TMP/right.csv"
 run_one selftest-image "$TMP/left.png" "$TMP/right.png"
 run_one selftest-image "$TMP/big.png" "$TMP/small.png"
 run_one selftest-merge3 "$TMP/w3a.txt" "$TMP/w3b.txt" "$TMP/w3c.txt"
+run_one selftest-auto-merge
 
 echo "== $fails failure(s)"
 exit "$((fails > 0 ? 1 : 0))"

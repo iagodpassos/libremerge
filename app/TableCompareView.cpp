@@ -49,6 +49,7 @@
 // engine
 #include "DiffWrapper.h"
 #include "DiffList.h"
+#include "AutoMerge.h"
 #include "DiffTextEdit.h"
 #include "EngineOptions.h"
 #include "FileTransform.h"
@@ -846,6 +847,12 @@ TableCompareView::TableCompareView(QWidget *parent)
 		[this]() { copyAllToRight(); });
 	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"), QKeySequence(),
 		[this]() { copyAllToLeft(); });
+	// WinMerge's ID_AUTO_MERGE, in its 3-way toolbars only
+	m_autoMergeSeparator = toolbar->addSeparator();
+	m_actAutoMerge = addToolAction(lm::Icon::AutoMerge, tr("Auto Merge"),
+		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [this]() { autoMergeActive(); });
+	m_autoMergeSeparator->setVisible(false);
+	m_actAutoMerge->setVisible(false);
 	toolbar->addSeparator();
 	m_actUndo = addToolAction(lm::Icon::Undo, tr("Undo"),
 		QKeySequence(QKeySequence::Undo), [this]() { undo(); });
@@ -1066,6 +1073,8 @@ bool TableCompareView::compare(const QStringList &paths, QString *error)
 		}
 		m_activeSide = qMin(m_activeSide, m_paneCount - 1);
 	}
+	m_autoMergeSeparator->setVisible(m_paneCount == 3);
+	m_actAutoMerge->setVisible(m_paneCount == 3);
 	clearHistory();
 
 	for (int side = 0; side < m_paneCount; ++side)
@@ -2287,6 +2296,9 @@ void TableCompareView::undo()
 	current.column = entry.column;
 	m_redoStack.append(current);
 	applyEntry(entry);
+	// OnEditUndo: with nothing left to undo, Auto Merge again
+	if (m_undoStack.isEmpty())
+		m_autoMerged = false;
 	updateUndoActions();
 	// OnEditUndo's FlushAndRescan tells when the files are now identical
 	emit rescanned();
@@ -2310,6 +2322,9 @@ void TableCompareView::clearHistory()
 {
 	m_undoStack.clear();
 	m_redoStack.clear();
+	// nothing to undo, nothing auto-merged; LibreMerge: the tables loaded
+	// again too, where upstream's flag outlives a reload (OnFileReload)
+	m_autoMerged = false;
 	updateUndoActions();
 }
 
@@ -2317,6 +2332,7 @@ void TableCompareView::updateUndoActions()
 {
 	m_actUndo->setEnabled(!m_undoStack.isEmpty());
 	m_actRedo->setEnabled(!m_redoStack.isEmpty());
+	updateAutoMergeAction();
 }
 
 void TableCompareView::swapSides()
@@ -3352,34 +3368,9 @@ void TableCompareView::copyCurrentDiff(int sourceSide, int targetSide)
 		return;
 	const Block block = m_blocks[m_current];
 	pushUndo(captureEntry(target, block.viewBegin));
-
-	// the rows take their line endings along
-	QStringList newLines;
-	QStringList newEols;
-	for (int row = block.begin[sourceSide];
-		row <= block.end[sourceSide]
-			&& row < m_sides[sourceSide].rawLines.size(); ++row)
-	{
-		newLines.append(m_sides[sourceSide].rawLines.at(qMax(0, row)));
-		newEols.append(rowEol(sourceSide, qMax(0, row)));
-	}
-
-	QStringList &lines = m_sides[target].rawLines;
-	QStringList &eols = m_sides[target].rowEols;
-	const int first = block.begin[target];
-	const int count = qMax(0, block.end[target] - block.begin[target] + 1);
-	for (int k = 0; k < count; ++k)
-	{
-		lines.removeAt(first);
-		eols.removeAt(first);
-	}
-	for (int k = 0; k < newLines.size(); ++k)
-	{
-		lines.insert(first + k, newLines.at(k));
-		eols.insert(first + k, newEols.at(k));
-	}
+	spliceRows(block, sourceSide, target);
 	m_sides[target].cells.clear();
-	for (const QString &line : lines)
+	for (const QString &line : m_sides[target].rawLines)
 		m_sides[target].cells.push_back(splitRow(line, m_sides[target].props));
 	setSideModified(target, true);
 
@@ -3399,6 +3390,133 @@ void TableCompareView::copyCurrentDiff(int sourceSide, int targetSide)
 			return;
 		}
 	updateStatus();
+}
+
+void TableCompareView::spliceRows(const Block &block, int sourceSide, int targetSide)
+{
+	// the rows take their line endings along
+	QStringList newLines;
+	QStringList newEols;
+	for (int row = block.begin[sourceSide];
+		row <= block.end[sourceSide]
+			&& row < m_sides[sourceSide].rawLines.size(); ++row)
+	{
+		newLines.append(m_sides[sourceSide].rawLines.at(qMax(0, row)));
+		newEols.append(rowEol(sourceSide, qMax(0, row)));
+	}
+
+	QStringList &lines = m_sides[targetSide].rawLines;
+	QStringList &eols = m_sides[targetSide].rowEols;
+	const int first = block.begin[targetSide];
+	const int count = qMax(0, block.end[targetSide] - block.begin[targetSide] + 1);
+	for (int k = 0; k < count; ++k)
+	{
+		lines.removeAt(first);
+		eols.removeAt(first);
+	}
+	for (int k = 0; k < newLines.size(); ++k)
+	{
+		lines.insert(first + k, newLines.at(k));
+		eols.insert(first + k, newEols.at(k));
+	}
+}
+
+bool TableCompareView::canAutoMerge() const
+{
+	return m_paneCount == 3 && !isModified() && !m_autoMerged;
+}
+
+void TableCompareView::updateAutoMergeAction()
+{
+	if (m_actAutoMerge != nullptr)
+		m_actAutoMerge->setEnabled(canAutoMerge());
+}
+
+void TableCompareView::autoMergeActive()
+{
+	if (canAutoMerge())
+		autoMerge(activeSide());
+}
+
+void TableCompareView::autoMerge(int dst)
+{
+	using lm::automerge::Result;
+	if (m_paneCount < 3 || dst < 0 || dst > 2)
+		return;
+	const int base = 2 - dst;
+	// the encoding and the line ending style (DoMergeValue), neither
+	// marked modified nor undoable, as upstream's setEncoding and
+	// SetCRLFMode
+	const auto encoding = [this](int side) {
+		return std::make_tuple(m_sides[side].unicoding, m_sides[side].codepage, m_sides[side].bom);
+	};
+	const auto [encodingResult, mergedEncoding] =
+		lm::automerge::mergeValue(encoding(0), encoding(1), encoding(2), dst);
+	if (encodingResult == Result::Merged)
+	{
+		std::tie(m_sides[dst].unicoding, m_sides[dst].codepage, m_sides[dst].bom) = mergedEncoding;
+		updateHeader(dst);
+	}
+	lm::automerge::reportEncodingMerge(this, encodingResult);
+	const auto eolStyle = [this](int side) {
+		return std::make_pair(m_sides[side].eol, m_sides[side].mixedEol);
+	};
+	const auto [eolResult, mergedEol] =
+		lm::automerge::mergeValue(eolStyle(0), eolStyle(1), eolStyle(2), dst);
+	if (eolResult == Result::Merged)
+	{
+		m_sides[dst].eol = mergedEol.first;
+		m_sides[dst].mixedEol = mergedEol.second;
+		updateHeader(dst);
+	}
+	lm::automerge::reportEolMerge(this, eolResult);
+
+	// bottom up, the rows of the blocks below staying where they are; one
+	// undoable step
+	const UndoEntry before = captureEntry(dst, 0);
+	int merged = 0;
+	int conflicts = 0;
+	for (int b = static_cast<int>(m_blocks.size()) - 1; b >= 0; --b)
+	{
+		const Block &block = m_blocks[b];
+		if (block.trivial)
+			continue;
+		const int source = lm::automerge::mergeableSource(block.op, dst);
+		if (source >= 0)
+		{
+			spliceRows(block, source, dst);
+			++merged;
+		}
+		if (block.op == OP_DIFF)
+			++conflicts;
+	}
+	if (merged > 0)
+	{
+		pushUndo(before);
+		m_sides[dst].cells.clear();
+		for (const QString &line : m_sides[dst].rawLines)
+			m_sides[dst].cells.push_back(splitRow(line, m_sides[dst].props));
+		setSideModified(dst, true);
+		// FlushAndRescan
+		QString error;
+		runDiff(&error);
+		rebuildModel();
+		setCurrentDiff(-1);
+		m_autoMerged = true;
+		emit rescanned();
+	}
+	// FirstSignificant3wayDiff(THREEWAYDIFFTYPE_CONFLICT)
+	bool conflictShown = false;
+	for (int b = 0; b < static_cast<int>(m_blocks.size()) && !conflictShown; ++b)
+		if (m_blocks[b].op == OP_DIFF && !m_blocks[b].trivial)
+		{
+			gotoDiff(b);
+			conflictShown = true;
+		}
+	if (!conflictShown)
+		updateStatus();
+	updateAutoMergeAction();
+	lm::automerge::reportCompleted(this, base, merged, conflicts);
 }
 
 void TableCompareView::copyAllToRight()
@@ -3537,6 +3655,15 @@ void TableCompareView::recompare()
 	updateStatus();
 }
 
+QList<int> TableCompareView::modifiedSideIndexes() const
+{
+	QList<int> sides;
+	for (int side = 0; side < m_paneCount; ++side)
+		if (m_sides[side].modified)
+			sides.append(side);
+	return sides;
+}
+
 bool TableCompareView::isModified() const
 {
 	for (int side = 0; side < m_paneCount; ++side)
@@ -3550,6 +3677,7 @@ void TableCompareView::setSideModified(int side, bool modified)
 	const bool was = isModified();
 	m_sides[side].modified = modified;
 	m_actSave->setEnabled(isModified());
+	updateAutoMergeAction();
 	updateStatus();
 	if (was != isModified())
 		emit modifiedChanged(isModified());

@@ -929,6 +929,30 @@ MainWindow::MainWindow(QWidget *parent)
 				hex->copyAllToLeft();
 		});
 	mergeMenu->addSeparator();
+	// WinMerge's A&uto Merge (ID_AUTO_MERGE), without its Start Merge
+	// Session: LibreMerge has no merge result pane
+	QAction *autoMergeAction = addMenuAction(mergeMenu, tr("A&uto Merge"),
+		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [fileView, tableView, imageView]() {
+			if (auto *view = fileView()) view->autoMergeActive();
+			else if (auto *table = tableView()) table->autoMergeActive();
+			else if (auto *image = imageView()) image->autoMergeActive();
+		});
+	autoMergeAction->setObjectName(QStringLiteral("mergeAutoMerge"));
+	// greyed out where it cannot run (OnUpdateAutoMerge) while the menu
+	// shows; its shortcut reaches the view, which checks again
+	connect(mergeMenu, &QMenu::aboutToShow, this,
+		[fileView, tableView, imageView, autoMergeAction]() {
+			const FileCompareView *view = fileView();
+			const TableCompareView *table = tableView();
+			const ImageCompareView *image = imageView();
+			autoMergeAction->setEnabled(view != nullptr ? view->canAutoMerge()
+				: table != nullptr ? table->canAutoMerge()
+				: image != nullptr && image->canAutoMerge());
+		});
+	connect(mergeMenu, &QMenu::aboutToHide, this, [autoMergeAction]() {
+		autoMergeAction->setEnabled(true);
+	});
+	mergeMenu->addSeparator();
 	addMenuAction(mergeMenu, tr("S&wap Panes"), QKeySequence(),
 		[fileView, tableView]() {
 			if (auto *view = fileView()) view->swapSides();
@@ -1552,6 +1576,9 @@ void MainWindow::closeWhenIdle()
 	// IsReallyIdle: no folder comparison still running
 	auto *timer = new QTimer(this);
 	connect(timer, &QTimer::timeout, this, [this, timer]() {
+		// (nor an auto-merge the command line asked for still to run)
+		if (m_pendingAutoMerges > 0)
+			return;
 		for (int i = 0; i < m_tabs->count(); ++i)
 			if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->widget(i)))
 				if (folder->isComparing())
@@ -1677,6 +1704,47 @@ void MainWindow::openFromCommandLine(const lm::CommandLine &cmd)
 	if (page == nullptr || (page == before && m_tabs->count() == count))
 		return;
 	describeSides(page, descriptions);
+	// -al, -am, -ar (ShowTextOrTableMergeDoc): three files; of the panes
+	// asked for an auto-merge or the focus, the last one decides, and it
+	// merges if it is one asked to merge. Images merge into every pane
+	// asked (ShowImgMergeDoc); LibreMerge: three of them only, as text.
+	// After the open and MoveOnLoad, before the -or report: a zero-time
+	// timer queued ahead of the report's, since the window is not shown yet
+	// and the completion message waits for an answer
+	{
+		int autoMergePane = -1;
+		QList<int> imagePanes;
+		if (threeWay)
+			for (int side = 0; side < 3; ++side)
+			{
+				if (flags.at(side) & (Cmd::AutoMerge | Cmd::SetFocus))
+					autoMergePane = (flags.at(side) & Cmd::AutoMerge) ? side : -1;
+				if (flags.at(side) & Cmd::AutoMerge)
+					imagePanes.append(side);
+			}
+		auto *image = qobject_cast<ImageCompareView *>(page);
+		const bool asked = image != nullptr ? !imagePanes.isEmpty()
+			: autoMergePane >= 0 && (qobject_cast<FileCompareView *>(page) != nullptr
+				|| qobject_cast<TableCompareView *>(page) != nullptr);
+		if (asked)
+		{
+			++m_pendingAutoMerges;
+			QPointer<QWidget> target = page;
+			QTimer::singleShot(0, this, [this, target, autoMergePane, imagePanes]() {
+				--m_pendingAutoMerges;
+				// (none once -x closed identical files)
+				if (target == nullptr)
+					return;
+				if (auto *file = qobject_cast<FileCompareView *>(target.data()))
+					file->autoMerge(autoMergePane);
+				else if (auto *table = qobject_cast<TableCompareView *>(target.data()))
+					table->autoMerge(autoMergePane);
+				else if (auto *image = qobject_cast<ImageCompareView *>(target.data()))
+					for (const int pane : imagePanes)
+						image->autoMerge(pane);
+			});
+		}
+	}
 	// -or: the folder comparison's report, as it ends (ShowDirDoc)
 	if (!cmd.reportFile.isEmpty())
 	{
@@ -1842,6 +1910,29 @@ bool MainWindow::promptAndSaveIfNeeded(QWidget *page, bool closing)
 			{
 				QString error;
 				file->saveSideAt(sides.first(), &error);
+			}
+		}
+		// the table's and the image's as well (CImgMergeFrame's
+		// PromptAndSaveIfNeeded); LibreMerge wrote nothing for them before
+		// -al, -am and -ar came
+		else if (auto *table = qobject_cast<TableCompareView *>(page))
+		{
+			const QList<int> sides = table->modifiedSideIndexes();
+			if (!table->saveAsPath().isEmpty() && sides.size() == 1
+				&& !table->paths().value(sides.first()).isEmpty())
+			{
+				QString error;
+				table->saveModified(&error);
+			}
+		}
+		else if (auto *image = qobject_cast<ImageCompareView *>(page))
+		{
+			const QList<int> panes = image->modifiedPaneIndexes();
+			if (!image->saveAsPath().isEmpty() && panes.size() == 1
+				&& !image->paths().value(panes.first()).isEmpty())
+			{
+				QString error;
+				image->savePane(panes.first(), &error);
 			}
 		}
 		return true;
