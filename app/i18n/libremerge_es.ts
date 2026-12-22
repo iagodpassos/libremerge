@@ -399,6 +399,10 @@
         </translation>
     </message>
     <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, dif. de palabra %1 de %2</translation>
+    </message>
+    <message>
         <source>  • unsaved changes</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>  • cambios sin guardar</translation>
@@ -6268,6 +6272,10 @@ Haga clic en Permitir para que pueda abrir la carpeta mostrada, o elija una carp
             <numerusform>%n diferencia encontrada</numerusform>
             <numerusform>%n diferencias encontradas</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, dif. de palabra %1 de %2</translation>
     </message>
     <message>
         <source>  •  delimiter: %1</source>

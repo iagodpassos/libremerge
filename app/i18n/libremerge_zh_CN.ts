@@ -396,6 +396,10 @@
         </translation>
     </message>
     <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>，单词差异 %1 / %2</translation>
+    </message>
+    <message>
         <source>  • unsaved changes</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>  • 有未保存的更改</translation>
@@ -6272,6 +6276,10 @@ Click Allow to let it open the folder shown, or pick a folder above it.</source>
         <translation>
             <numerusform>找到 %n 处差异</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>，单词差异 %1 / %2</translation>
     </message>
     <message>
         <source>tab</source>

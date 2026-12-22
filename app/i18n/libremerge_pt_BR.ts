@@ -355,6 +355,10 @@
         </translation>
     </message>
     <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, Dif. Palavras %1 de %2</translation>
+    </message>
+    <message>
         <source>  • unsaved changes</source>
         <translation>  • alterações não salvas</translation>
     </message>
@@ -5769,6 +5773,10 @@ Clique em Permitir para que ele abra a pasta mostrada, ou escolha uma pasta acim
             <numerusform>%n diferença encontrada</numerusform>
             <numerusform>%n diferenças encontradas</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, Dif. Palavras %1 de %2</translation>
     </message>
     <message>
         <source>  •  delimiter: %1</source>

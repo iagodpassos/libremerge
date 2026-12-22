@@ -9099,6 +9099,44 @@ int main(int argc, char *argv[])
 			check(shown.size() == 1 && shown.at(0) == TableCompareView::tr("No differences found to select"),
 				"F4 with no difference at all: tells so");
 		}
+		{
+			// the cell in the status bar, F4 into another difference making
+			// that one current, and Add to Substitution Filters taking the
+			// cell F4 selected (WinMerge #3835)
+			TableCompareView view;
+			open(view, both);
+			const QString word = TableCompareView::tr(", Word Diff. %1 of %2");
+			const auto numbered = [](int index, int count) {
+				return TableCompareView::tr("Difference %1 of %2").arg(index).arg(count);
+			};
+			view.selectCellsForTest(0, 0, 0, 0, 0);
+			view.selectLineDiff(false);
+			printf("  F4: %s\n", qPrintable(view.statusTextForTest()));
+			const bool first = view.currentDiffForTest() == 0
+				&& view.statusTextForTest().startsWith(numbered(1, 2) + word.arg(1).arg(4));
+			for (int i = 0; i < 3; ++i)
+				view.selectLineDiff(false);
+			const bool second = view.statusTextForTest().startsWith(numbered(1, 2) + word.arg(4).arg(4));
+			view.selectLineDiff(false);
+			printf("  F4 past it: %s\n", qPrintable(view.statusTextForTest()));
+			const bool next = view.currentDiffForTest() == 1 && at(view, 0) == QStringLiteral("4:1")
+				&& view.statusTextForTest().startsWith(numbered(2, 2) + word.arg(1).arg(1));
+			view.gotoPrevDiff();
+			const bool dropped = view.currentDiffForTest() == 0
+				&& view.statusTextForTest().startsWith(numbered(1, 2))
+				&& !view.statusTextForTest().contains(word.arg(1).arg(4));
+			check(first && second, "F4: the cell's number in the status bar");
+			check(next, "F4 past a difference's last cell: the next one current");
+			check(dropped, "Alt+Up: another difference, no cell in the status");
+			view.selectCellsForTest(0, 0, 0, 0, 0);
+			view.selectLineDiff(false);
+			view.selectLineDiff(false);
+			answer = false;
+			asked.clear();
+			trigger(view, 0, "addToSubstitutionFilters");
+			check(asked.contains(QStringLiteral("\"pear\" <-> \"PEAR\"")) && at(view, 0) == QStringLiteral("1:1"),
+				"Add to Substitution Filters after F4: the cell it selected");
+		}
 
 		// the filters
 		{
@@ -10469,6 +10507,18 @@ int main(int argc, char *argv[])
 			printf("  Go To: %s, current %d\n", qPrintable(range), view.currentDiffForTest());
 			check(range == QStringLiteral("(1-2)") && view.currentDiffForTest() == 2,
 				"Go To: as many as the status bar counts, the second past the ignored one");
+			// F4 goes by the differences that count (WinMerge #3835)
+			view.setCursorViewLineForTest(0, 3);
+			view.selectLineDiff(false);
+			const int fromIgnored = view.currentDiffForTest();
+			QList<int> visited;
+			for (int i = 0; i < 4; ++i)
+			{
+				view.selectLineDiff(true);
+				visited.append(view.currentDiffForTest());
+			}
+			check(fromIgnored == 2 && visited == QList<int>({ 0, 2, 0, 2 }),
+				"F4: from the ignored one to the next; Shift+F4 never stops in it");
 		}
 		{
 			FileCompareView view;
@@ -10479,6 +10529,19 @@ int main(int argc, char *argv[])
 			printf("  %s\n", qPrintable(view.statusTextForTest()));
 			check(view.statusTextForTest().startsWith(FileCompareView::tr("1 Difference (%1 ign.)").arg(1)),
 				"one difference and one ignored");
+		}
+		{
+			FileCompareView view;
+			QString error;
+			if (!view.compare({ write("only_l.txt", "a\nIGNORED one\nb\n"),
+					write("only_r.txt", "a\nIGNORED two\nb\n") }, &error))
+				return 2;
+			QStringList shown;
+			lm::setMessageSinkForTest([&shown](const QString &text) { shown.append(text); });
+			view.selectLineDiff(false);
+			lm::setMessageSinkForTest({});
+			check(shown == QStringList{ FileCompareView::tr("No differences found to select") },
+				"F4 with only an ignored difference: says there is none");
 		}
 		{
 			TableCompareView table;
@@ -11265,6 +11328,8 @@ int main(int argc, char *argv[])
 		const QString same = write("same.txt", "top\nb1\nbottom\n");
 		const QString inlineLeft = write("inline_l.txt", "head\nx aaa y bbb z\ntail\n");
 		const QString inlineRight = write("inline_r.txt", "head\nx AAA y BBB z\ntail\n");
+		const QString twoLeft = write("two_l.txt", "head\nx aaa y bbb z\nmid\nc ccc d\ntail\n");
+		const QString twoRight = write("two_r.txt", "head\nx AAA y BBB z\nmid\nc CCC d\ntail\n");
 		const QString stampLeft = write("stamp_l.txt", "keep\nstamp 1\nkeep2\n");
 		const QString stampRight = write("stamp_r.txt", "keep\nstamp 2\nkeep2\n");
 		const QString threeLeft = write("three_l.txt", "head\nabc one\ntail\n");
@@ -11557,6 +11622,32 @@ int main(int argc, char *argv[])
 			check(shown == QStringList{ FileCompareView::tr("No differences found to select") },
 				"identical files: says there is none");
 		}
+		// the inline difference in the status bar, and F4 into another
+		// difference making that one current (WinMerge #3835)
+		{
+			FileCompareView view;
+			open(view, { twoLeft, twoRight });
+			const QString word = FileCompareView::tr(", Word Diff. %1 of %2");
+			const auto numbered = [](int index, int count) {
+				return FileCompareView::tr("Difference %1 of %2").arg(index).arg(count);
+			};
+			view.setCursorViewLineForTest(0, 1);
+			view.selectLineDiff(false);
+			printf("  F4: %s\n", qPrintable(view.statusTextForTest()));
+			const bool first = view.currentDiffForTest() == 0
+				&& view.statusTextForTest() == numbered(1, 2) + word.arg(1).arg(2);
+			view.selectLineDiff(false);
+			const bool second = view.statusTextForTest() == numbered(1, 2) + word.arg(2).arg(2);
+			view.selectLineDiff(false);
+			printf("  F4 past it: %s\n", qPrintable(view.statusTextForTest()));
+			const bool next = view.currentDiffForTest() == 1 && selected(view, 0) == QStringLiteral("ccc")
+				&& view.statusTextForTest() == numbered(2, 2) + word.arg(1).arg(1);
+			view.gotoPrevDiff();
+			const bool dropped = view.currentDiffForTest() == 0 && view.statusTextForTest() == numbered(1, 2);
+			check(first && second, "F4: the inline difference's number in the status bar");
+			check(next, "F4 past a difference's last: the next one current, its first selected");
+			check(dropped, "Alt+Up: another difference, no inline one in the status");
+		}
 
 		// Add to Line Filters: the selection's text, filters switched on
 		{
@@ -11589,7 +11680,15 @@ int main(int argc, char *argv[])
 				view.buildPaneMenu(0, &menu);
 				item(menu, "addToSubstitutionFilters")->trigger();
 			};
+			// after F4, F4: the inline difference selected, not the next one
+			// (WinMerge #3835)
+			view.selectLineDiff(false);
+			view.selectLineDiff(false);
 			answer = false;
+			add();
+			check(asked.contains(QStringLiteral("\"bbb\" <-> \"BBB\"")) && selected(view, 0) == QStringLiteral("bbb"),
+				"after F4: the inline difference it selected");
+			view.setCursorViewLineForTest(0, 1);
 			add();
 			SubstitutionFiltersList pairs;
 			lm::copySubstitutionFilters(&pairs);

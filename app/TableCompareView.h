@@ -330,9 +330,6 @@ private:
 	/** A block's cells that differ, by row and column; a row some side
 	    lacks counts as one at its first column. */
 	QList<QPair<int, int>> diffCells(int blockIndex) const;
-	/** Computelinediff: the cell to select from the side's current one. */
-	bool computeLineDiff(int side, bool reversed);
-	void selectCurrentCell();
 	/** A side's rows view rows first..last take the source's. */
 	void replaceRows(int blockIndex, int first, int last, int sourceSide, int targetSide);
 	QString cellText(int side, int viewRow, int column) const;
@@ -344,6 +341,7 @@ private:
 	void computeCellDiffs();
 	void updateStatus();
 	void gotoDiff(int blockIndex);
+	void setCurrentDiff(int blockIndex);
 	void scrollDiffIntoView(int blockIndex);
 	void selectDiffAtModelRow(int modelRow);
 	int nextActive(int from, int direction) const;
@@ -420,8 +418,15 @@ private:
 		int viewRow = -1;
 		int column = -1;
 		int index = -1; // among the block's cells that differ
+		int diff = -1; // its block
+		int count = 0; // the block's cells that differ
 	};
 	CurrentCell m_curCell;
+	/** Computelinediff: the cell to select from the side's current one,
+	    diff -1 when there is none; m_curCell is the caller's to set. */
+	CurrentCell computeLineDiff(int side, bool reversed) const;
+	/** HighlightDiffRect: the cell in every grid. */
+	void selectCell(const CurrentCell &cell);
 	bool m_syncing = false;
 	bool m_wrapLines = false;
 	bool m_fitPending = false;

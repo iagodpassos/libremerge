@@ -414,6 +414,11 @@
         </translation>
     </message>
     <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>, Word Diff. %1 of %2</translation>
+    </message>
+    <message>
         <source>  • unsaved changes</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>  • canvis sense desar</translation>
@@ -6599,6 +6604,11 @@ Feu clic a Permet perquè pugui obrir la carpeta que es mostra, o trieu una carp
             <numerusform>S&apos;ha trobat %n diferència</numerusform>
             <numerusform>S&apos;han trobat %n diferències</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>, Word Diff. %1 of %2</translation>
     </message>
     <message>
         <source>  •  delimiter: %1</source>

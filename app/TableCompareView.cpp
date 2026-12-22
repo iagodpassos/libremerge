@@ -1079,7 +1079,7 @@ bool TableCompareView::compare(const QStringList &paths, QString *error)
 	suggestIgnoreEol();
 	if (!runDiff(error))
 		return false;
-	m_current = -1;
+	setCurrentDiff(-1);
 	rebuildModel();
 	updateStatus();
 	return true;
@@ -1876,6 +1876,9 @@ void TableCompareView::updateStatus()
 		text = tr("Difference %1 of %2").arg(index).arg(m_diffCount);
 	else
 		text = tr("%n difference(s) found", nullptr, m_diffCount);
+	// the cell F4 selected in the current difference
+	if (index > 0 && m_curCell.index >= 0 && m_curCell.count > 0)
+		text += tr(", Word Diff. %1 of %2").arg(m_curCell.index + 1).arg(m_curCell.count);
 	// each side's delimiter when the Table options give them different ones
 	const auto delimiterName = [this](int side) {
 		const QChar delimiter = m_sides[side].props.delimiter;
@@ -1907,11 +1910,24 @@ int TableCompareView::nextActive(int from, int direction) const
 	return -1;
 }
 
+/** CMergeDoc::SetCurrentDiff: another current difference drops the cell F4
+    selected, which the status bar tells. */
+void TableCompareView::setCurrentDiff(int blockIndex)
+{
+	const int old = m_current;
+	m_current = blockIndex;
+	if (old != m_current)
+	{
+		m_curCell = CurrentCell();
+		m_curCell.diff = m_current;
+	}
+}
+
 void TableCompareView::gotoDiff(int blockIndex)
 {
 	if (blockIndex < 0 || blockIndex >= static_cast<int>(m_blocks.size()))
 		return;
-	m_current = blockIndex;
+	setCurrentDiff(blockIndex);
 	const int modelRow = modelRowOf(m_blocks[blockIndex].viewBegin);
 	for (int side = 0; side < m_paneCount; ++side)
 		m_models[side]->refresh(m_models[side]->columnCount());
@@ -2140,7 +2156,7 @@ void TableCompareView::deselectDiffIfCursorNotInCurrentDiff(int modelRow)
 	const int viewRow = m_modelRows.value(modelRow, -1);
 	if (viewRow >= m_blocks[m_current].viewBegin && viewRow <= m_blocks[m_current].viewEnd)
 		return;
-	m_current = -1;
+	setCurrentDiff(-1);
 	for (int side = 0; side < m_paneCount; ++side)
 		m_models[side]->recolor();
 	updateStatus();
@@ -2235,7 +2251,7 @@ void TableCompareView::applyEntry(const UndoEntry &entry)
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	// an edit goes back to its cell, as upstream's undo of typing does
 	if (entry.column >= 0)
 	{
@@ -2315,7 +2331,7 @@ void TableCompareView::swapSides()
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	updateStatus();
 	emit pathsChanged();
 }
@@ -2413,7 +2429,7 @@ void TableCompareView::editCell(int side, int modelRow, int column, const QStrin
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	updateStatus();
 	showCell(side, first, qMax(0, focusColumn));
 }
@@ -2499,7 +2515,7 @@ bool TableCompareView::copySelectedCells(int sourceSide, int targetSide)
 		QString error;
 		runDiff(&error);
 		rebuildModel();
-		m_current = -1;
+		setCurrentDiff(-1);
 		updateStatus();
 		// FlushAndRescan tells when the files are now identical
 		emit rescanned();
@@ -2539,7 +2555,7 @@ bool TableCompareView::copySelectedCells(int sourceSide, int targetSide)
 		QString error;
 		runDiff(&error);
 		rebuildModel();
-		m_current = -1;
+		setCurrentDiff(-1);
 		updateStatus();
 		emit rescanned();
 	}
@@ -2729,7 +2745,7 @@ void TableCompareView::copyLines(int sourceSide, int targetSide)
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	updateStatus();
 	// FlushAndRescan tells when the files are now identical
 	emit rescanned();
@@ -2815,17 +2831,35 @@ QList<QPair<int, int>> TableCompareView::diffCells(int blockIndex) const
     one selected the next; past a block's last, the next block's first (the
     other way, the previous' last), round the file; a block without any,
     its first row. */
-bool TableCompareView::computeLineDiff(int side, bool reversed)
+TableCompareView::CurrentCell TableCompareView::computeLineDiff(int side, bool reversed) const
 {
+	CurrentCell result;
 	const int blockCount = static_cast<int>(m_blocks.size());
 	if (blockCount == 0)
-		return false;
+		return result;
+	// DiffList's Next/PrevSignificantDiff(FromLine), First/LastSignificantDiff
+	const auto nextFrom = [this, blockCount](int from, int direction) {
+		for (int b = from + direction; b >= 0 && b < blockCount; b += direction)
+			if (!m_blocks[b].trivial)
+				return b;
+		return -1;
+	};
+	const auto fromRow = [this, blockCount](int row, bool back) {
+		for (int b = back ? blockCount - 1 : 0; b >= 0 && b < blockCount; b += back ? -1 : 1)
+			if (!m_blocks[b].trivial
+				&& (back ? m_blocks[b].viewEnd <= row : m_blocks[b].viewBegin >= row))
+				return b;
+		return -1;
+	};
 	const QModelIndex index = m_tables[side]->currentIndex();
 	int y = m_modelRows.value(index.isValid() ? index.row() : 0, 0);
 	const int x = index.isValid() ? index.column() : 0;
 	int nCell = 0;
 	QList<QPair<int, int>> cells;
 	int nDiff = lineToDiff(y);
+	// (an ignored difference is not gone through)
+	if (nDiff != -1 && m_blocks[nDiff].trivial)
+		nDiff = -1;
 	if (nDiff != -1)
 		cells = diffCells(nDiff);
 	if (!cells.isEmpty())
@@ -2873,65 +2907,50 @@ bool TableCompareView::computeLineDiff(int side, bool reversed)
 			}
 		}
 	}
+	// round the file by the differences that count, none when none does
 	if (cells.isEmpty())
 	{
 		nDiff = lineToDiff(y);
-		if (nDiff != -1)
-		{
-			nDiff = (nDiff + (reversed ? blockCount - 1 : 1)) % blockCount;
-		}
-		else if (!reversed)
-		{
-			nDiff = 0;
-			for (int b = 0; b < blockCount; ++b)
-				if (m_blocks[b].viewBegin >= y)
-				{
-					nDiff = b;
-					break;
-				}
-		}
-		else
-		{
-			nDiff = blockCount - 1;
-			for (int b = blockCount - 1; b >= 0; --b)
-				if (m_blocks[b].viewEnd <= y)
-				{
-					nDiff = b;
-					break;
-				}
-		}
+		nDiff = nDiff == -1 || m_blocks[nDiff].trivial ? fromRow(y, reversed)
+			: nextFrom(nDiff, reversed ? -1 : 1);
+		if (nDiff == -1)
+			nDiff = nextFrom(reversed ? blockCount : -1, reversed ? -1 : 1);
+		if (nDiff == -1)
+			return result;
 		cells = diffCells(nDiff);
 		nCell = reversed ? static_cast<int>(cells.size()) - 1 : 0;
 	}
-	m_curCell.side = side;
+	result.side = side;
+	result.diff = nDiff;
+	result.count = static_cast<int>(cells.size());
 	if (cells.isEmpty())
 	{
-		m_curCell.viewRow = m_blocks[nDiff].viewBegin;
-		m_curCell.column = 0;
-		m_curCell.index = -1;
+		result.viewRow = m_blocks[nDiff].viewBegin;
+		result.column = 0;
+		result.index = -1;
 	}
 	else
 	{
-		m_curCell.viewRow = cells[nCell].first;
-		m_curCell.column = cells[nCell].second;
-		m_curCell.index = nCell;
+		result.viewRow = cells[nCell].first;
+		result.column = cells[nCell].second;
+		result.index = nCell;
 	}
-	return true;
+	return result;
 }
 
 /** HighlightDiffRect in every grid, the one it started from setting the
     scroll of the others. */
-void TableCompareView::selectCurrentCell()
+void TableCompareView::selectCell(const CurrentCell &cell)
 {
-	const int modelRow = modelRowOf(m_curCell.viewRow);
+	const int modelRow = modelRowOf(cell.viewRow);
 	if (modelRow < 0)
 		return;
-	const int active = m_curCell.side;
+	const int active = cell.side;
 	m_syncing = true;
 	for (int side = 0; side < m_paneCount; ++side)
 		if (side != active)
-			m_tables[side]->setCurrentIndex(m_models[side]->index(modelRow, m_curCell.column));
-	m_tables[active]->setCurrentIndex(m_models[active]->index(modelRow, m_curCell.column));
+			m_tables[side]->setCurrentIndex(m_models[side]->index(modelRow, cell.column));
+	m_tables[active]->setCurrentIndex(m_models[active]->index(modelRow, cell.column));
 	const int top = m_tables[active]->verticalScrollBar()->value();
 	const int left = m_tables[active]->horizontalScrollBar()->value();
 	for (int side = 0; side < m_paneCount; ++side)
@@ -2944,12 +2963,21 @@ void TableCompareView::selectCurrentCell()
 
 void TableCompareView::selectLineDiff(bool reversed)
 {
-	if (!computeLineDiff(activeSide(), reversed))
+	const CurrentCell found = computeLineDiff(activeSide(), reversed);
+	if (found.diff == -1)
 	{
+		m_curCell = found;
+		updateStatus();
 		lm::showInformation(this, tr("No differences found to select"));
 		return;
 	}
-	selectCurrentCell();
+	// the difference F4 went into becomes the current one (SelectDiff),
+	// and the cell is selected over the cursor that put at its start
+	if (found.diff != m_current)
+		gotoDiff(found.diff);
+	m_curCell = found;
+	selectCell(found);
+	updateStatus();
 }
 
 QString TableCompareView::cellText(int side, int viewRow, int column) const
@@ -3018,14 +3046,28 @@ void TableCompareView::addLineDiffToSubstitutionFilters(int side)
 	// (upstream: "Not clear what to do for a 3-way merge")
 	if (side < 0 || m_paneCount != 2 || side >= m_paneCount)
 		return;
-	if (!computeLineDiff(side, false))
+	// the cell F4 selected, without moving on to the next one
+	CurrentCell cell = m_curCell;
+	if (!atCurrentCell(side) || cell.index < 0 || cell.diff < 0
+		|| cell.diff >= static_cast<int>(m_blocks.size())
+		|| cell.index >= static_cast<int>(diffCells(cell.diff).size()))
 	{
-		lm::showInformation(this, tr("No differences found to add as substitution filter"));
-		return;
+		cell = computeLineDiff(side, false);
+		if (cell.diff == -1)
+		{
+			lm::showInformation(this, tr("No differences found to add as substitution filter"));
+			return;
+		}
+		// the status kept in step, the current difference left as it is
+		if (cell.diff == m_current)
+		{
+			m_curCell = cell;
+			updateStatus();
+		}
 	}
-	selectCurrentCell();
-	const QString left = cellText(0, m_curCell.viewRow, m_curCell.column);
-	const QString right = cellText(1, m_curCell.viewRow, m_curCell.column);
+	selectCell(cell);
+	const QString left = cellText(0, cell.viewRow, cell.column);
+	const QString right = cellText(1, cell.viewRow, cell.column);
 	if (left.isEmpty())
 		return;
 	const QString pair = QStringLiteral("\"%1\" <-> \"%2\"").arg(left, right);
@@ -3304,7 +3346,7 @@ void TableCompareView::copyCurrentDiff(int sourceSide, int targetSide)
 	{
 		const QModelIndex index = m_tables[activeSide()]->currentIndex();
 		if (index.isValid())
-			m_current = diffAtRow(m_modelRows.value(index.row(), -1));
+			setCurrentDiff(diffAtRow(m_modelRows.value(index.row(), -1)));
 	}
 	if (m_current < 0 || m_current >= static_cast<int>(m_blocks.size()))
 		return;
@@ -3348,7 +3390,7 @@ void TableCompareView::copyCurrentDiff(int sourceSide, int targetSide)
 	// ListCopy's FlushAndRescan tells when the files are now identical
 	emit rescanned();
 	// land on the next difference below the merged spot
-	m_current = -1;
+	setCurrentDiff(-1);
 	for (int b = 0; b < static_cast<int>(m_blocks.size()); ++b)
 		if (!m_blocks[b].trivial && m_blocks[b].viewBegin >= wasViewBegin
 			&& !blockFiltered(b))
@@ -3403,7 +3445,7 @@ void TableCompareView::copyAllFrom(int sourceSide, int targetSide)
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	updateStatus();
 	// CopyMultipleList's FlushAndRescan tells when the files are now
 	// identical
@@ -3491,7 +3533,7 @@ void TableCompareView::recompare()
 	QString error;
 	runDiff(&error);
 	rebuildModel();
-	m_current = -1;
+	setCurrentDiff(-1);
 	updateStatus();
 }
 

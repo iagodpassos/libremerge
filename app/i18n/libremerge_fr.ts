@@ -399,6 +399,10 @@
         </translation>
     </message>
     <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, diff. de mot %1 de %2</translation>
+    </message>
+    <message>
         <source>  • unsaved changes</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>  • changements non enregistrés</translation>
@@ -6274,6 +6278,10 @@ Cliquez sur Autoriser pour qu&apos;il puisse ouvrir le dossier affiché, ou choi
             <numerusform>%n différence trouvée</numerusform>
             <numerusform>%n différences trouvées</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>, Word Diff. %1 of %2</source>
+        <translation>, diff. de mot %1 de %2</translation>
     </message>
     <message>
         <source>tab</source>

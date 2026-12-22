@@ -471,6 +471,7 @@ private:
 		int endLine = -1;
 		int diff = -1;
 		int wordDiff = -1;
+		int wordDiffCount = 0; ///< the inline differences of its block
 	};
 
 	enum class SaveResult
@@ -526,6 +527,7 @@ private:
 	void updateHeader(int side);
 	void updateHeaderStyles();
 	void gotoDiff(int blockIndex, bool scroll = true);
+	void setCurrentDiff(int blockIndex);
 	int diffScrollLine(int blockIndex) const;
 	void selectDiffAtViewLine(int viewLine);
 	int nextActive(int from, int direction) const;
