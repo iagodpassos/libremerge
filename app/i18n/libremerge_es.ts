@@ -5472,6 +5472,10 @@ Por favor, use valores entre 1 y %1.</translation>
         <translation>Caracteres de separaci&amp;ón de palabras:</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translation>Dialecto &amp;SQL:</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>Elementos guardados o restaurados del archivo de proyecto:</translation>
     </message>

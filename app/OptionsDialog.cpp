@@ -79,6 +79,38 @@ const QString kAutoReload = QStringLiteral("General/AutoReloadModifiedFiles");
 const QString kLanguage = QStringLiteral("Appearance/Language");
 // PropEditor's MAX_TABSIZE
 const int kMaxTabSize = 64;
+// PropEditorSyntax's dialects, in the combo's order
+constexpr int kSqlDialects[] = { LangServices::SRC_SQL, LangServices::SRC_SQL_POSTGRESQL,
+	LangServices::SRC_SQL_MYSQL };
+
+/** The extensions of a list, split as PropEditorSyntax splits them: at
+    each ";" or space, each one trimmed. */
+QStringList sqlExtensionTokens(const QString &extensions)
+{
+	QStringList tokens;
+	for (const QString &part : extensions.split(QRegularExpression(QStringLiteral("[; ]"))))
+		tokens.append(part.trimmed());
+	return tokens;
+}
+
+/** PropEditorSyntax::HasSqlExtension. */
+bool hasSqlExtension(const QString &extensions)
+{
+	for (const QString &token : sqlExtensionTokens(extensions))
+		if (token.compare(QStringLiteral("sql"), Qt::CaseInsensitive) == 0)
+			return true;
+	return false;
+}
+
+/** PropEditorSyntax::RemoveSqlExtension: the others, joined by ";". */
+QString removeSqlExtension(const QString &extensions)
+{
+	QStringList kept;
+	for (const QString &token : sqlExtensionTokens(extensions))
+		if (!token.isEmpty() && token.compare(QStringLiteral("sql"), Qt::CaseInsensitive) != 0)
+			kept.append(token);
+	return kept.join(QLatin1Char(';'));
+}
 
 /** A label over its control, the way WinMerge's pages stack them; its
     accelerator letter goes to the control. */
@@ -856,7 +888,43 @@ QWidget *OptionsDialog::buildEditorSyntaxPage()
 			QString::fromStdString(fixedPattern[i - 1]));
 	}
 	box->addWidget(m_syntaxList, 1);
+	// IDC_SQL_DIALECT (#3770): where the sql extension sits, which of the
+	// three SQL types a .sql file opens as; nothing of its own is saved
+	m_cmbSqlDialect = new QComboBox(page);
+	m_cmbSqlDialect->setObjectName(QStringLiteral("sqlDialect"));
+	for (const int dialect : kSqlDialects)
+		m_cmbSqlDialect->addItem(QString::fromUtf8(LangServices::GetTextType(dialect)->name), dialect);
+	addLabeled(box, tr("&SQL dialect:"), m_cmbSqlDialect);
+	// CBN_SELCHANGE: the user's changes only
+	connect(m_cmbSqlDialect, &QComboBox::activated, this, [this](int index) {
+		moveSqlExtension(m_cmbSqlDialect->itemData(index).toInt());
+	});
 	return page;
+}
+
+void OptionsDialog::moveSqlExtension(int dialect)
+{
+	QString extensions[std::size(kSqlDialects)];
+	for (size_t i = 0; i < std::size(kSqlDialects); ++i)
+		extensions[i] = removeSqlExtension(m_syntaxList->topLevelItem(kSqlDialects[i] - 1)->text(1));
+	for (size_t i = 0; i < std::size(kSqlDialects); ++i)
+		if (kSqlDialects[i] == dialect)
+		{
+			if (!extensions[i].isEmpty())
+				extensions[i] += QLatin1Char(';');
+			extensions[i] = lm::removeDuplicatePatterns(extensions[i] + QStringLiteral("sql"));
+		}
+	for (size_t i = 0; i < std::size(kSqlDialects); ++i)
+		m_syntaxList->topLevelItem(kSqlDialects[i] - 1)->setText(1, extensions[i]);
+}
+
+void OptionsDialog::selectSqlDialect()
+{
+	int selected = 0;
+	for (size_t i = 0; i < std::size(kSqlDialects); ++i)
+		if (hasSqlExtension(m_syntaxList->topLevelItem(kSqlDialects[i] - 1)->text(1)))
+			selected = static_cast<int>(i);
+	m_cmbSqlDialect->setCurrentIndex(selected);
 }
 
 /** WinMerge's Colors > Color Schemes page (PropColorSchemes): the color
@@ -2172,6 +2240,7 @@ void OptionsDialog::load()
 	Options::EditorSyntax::Load(GetOptionsMgr(), extensions);
 	for (int row = 0; row < m_syntaxList->topLevelItemCount(); ++row)
 		m_syntaxList->topLevelItem(row)->setText(1, QString::fromStdString(extensions[row]));
+	selectSqlDialect();
 	loadMessageBoxes();
 	// Shell Integration (GetContextRegValues, LoadListView), the boxes
 	// under an unchecked one unchecked (AdvancedContextMenuCheck)
@@ -2513,6 +2582,7 @@ void OptionsDialog::restoreDefaults(int page)
 		Options::EditorSyntax::GetDefaults(GetOptionsMgr(), extensions);
 		for (int row = 0; row < m_syntaxList->topLevelItemCount(); ++row)
 			m_syntaxList->topLevelItem(row)->setText(1, QString::fromStdString(extensions[row]));
+		m_cmbSqlDialect->setCurrentIndex(0);
 		break;
 	}
 	case SysColorsPage:

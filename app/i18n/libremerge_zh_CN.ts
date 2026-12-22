@@ -5463,6 +5463,10 @@ Checking binary identity...</source>
         <translation>单词分隔字符(&amp;O)：</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translation>SQL 方言(&amp;S)：</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>保存到项目文件或从项目文件还原的条目：</translation>
     </message>

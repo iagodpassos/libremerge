@@ -5791,6 +5791,11 @@ Useu valors entre 1 i %1.</translation>
         <translation>Caràcters de separació de paraules:</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English, and so does LibreMerge.</translatorcomment>
+        <translation>&amp;SQL dialect:</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>Elements desats a o restaurats del fitxer de projecte:</translation>
     </message>

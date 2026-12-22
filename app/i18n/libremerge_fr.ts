@@ -5462,6 +5462,10 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>Caractères de coupure de m&amp;ot :</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translation>Dialecte &amp;SQL :</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>Éléments enregistrés ou restaurés à partir du fichier de projet :</translation>
     </message>

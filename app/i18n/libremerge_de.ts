@@ -5471,6 +5471,10 @@ Drücken Sie &apos;Zurücksetzen&apos;, um alle Meldungen wieder sichtbar zu sch
         <translation>W&amp;ortumbruchzeichen:</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translation>&amp;SQL-Dialekt:</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>In der Projektdatei gespeicherte oder aus ihr wiederhergestellte Elemente:</translation>
     </message>

@@ -10236,14 +10236,89 @@ int main(int argc, char *argv[])
 				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, comments);
 			}
 
+			// the SQL dialect (#3770): which of the three SQL types holds
+			// sql, moved at once, nothing else saved
+			auto *dialect = dialog.findChild<QComboBox *>(QStringLiteral("sqlDialect"));
+			if (dialect == nullptr)
+				return 2;
+			const int sqlRow = LangServices::SRC_SQL - 1;
+			const int mySqlRow = LangServices::SRC_SQL_MYSQL - 1;
+			const QString sqlDefault = QString::fromUtf8(LangServices::GetTextType(LangServices::SRC_SQL)->exts);
+			QStringList dialects;
+			for (int i = 0; i < dialect->count(); ++i)
+				dialects.append(dialect->itemText(i));
+			printf("  SQL dialects: %s; SQL: %s\n", qPrintable(dialects.join(QStringLiteral(", "))),
+				qPrintable(list->topLevelItem(sqlRow)->text(1)));
+			check(dialects == QStringList({ QStringLiteral("SQL"), QStringLiteral("PostgreSQL"),
+						QStringLiteral("MySQL") })
+					&& dialect->currentIndex() == 0 && sqlDefault.split(QLatin1Char(';')).contains(QStringLiteral("sql")),
+				"the SQL dialect: SQL, PostgreSQL, MySQL, SQL holding sql");
+			dialect->setCurrentIndex(2);
+			emit dialect->activated(2);
+			QStringList sqlKept = sqlDefault.split(QLatin1Char(';'));
+			sqlKept.removeAll(QStringLiteral("sql"));
+			check(list->topLevelItem(sqlRow)->text(1) == sqlKept.join(QLatin1Char(';'))
+					&& list->topLevelItem(mySqlRow)->text(1) == QStringLiteral("sql"),
+				"MySQL picked: sql off the SQL row, on the MySQL one");
+			list->topLevelItem(mySqlRow)->setText(1, QStringLiteral("SQL ; mysql"));
+			emit dialect->activated(1);
+			const QString pgRowText = list->topLevelItem(LangServices::SRC_SQL_POSTGRESQL - 1)->text(1);
+			check(list->topLevelItem(mySqlRow)->text(1) == QStringLiteral("mysql")
+					&& pgRowText.split(QLatin1Char(';')).last() == QStringLiteral("sql"),
+				"any case, between spaces: taken off; the other dialect's appended");
+			emit dialect->activated(2);
+			dialog.saveForTest();
+			check(QSettings().value(QStringLiteral("FileTypes/SQL.exts")).toString() == sqlKept.join(QLatin1Char(';'))
+					&& QSettings().value(QStringLiteral("FileTypes/MySQL.exts")).toString() == QStringLiteral("mysql;sql")
+					&& LangServices::GetTextType("sql") != nullptr
+					&& LangServices::GetTextType("sql")->type == LangServices::SRC_SQL_MYSQL,
+				"saved: FileTypes/MySQL.exts holds sql, and .sql opens as MySQL");
+			{
+				OptionsDialog again;
+				auto *shown = again.findChild<QComboBox *>(QStringLiteral("sqlDialect"));
+				check(shown != nullptr && shown->currentIndex() == 2, "reopened: MySQL chosen");
+			}
+			{
+				// MySQL's "#" comments, all of them: told apart once ignored
+				const bool comments = mgr->GetBool(OPT_CMP_FILTER_COMMENTLINES);
+				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, true);
+				FileCompareView view;
+				QString error;
+				if (!view.compare({ write("left.sql", "SELECT 1; # one\n"),
+						write("right.sql", "SELECT 1; # two\n") }, &error))
+					return 2;
+				check(view.syntaxType(0) == LangServices::SRC_SQL_MYSQL
+						&& view.syntaxLabelForTest(0) == QStringLiteral("SQL (MySQL/MariaDB)")
+						&& view.diffCount() == 0,
+					"a .sql file opens as SQL (MySQL/MariaDB), # a comment");
+				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, comments);
+			}
+
 			// Defaults: the built-in extensions back
 			dialog.restoreDefaultsForTest();
-			check(list->topLevelItem(cRow)->text(1) == cDefault, "Defaults: the built-in extensions");
+			check(list->topLevelItem(cRow)->text(1) == cDefault && dialect->currentIndex() == 0
+					&& list->topLevelItem(sqlRow)->text(1) == sqlDefault
+					&& list->topLevelItem(mySqlRow)->text(1).isEmpty(),
+				"Defaults: the built-in extensions, SQL the dialect");
 			dialog.saveForTest();
 			check(LangServices::GetTextType("xyz") == nullptr
 					&& LangServices::GetTextType("cc") != nullptr
-					&& QString::fromStdString(mgr->GetString(_T("FileTypes/C.exts"))) == cDefault,
+					&& QString::fromStdString(mgr->GetString(_T("FileTypes/C.exts"))) == cDefault
+					&& LangServices::GetTextType("sql") != nullptr
+					&& LangServices::GetTextType("sql")->type == LangServices::SRC_SQL,
 				"saved, the lookup has them back");
+			{
+				const bool comments = mgr->GetBool(OPT_CMP_FILTER_COMMENTLINES);
+				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, true);
+				FileCompareView view;
+				QString error;
+				if (!view.compare({ write("left2.sql", "SELECT 1; # one\n"),
+						write("right2.sql", "SELECT 1; # two\n") }, &error))
+					return 2;
+				check(view.syntaxLabelForTest(0) == QStringLiteral("SQL (T-SQL)") && view.diffCount() == 1,
+					"back on T-SQL: a # after code is no comment");
+				mgr->Set(OPT_CMP_FILTER_COMMENTLINES, comments);
+			}
 		}
 
 		// the Compare pages' fields are such fields, six buttons to a row

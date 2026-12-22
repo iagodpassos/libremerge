@@ -4888,6 +4888,10 @@ Checando identidade binária...</translation>
         <translation>C&amp;aracteres de quebra de palavra:</translation>
     </message>
     <message>
+        <source>&amp;SQL dialect:</source>
+        <translation>Dialeto &amp;SQL:</translation>
+    </message>
+    <message>
         <source>Items saved to or restored from the project file:</source>
         <translation>Itens salvos no ou restaurados do arquivo de projeto:</translation>
     </message>

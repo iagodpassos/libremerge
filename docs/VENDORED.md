@@ -15,7 +15,7 @@ LibreMerge vendors the comparison engine of **WinMerge**.
 | `engine/Externals/xdiff/` | `Externals/xdiff/` | git's xdiff (histogram/patience algorithms) |
 | `engine/Src/CompareEngines/` | `Src/CompareEngines/` | Folder-compare methods (byte, binary, time/size, existence, quick) |
 | `engine/Src/FilterEngine/` | `Src/FilterEngine/` | Filter expression language (re2c lexer, lemon parser) |
-| `engine/Src/*.{cpp,h}` | `Src/*.{cpp,h}` | Diff orchestration: `DiffWrapper`, `DiffList`, `DirScan`, `DiffContext`, `FolderCmp`, `DirTravel`, moved-block detection, `stringdiffs`, file/line/substitution filters, `codepage_detect`, `TableProps` (the table layout `DiffWrapper` takes), `TreeSitterParser` (Tree-sitter highlighting and comment detection), `OptionsEditorSyntax` (the extensions of each file type, Options > Editor > Syntax), `OptionsProject` (what a project file brings in and keeps, Options > Project), `OptionsDiffColors`, `OptionsDirColors`, `OptionsSyntaxColors` and `OptionsCustomColors` (the color options a color scheme fills) |
+| `engine/Src/*.{cpp,h}` | `Src/*.{cpp,h}` | Diff orchestration: `DiffWrapper`, `DiffList`, `DirScan`, `DiffContext`, `FolderCmp`, `DirTravel`, moved-block detection, `stringdiffs`, file/line/substitution filters, `codepage_detect`, `TableProps` (the table layout `DiffWrapper` takes), `TreeSitterParser` (Tree-sitter highlighting and comment detection), `OptionsEditorSyntax` (the extensions of each file type, Options > Editor > Syntax, where the SQL dialect moves the `sql` extension between the SQL, PostgreSQL and MySQL types as `PropEditorSyntax::MoveSqlExtension` does), `OptionsProject` (what a project file brings in and keeps, Options > Project), `OptionsDiffColors`, `OptionsDirColors`, `OptionsSyntaxColors` and `OptionsCustomColors` (the color options a color scheme fills) |
 | `engine/Src/Common/` | `Src/Common/` | Portable utilities: `unicoder`, `UnicodeString`, `UniFile`, `paths`, `OptionsMgr`/`IniOptionsMgr`, `charsets`, `TempFile` support |
 | `tests/` | `Testing/GoogleTest/` | Upstream unit tests for the engine + `TestData/` |
 | `engine/Externals/crystaledit/editlib/` | `Externals/crystaledit/editlib/` | The editor's language definitions (`TextDefinition`), its built-in parsers and `SyntaxColors` (the editor's colors and their defaults) |
@@ -138,11 +138,11 @@ comment, which Qt Linguist shows next to it:
 
 | Catalog | WinMerge's, unchanged | Fitted | LibreMerge's own | Left in English upstream | Changed in review |
 |---|---|---|---|---|---|
-| German | 922 | 243 | 272 | 0 | 4 |
-| Spanish | 903 | 257 | 272 | 9 | 0 |
-| Catalan | 564 | 249 | 272 | 356 | 0 |
-| French | 921 | 255 | 265 | 0 | 0 |
-| Simplified Chinese | 913 | 201 | 265 | 0 | 62 |
+| German | 923 | 243 | 272 | 0 | 4 |
+| Spanish | 904 | 257 | 272 | 9 | 0 |
+| Catalan | 564 | 249 | 272 | 357 | 0 |
+| French | 922 | 255 | 265 | 0 | 0 |
+| Simplified Chinese | 914 | 201 | 265 | 0 | 62 |
 
 The texts WinMerge's translators wrote stay as they are, the odd ones
 included: a text follows WinMerge's wording until a review says
