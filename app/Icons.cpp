@@ -16,6 +16,7 @@
 #include <QAction>
 
 #include "Theme.h"
+#include "Translations.h"
 
 namespace lm
 {
@@ -334,6 +335,19 @@ QString toolTip(const QString &text, const QKeySequence &shortcut)
 		return text;
 	return QStringLiteral("%1 (%2)").arg(text,
 		shortcut.toString(QKeySequence::NativeText));
+}
+
+QAction *addToolbarAction(QToolBar *bar, Icon id, const QMetaObject &context,
+	const char *source, const QKeySequence &shortcut)
+{
+	QAction *action = bar->addAction(icon(id), QString());
+	action->setData(static_cast<int>(id));
+	translateUi(action, [action, &context, source, shortcut]() {
+		const QString text = context.tr(source, nullptr);
+		action->setText(text);
+		action->setToolTip(toolTip(text, shortcut));
+	});
+	return action;
 }
 
 QIcon diffImage(DiffImage image)

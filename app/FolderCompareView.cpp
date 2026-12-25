@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pch.h"
+#include "Translations.h"
 
 #include "FolderCompareView.h"
 #include "DiffContext.h"
@@ -363,44 +364,35 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 	auto *toolbar = new QToolBar(this);
 	toolbar->setIconSize(QSize(16, 16));
 	toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
+	const auto addToolAction = [toolbar](lm::Icon icon, const char *source) {
+		return lm::addToolbarAction(toolbar, icon, staticMetaObject, source);
+	};
 	// F5 arrives via the main window's Merge menu
-	QAction *applyAction = toolbar->addAction(lm::icon(lm::Icon::Refresh), tr("Recompare"));
-	applyAction->setToolTip(tr("Recompare (F5)"));
+	QAction *applyAction = addToolAction(lm::Icon::Refresh, QT_TR_NOOP("Recompare"));
+	lm::translateUi(applyAction, [applyAction]() {
+		applyAction->setToolTip(tr("Recompare (F5)"));
+	});
 	connect(applyAction, &QAction::triggered, this, &FolderCompareView::recompare);
 	toolbar->addSeparator();
-	m_actTreeMode = toolbar->addAction(lm::icon(lm::Icon::TreeView), tr("Tree View"));
+	m_actTreeMode = addToolAction(lm::Icon::TreeView, QT_TR_NOOP("Tree View"));
 	m_actTreeMode->setCheckable(true);
-	m_actTreeMode->setToolTip(tr("Tree View"));
 	m_actTreeMode->setChecked(QSettings().value(kTreeSettingsKey, true).toBool());
 	connect(m_actTreeMode, &QAction::toggled, this, [this](bool on) {
 		QSettings().setValue(kTreeSettingsKey, on);
 		rebuildRows();
 	});
 	toolbar->addSeparator();
-	m_actCopyRight = toolbar->addAction(lm::icon(lm::Icon::CopyRight), tr("Copy to Right"));
-	m_actCopyRight->setToolTip(tr("Copy to Right"));
+	m_actCopyRight = addToolAction(lm::Icon::CopyRight, QT_TR_NOOP("Copy to Right"));
 	connect(m_actCopyRight, &QAction::triggered, this, [this]() { copySelected(0, 1); });
-	m_actCopyLeft = toolbar->addAction(lm::icon(lm::Icon::CopyLeft), tr("Copy to Left"));
-	m_actCopyLeft->setToolTip(tr("Copy to Left"));
+	m_actCopyLeft = addToolAction(lm::Icon::CopyLeft, QT_TR_NOOP("Copy to Left"));
 	connect(m_actCopyLeft, &QAction::triggered, this, [this]() { copySelected(1, 0); });
 	toolbar->addSeparator();
-	m_actDeleteLeft = toolbar->addAction(lm::icon(lm::Icon::DeleteLeft), tr("Delete Left"));
-	m_actDeleteLeft->setToolTip(tr("Delete Left"));
+	m_actDeleteLeft = addToolAction(lm::Icon::DeleteLeft, QT_TR_NOOP("Delete Left"));
 	connect(m_actDeleteLeft, &QAction::triggered, this, [this]() { deleteSelected({ 0 }); });
-	m_actDeleteRight = toolbar->addAction(lm::icon(lm::Icon::DeleteRight), tr("Delete Right"));
-	m_actDeleteRight->setToolTip(tr("Delete Right"));
+	m_actDeleteRight = addToolAction(lm::Icon::DeleteRight, QT_TR_NOOP("Delete Right"));
 	connect(m_actDeleteRight, &QAction::triggered, this, [this]() { deleteSelected({ 1 }); });
-	m_actDeleteBoth = toolbar->addAction(lm::icon(lm::Icon::DeleteBoth), tr("Delete Both"));
-	m_actDeleteBoth->setToolTip(tr("Delete Both"));
+	m_actDeleteBoth = addToolAction(lm::Icon::DeleteBoth, QT_TR_NOOP("Delete Both"));
 	connect(m_actDeleteBoth, &QAction::triggered, this, [this]() { deleteSelected({ 0, 1 }); });
-	// tag with the lm::Icon so applyToolbarTheme() can re-render them
-	applyAction->setData(static_cast<int>(lm::Icon::Refresh));
-	m_actTreeMode->setData(static_cast<int>(lm::Icon::TreeView));
-	m_actCopyRight->setData(static_cast<int>(lm::Icon::CopyRight));
-	m_actCopyLeft->setData(static_cast<int>(lm::Icon::CopyLeft));
-	m_actDeleteLeft->setData(static_cast<int>(lm::Icon::DeleteLeft));
-	m_actDeleteRight->setData(static_cast<int>(lm::Icon::DeleteRight));
-	m_actDeleteBoth->setData(static_cast<int>(lm::Icon::DeleteBoth));
 	layout->addWidget(toolbar);
 
 	m_tree = new QTreeWidget(this);
@@ -447,13 +439,15 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 	// WinMerge's compare method status pane (DirView::OnStatusBarClick):
 	// picking a method saves it and rescans this comparison
 	m_methodButton = new QToolButton(this);
-	m_methodButton->setToolTip(tr("Compare method"));
 	m_methodButton->setPopupMode(QToolButton::InstantPopup);
 	auto *methodMenu = new QMenu(m_methodButton);
 	auto *methodGroup = new QActionGroup(methodMenu);
 	for (int method = 0; method < lm::kCompareMethodCount; ++method)
 	{
-		QAction *action = methodMenu->addAction(lm::compareMethodName(method));
+		QAction *action = methodMenu->addAction(QString());
+		lm::translateUi(action, [action, method]() {
+			action->setText(lm::compareMethodName(method));
+		});
 		action->setCheckable(true);
 		action->setData(method);
 		methodGroup->addAction(action);
@@ -470,13 +464,17 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 	});
 	m_methodButton->setMenu(methodMenu);
 	m_compareMethod = lm::currentCompareMethod();
-	m_methodButton->setText(lm::compareMethodName(m_compareMethod));
 	statusRow->addWidget(m_methodButton);
 	m_progress = new QProgressBar(this);
 	m_progress->setMaximumWidth(240);
 	m_progress->setVisible(false);
 	statusRow->addWidget(m_progress);
-	m_cancelButton = new QPushButton(tr("Cancel"), this);
+	m_cancelButton = new QPushButton(this);
+	lm::translateUi(this, [this]() {
+		m_cancelButton->setText(tr("Cancel"));
+		m_methodButton->setToolTip(tr("Compare method"));
+		m_methodButton->setText(lm::compareMethodName(m_compareMethod));
+	});
 	m_cancelButton->setVisible(false);
 	connect(m_cancelButton, &QPushButton::clicked, this, [this]() {
 		if (m_job)
@@ -494,6 +492,33 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 		this, &FolderCompareView::compareFinished);
 
 	updateActions();
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, this, [this]() {
+		setupColumns();
+		// Update the existing rows so the selection and expanded folders
+		// survive. A language change does not start another directory scan.
+		const bool sorted = m_tree->isSortingEnabled();
+		m_tree->setSortingEnabled(false);
+		for (QTreeWidgetItemIterator it(m_tree); *it; ++it)
+		{
+			auto *row = *it;
+			const QVariant category = row->data(0, RoleCategory);
+			if (category.isValid())
+				setRowCategory(row, static_cast<lm::FolderCompareItem::Category>(category.toInt()),
+					static_cast<lm::FolderCompareItem::ThreeWayInfo>(row->data(0, RoleThreeWay).toInt()),
+					!row->data(0, RoleIsFile).toBool());
+		}
+		m_tree->setSortingEnabled(sorted);
+		if (m_job)
+		{
+			m_status->setText(m_cancelButton->isEnabled() ? tr("Scanning\xE2\x80\xA6")
+				: tr("Cancelling\xE2\x80\xA6"));
+			updateProgress();
+		}
+		else if (!m_result.error.isEmpty())
+			m_status->setText(tr("Comparison failed: %1").arg(m_result.error));
+		else
+			updateStatusLine();
+	});
 	// last: every widget this touches must already exist
 	applyTheme();
 	connect(lm::Theme::instance(), &lm::Theme::changed,

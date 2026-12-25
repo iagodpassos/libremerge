@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MainWindow.h"
+#include "Translations.h"
 #include "SyntaxHighlighter.h"
 #include "TextDefinition.h"
 
@@ -26,16 +27,19 @@
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMenuBar>
 #include <QMessageBox>
 #include "Dialogs.h"
 #include <QPushButton>
 #include <QPointer>
 #include <QProgressDialog>
+#include <QScopedValueRollback>
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <algorithm>
 #include <memory>
+#include <tuple>
 #include <QKeyEvent>
 #include <QTimer>
 
@@ -247,6 +251,26 @@ MainWindow::MainWindow(QWidget *parent)
 	connect(m_watchTimer, &QTimer::timeout, this,
 		[this]() { updateFileWatches(); });
 
+	buildMenus();
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, this, [this]() {
+#ifdef Q_OS_MACOS
+		// Reattach the translated Help menu so Cocoa also refreshes the
+		// application menu's built-in Services, Hide and Show All entries.
+		if (menuBar()->isNativeMenuBar())
+		{
+			menuBar()->removeAction(m_helpMenu->menuAction());
+			menuBar()->addMenu(m_helpMenu);
+			lm::setHelpMenu(m_helpMenu);
+		}
+#endif
+		for (int i = 0; i < m_tabs->count(); ++i)
+			if (qobject_cast<NewComparisonView *>(m_tabs->widget(i)))
+				m_tabs->setTabText(i, tr("Select Files or Folders"));
+	});
+}
+
+void MainWindow::buildMenus()
+{
 	// shortcuts live here (window scope) and route to the current tab
 	auto fileView = [this]() {
 		return qobject_cast<FileCompareView *>(m_tabs->currentWidget());
@@ -260,33 +284,47 @@ MainWindow::MainWindow(QWidget *parent)
 	auto hexView = [this]() {
 		return qobject_cast<HexCompareView *>(m_tabs->currentWidget());
 	};
-	auto addMenuAction = [this](QMenu *menu, const QString &text,
+	// Keep the native menu bar, menus and merged application actions alive.
+	// Replacing the active bar on macOS can leave NSApp with empty menus.
+	const auto addMenu = [](auto *parent, const char *source) {
+		auto *menu = new QMenu(parent);
+		lm::translateUi(menu, [menu, source]() { menu->setTitle(tr(source)); });
+		parent->addMenu(menu);
+		return menu;
+	};
+	const auto addItem = [](QMenu *menu, const char *source) {
+		auto *action = new QAction(menu);
+		lm::translateUi(action, [action, source]() { action->setText(tr(source)); });
+		menu->addAction(action);
+		return action;
+	};
+	auto addMenuAction = [this, addItem](QMenu *menu, const char *text,
 		const QKeySequence &shortcut, auto slot) -> QAction * {
-		QAction *action = menu->addAction(text);
+		QAction *action = addItem(menu, text);
 		if (!shortcut.isEmpty())
 			action->setShortcut(shortcut);
 		connect(action, &QAction::triggered, this, slot);
 		return action;
 	};
 
-	QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+	QMenu *fileMenu = addMenu(menuBar(), QT_TR_NOOP("&File"));
 	// like WinMerge: New opens an empty text comparison to paste into,
 	// Open brings up the file/folder selector
-	addMenuAction(fileMenu, tr("&New"), QKeySequence::New,
+	addMenuAction(fileMenu, QT_TR_NOOP("&New"), QKeySequence::New,
 		[this]() { openBlankComparison(); });
-	addMenuAction(fileMenu, tr("&Open..."), QKeySequence::Open,
+	addMenuAction(fileMenu, QT_TR_NOOP("&Open..."), QKeySequence::Open,
 		[this]() { newComparison(); });
 	// WinMerge's project files: Open Project (Ctrl+J), Save Project, and
 	// the recent projects right in the menu, as MFC lists them
 	fileMenu->addSeparator();
-	addMenuAction(fileMenu, tr("Open Pro&ject..."), QKeySequence(Qt::CTRL | Qt::Key_J),
+	addMenuAction(fileMenu, QT_TR_NOOP("Open Pro&ject..."), QKeySequence(Qt::CTRL | Qt::Key_J),
 		[this]() { openProject(); })->setObjectName(QStringLiteral("openProjectAction"));
-	addMenuAction(fileMenu, tr("Sa&ve Project..."), QKeySequence(),
+	addMenuAction(fileMenu, QT_TR_NOOP("Sa&ve Project..."), QKeySequence(),
 		[this]() { saveProject(); })->setObjectName(QStringLiteral("saveProjectAction"));
 	fileMenu->addSeparator();
 	// WinMerge's File > Recent Files or Folders: each entry is a whole
 	// comparison, rebuilt from settings every time the menu opens
-	QMenu *recentMenu = fileMenu->addMenu(tr("Recent F&iles or Folders"));
+	QMenu *recentMenu = addMenu(fileMenu, QT_TR_NOOP("Recent F&iles or Folders"));
 	// the recent projects go between the separator and that menu, built
 	// again as the File menu opens (CRecentFileList::UpdateMenu): "Recent
 	// Projects" grayed while there are none
@@ -369,7 +407,7 @@ MainWindow::MainWindow(QWidget *parent)
 		disableMenuRoleHeuristics(recentMenu);
 	});
 	fileMenu->addSeparator();
-	addMenuAction(fileMenu, tr("&Save"), QKeySequence::Save,
+	addMenuAction(fileMenu, QT_TR_NOOP("&Save"), QKeySequence::Save,
 		[this, fileView, tableView, imageView, hexView]() {
 			QString error;
 			if (auto *view = fileView())
@@ -395,13 +433,13 @@ MainWindow::MainWindow(QWidget *parent)
 #else
 	const QKeySequence reloadShortcut(Qt::CTRL | Qt::Key_F5);
 #endif
-	addMenuAction(fileMenu, tr("Reloa&d"), reloadShortcut,
+	addMenuAction(fileMenu, QT_TR_NOOP("Reloa&d"), reloadShortcut,
 		[this]() { reloadCurrentComparison(); });
-	addMenuAction(fileMenu, tr("&Close Tab"), QKeySequence::Close,
+	addMenuAction(fileMenu, QT_TR_NOOP("&Close Tab"), QKeySequence::Close,
 		[this]() { closeTab(m_tabs->currentIndex()); });
 	fileMenu->addSeparator();
 	// WinMerge's File > Convert Line Endings to, for the active pane
-	QMenu *convertEolMenu = fileMenu->addMenu(tr("&Convert Line Endings to"));
+	QMenu *convertEolMenu = addMenu(fileMenu, QT_TR_NOOP("&Convert Line Endings to"));
 	convertEolMenu->menuAction()->setObjectName(QStringLiteral("fileConvertEol"));
 	connect(convertEolMenu, &QMenu::aboutToShow, this, [this, convertEolMenu]() {
 		convertEolMenu->clear();
@@ -416,12 +454,12 @@ MainWindow::MainWindow(QWidget *parent)
 			|| qobject_cast<TableCompareView *>(m_tabs->currentWidget()) != nullptr);
 	});
 	fileMenu->addSeparator();
-	QAction *quitAction = addMenuAction(fileMenu, tr("&Quit"), QKeySequence::Quit,
+	QAction *quitAction = addMenuAction(fileMenu, QT_TR_NOOP("&Quit"), QKeySequence::Quit,
 		[]() { QApplication::quit(); });
 	quitAction->setMenuRole(QAction::QuitRole);
 
-	QMenu *editMenu = menuBar()->addMenu(tr("&Edit"));
-	addMenuAction(editMenu, tr("&Undo"), QKeySequence::Undo,
+	QMenu *editMenu = addMenu(menuBar(), QT_TR_NOOP("&Edit"));
+	addMenuAction(editMenu, QT_TR_NOOP("&Undo"), QKeySequence::Undo,
 		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView())
 				view->undoActive();
@@ -432,7 +470,7 @@ MainWindow::MainWindow(QWidget *parent)
 			else if (auto *hex = hexView())
 				hex->undo();
 		});
-	addMenuAction(editMenu, tr("&Redo"), QKeySequence::Redo,
+	addMenuAction(editMenu, QT_TR_NOOP("&Redo"), QKeySequence::Redo,
 		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView())
 				view->redoActive();
@@ -446,7 +484,7 @@ MainWindow::MainWindow(QWidget *parent)
 	editMenu->addSeparator();
 	// WinMerge's Edit > Select Line Difference (F4); Shift+F4, the previous
 	// one, has no menu item (ID_SELECTLINEDIFF, ID_SELECTPREVLINEDIFF)
-	QAction *lineDiffAction = addMenuAction(editMenu, tr("Select Line &Difference"),
+	QAction *lineDiffAction = addMenuAction(editMenu, QT_TR_NOOP("Select Line &Difference"),
 		QKeySequence(Qt::Key_F4), [fileView, tableView]() {
 			if (auto *view = fileView())
 				view->selectLineDiff(false);
@@ -459,7 +497,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// neighbors into the active pane, and a difference to the clipboard
 	const auto addKey = [this, fileView, tableView](const char *name, const QKeySequence &key,
 		auto run) {
-		auto *action = new QAction(this);
+		auto *action = new QAction(menuBar());
 		action->setObjectName(QLatin1String(name));
 		action->setShortcut(key);
 		connect(action, &QAction::triggered, this, [fileView, tableView, run]() {
@@ -491,7 +529,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// WinMerge's Edit > Find... (Ctrl+F) and Replace... (Ctrl+H), the
 	// dialogs of the active pane. On the Mac, Command+H hides the
 	// application: Replace takes Option+Command+F there, the Mac's own
-	QAction *findAction = addMenuAction(editMenu, tr("F&ind..."), QKeySequence::Find,
+	QAction *findAction = addMenuAction(editMenu, QT_TR_NOOP("F&ind..."), QKeySequence::Find,
 		[fileView, hexView]() {
 			if (auto *view = fileView())
 				view->showFind();
@@ -504,7 +542,7 @@ MainWindow::MainWindow(QWidget *parent)
 #else
 	const QKeySequence replaceShortcut(Qt::CTRL | Qt::Key_H);
 #endif
-	QAction *replaceAction = addMenuAction(editMenu, tr("Repla&ce..."), replaceShortcut,
+	QAction *replaceAction = addMenuAction(editMenu, QT_TR_NOOP("Repla&ce..."), replaceShortcut,
 		[fileView, hexView]() {
 			if (auto *view = fileView(); view != nullptr && view->activePaneEditable())
 				view->showReplace();
@@ -529,7 +567,7 @@ MainWindow::MainWindow(QWidget *parent)
 		lineDiffAction->setEnabled(true);
 	});
 	// Edit > Marker... (Ctrl+Shift+M): the markers of every pane
-	QAction *markAction = addMenuAction(editMenu, tr("&Marker..."),
+	QAction *markAction = addMenuAction(editMenu, QT_TR_NOOP("&Marker..."),
 		QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_M), [fileView]() {
 			if (auto *view = fileView())
 				view->showMarker();
@@ -540,7 +578,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// (ID_EDIT_REPEAT). The Mac also has its Command+G
 	const auto addRepeat = [this, fileView, hexView](const char *name, bool control, bool shift,
 		QList<QKeySequence> keys) {
-		auto *action = new QAction(this);
+		auto *action = new QAction(menuBar());
 		action->setObjectName(QLatin1String(name));
 		action->setShortcuts(keys);
 		connect(action, &QAction::triggered, this, [fileView, hexView, control, shift]() {
@@ -566,7 +604,7 @@ MainWindow::MainWindow(QWidget *parent)
 	editMenu->addSeparator();
 	// WinMerge's Edit > Go to... (Ctrl+G); on the Mac with Control, as
 	// Command+G finds the next match there
-	QAction *gotoAction = addMenuAction(editMenu, tr("&Go to..."),
+	QAction *gotoAction = addMenuAction(editMenu, QT_TR_NOOP("&Go to..."),
 		FileCompareView::goToShortcut(), [fileView, hexView]() {
 			if (auto *view = fileView())
 				view->showGoTo();
@@ -577,24 +615,25 @@ MainWindow::MainWindow(QWidget *parent)
 	editMenu->addSeparator();
 #ifdef Q_OS_MACOS
 	// relocated to the application menu (LibreMerge > Settings...)
-	QAction *optionsAction = editMenu->addAction(tr("Settings..."));
+	QAction *optionsAction = addItem(editMenu, QT_TR_NOOP("Settings..."));
 #else
 	// like WinMerge: Edit > Options...
-	QAction *optionsAction = editMenu->addAction(tr("&Options..."));
+	QAction *optionsAction = addItem(editMenu, QT_TR_NOOP("&Options..."));
 #endif
 	optionsAction->setMenuRole(QAction::PreferencesRole);
+	optionsAction->setObjectName(QStringLiteral("showOptions"));
 	connect(optionsAction, &QAction::triggered, this, &MainWindow::showOptions);
 
-	QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
+	QMenu *viewMenu = addMenu(menuBar(), QT_TR_NOOP("&View"));
 	// WinMerge's folder window View menu: which rows the list shows, per
 	// folder comparison (CDirView::OnOptionsShow*)
 	auto folderView = [this]() {
 		return qobject_cast<FolderCompareView *>(m_tabs->currentWidget());
 	};
 	QList<QAction *> showActions;
-	auto addShowAction = [this, folderView, &showActions](QMenu *menu,
-		FolderCompareView::ShowFilter filter, const QString &text) {
-		QAction *action = menu->addAction(text);
+	auto addShowAction = [this, addItem, folderView, &showActions](QMenu *menu,
+		FolderCompareView::ShowFilter filter, const char *text) {
+		QAction *action = addItem(menu, text);
 		action->setCheckable(true);
 		action->setData(static_cast<int>(filter));
 		connect(action, &QAction::triggered, this, [folderView, filter](bool on) {
@@ -604,36 +643,36 @@ MainWindow::MainWindow(QWidget *parent)
 		showActions.append(action);
 	};
 	addShowAction(viewMenu, FolderCompareView::ShowIdentical,
-		tr("Show &Identical Items"));
+		QT_TR_NOOP("Show &Identical Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowDifferent,
-		tr("Show &Different Items"));
+		QT_TR_NOOP("Show &Different Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowUniqueLeft,
-		tr("Show L&eft Unique Items"));
+		QT_TR_NOOP("Show L&eft Unique Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowUniqueMiddle,
-		tr("Show Midd&le Unique Items"));
+		QT_TR_NOOP("Show Midd&le Unique Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowUniqueRight,
-		tr("Show Ri&ght Unique Items"));
+		QT_TR_NOOP("Show Ri&ght Unique Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowSkipped,
-		tr("Show S&kipped Items"));
+		QT_TR_NOOP("Show S&kipped Items"));
 	addShowAction(viewMenu, FolderCompareView::ShowBinaries,
-		tr("S&how Binary Files"));
-	QMenu *threeWayMenu = viewMenu->addMenu(tr("&3-way Compare"));
+		QT_TR_NOOP("S&how Binary Files"));
+	QMenu *threeWayMenu = addMenu(viewMenu, QT_TR_NOOP("&3-way Compare"));
 	addShowAction(threeWayMenu, FolderCompareView::ShowDifferentLeftOnly,
-		tr("Show &Left Only Different Items"));
+		QT_TR_NOOP("Show &Left Only Different Items"));
 	addShowAction(threeWayMenu, FolderCompareView::ShowDifferentMiddleOnly,
-		tr("Show &Middle Only Different Items"));
+		QT_TR_NOOP("Show &Middle Only Different Items"));
 	addShowAction(threeWayMenu, FolderCompareView::ShowDifferentRightOnly,
-		tr("Show &Right Only Different Items"));
+		QT_TR_NOOP("Show &Right Only Different Items"));
 	threeWayMenu->addSeparator();
 	addShowAction(threeWayMenu, FolderCompareView::ShowMissingLeftOnly,
-		tr("Show L&eft Only Missing Items"));
+		QT_TR_NOOP("Show L&eft Only Missing Items"));
 	addShowAction(threeWayMenu, FolderCompareView::ShowMissingMiddleOnly,
-		tr("Show Mi&ddle Only Missing Items"));
+		QT_TR_NOOP("Show Mi&ddle Only Missing Items"));
 	addShowAction(threeWayMenu, FolderCompareView::ShowMissingRightOnly,
-		tr("Show Rig&ht Only Missing Items"));
+		QT_TR_NOOP("Show Rig&ht Only Missing Items"));
 	viewMenu->addSeparator();
 	// CDirView::OnViewShowHiddenItems, there while items are hidden
-	QAction *showHiddenAction = viewMenu->addAction(tr("Show Hidd&en Items"));
+	QAction *showHiddenAction = addItem(viewMenu, QT_TR_NOOP("Show Hidd&en Items"));
 	showHiddenAction->setObjectName(QStringLiteral("showHiddenItemsAction"));
 	connect(showHiddenAction, &QAction::triggered, this, [folderView]() {
 		if (auto *folder = folderView())
@@ -662,7 +701,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// WinMerge's display filter bar, of the folder window and of the file
 	// window, its table too (see displayFilterBarCommand for the two
 	// things the item does)
-	QAction *filterBarAction = viewMenu->addAction(tr("Displa&y Filter Bar"));
+	QAction *filterBarAction = addItem(viewMenu, QT_TR_NOOP("Displa&y Filter Bar"));
 	filterBarAction->setObjectName(QStringLiteral("displayFilterBarAction"));
 	filterBarAction->setCheckable(true);
 	filterBarAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L));
@@ -683,10 +722,10 @@ MainWindow::MainWindow(QWidget *parent)
 	connect(viewMenu, &QMenu::aboutToShow, this, syncFilterBarAction);
 	// the shortcut works only while the action is enabled: it follows the
 	// tab in front, not just the menu being opened
-	connect(m_tabs, &QTabWidget::currentChanged, this, syncFilterBarAction);
+	connect(m_tabs, &QTabWidget::currentChanged, filterBarAction, syncFilterBarAction);
 	syncFilterBarAction();
 	viewMenu->addSeparator();
-	QAction *zoomInAction = addMenuAction(viewMenu, tr("Zoom &In"),
+	QAction *zoomInAction = addMenuAction(viewMenu, QT_TR_NOOP("Zoom &In"),
 		QKeySequence::ZoomIn, [fileView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomIn();
 			else if (auto *image = imageView()) image->zoomIn();
@@ -695,13 +734,13 @@ MainWindow::MainWindow(QWidget *parent)
 	// pt-BR and US keyboards type "+" as Shift+= — accept Cmd+= too
 	zoomInAction->setShortcuts({ QKeySequence::ZoomIn,
 		QKeySequence(Qt::CTRL | Qt::Key_Equal) });
-	addMenuAction(viewMenu, tr("Zoom &Out"), QKeySequence::ZoomOut,
+	addMenuAction(viewMenu, QT_TR_NOOP("Zoom &Out"), QKeySequence::ZoomOut,
 		[fileView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomOut();
 			else if (auto *image = imageView()) image->zoomOut();
 			else if (auto *hex = hexView()) hex->zoomOut();
 		});
-	addMenuAction(viewMenu, tr("&Actual Size"),
+	addMenuAction(viewMenu, QT_TR_NOOP("&Actual Size"),
 		QKeySequence(Qt::CTRL | Qt::Key_0), [fileView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomReset();
 			else if (auto *image = imageView()) image->zoomReset();
@@ -711,7 +750,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// OnChangeScheme, OnUpdateChangeScheme): "No Highlighting", then the
 	// types from A to L and from M to Z, the active pane's marked, for
 	// every pane
-	QMenu *syntaxMenu = viewMenu->addMenu(tr("Syntax Highlight"));
+	QMenu *syntaxMenu = addMenu(viewMenu, QT_TR_NOOP("Syntax Highlight"));
 	syntaxMenu->menuAction()->setObjectName(QStringLiteral("viewSyntaxHighlight"));
 	connect(viewMenu, &QMenu::aboutToShow, this, [syntaxMenu, fileView]() {
 		syntaxMenu->menuAction()->setEnabled(fileView() != nullptr);
@@ -747,9 +786,9 @@ MainWindow::MainWindow(QWidget *parent)
 	// WinMerge's View Whitespace and View EOL (OnViewWhitespace, OnViewEOL)
 	// of the text window: the option turned over, the open comparisons
 	// showing it (RefreshOptions)
-	const auto addViewOption = [this, viewMenu, fileView](const QString &text, const char *name,
+	const auto addViewOption = [this, addItem, viewMenu, fileView](const char *text, const char *name,
 		const String &option) {
-		QAction *action = viewMenu->addAction(text);
+		QAction *action = addItem(viewMenu, text);
 		action->setObjectName(QLatin1String(name));
 		action->setCheckable(true);
 		connect(action, &QAction::triggered, this, [this, option]() {
@@ -765,13 +804,13 @@ MainWindow::MainWindow(QWidget *parent)
 			action->setChecked(mgr != nullptr && mgr->GetBool(option));
 		});
 	};
-	addViewOption(tr("&View Whitespace"), "viewWhitespaceAction", OPT_VIEW_WHITESPACE);
-	addViewOption(tr("View E&OL"), "viewEolAction", OPT_VIEW_EOL);
+	addViewOption(QT_TR_NOOP("&View Whitespace"), "viewWhitespaceAction", OPT_VIEW_WHITESPACE);
+	addViewOption(QT_TR_NOOP("View E&OL"), "viewEolAction", OPT_VIEW_EOL);
 	// WinMerge's View Line Differences (CMergeEditView::OnViewLineDiffs),
 	// of the text and table windows: the option turned over, the open
 	// comparisons showing it as they repaint, the one in front compared
 	// again (RefreshOptions, FlushAndRescan(true))
-	QAction *lineDiffsAction = viewMenu->addAction(tr("Vie&w Line Differences"));
+	QAction *lineDiffsAction = addItem(viewMenu, QT_TR_NOOP("Vie&w Line Differences"));
 	lineDiffsAction->setObjectName(QStringLiteral("viewLineDiffsAction"));
 	lineDiffsAction->setCheckable(true);
 	const auto syncLineDiffsAction = [fileView, tableView, lineDiffsAction]() {
@@ -796,12 +835,12 @@ MainWindow::MainWindow(QWidget *parent)
 			syncLineDiffsAction();
 		});
 	connect(viewMenu, &QMenu::aboutToShow, this, syncLineDiffsAction);
-	connect(m_tabs, &QTabWidget::currentChanged, this, syncLineDiffsAction);
+	connect(m_tabs, &QTabWidget::currentChanged, lineDiffsAction, syncLineDiffsAction);
 	syncLineDiffsAction();
 	// WinMerge's Wrap Lines (CMergeEditView::OnViewWordWrap): the text
 	// windows' option, or in a table the tables' own (OPT_WORDWRAP_TABLE);
 	// the open windows of the kind showing it (RefreshOptions)
-	QAction *wrapAction = viewMenu->addAction(tr("W&rap Lines"));
+	QAction *wrapAction = addItem(viewMenu, QT_TR_NOOP("W&rap Lines"));
 	wrapAction->setObjectName(QStringLiteral("wrapLinesAction"));
 	wrapAction->setCheckable(true);
 	connect(wrapAction, &QAction::triggered, this, [this, tableView]() {
@@ -827,7 +866,7 @@ MainWindow::MainWindow(QWidget *parent)
 			&& mgr->GetBool(table ? OPT_WORDWRAP_TABLE : OPT_WORDWRAP));
 	});
 	viewMenu->addSeparator();
-	addMenuAction(viewMenu, tr("Next &Pane"), QKeySequence(Qt::Key_F6),
+	addMenuAction(viewMenu, QT_TR_NOOP("Next &Pane"), QKeySequence(Qt::Key_F6),
 		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->focusNextPane();
 			else if (auto *table = tableView()) table->focusNextPane();
@@ -835,15 +874,15 @@ MainWindow::MainWindow(QWidget *parent)
 			else if (auto *hex = hexView()) hex->focusNextPane();
 		});
 
-	QMenu *mergeMenu = menuBar()->addMenu(tr("&Merge"));
-	addMenuAction(mergeMenu, tr("&First Difference"),
+	QMenu *mergeMenu = addMenu(menuBar(), QT_TR_NOOP("&Merge"));
+	addMenuAction(mergeMenu, QT_TR_NOOP("&First Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Home), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->gotoFirstDiff();
 			else if (auto *table = tableView()) table->gotoFirstDiff();
 			else if (auto *image = imageView()) image->gotoFirstDiff();
 			else if (auto *hex = hexView()) hex->gotoFirstDiff();
 		});
-	QAction *prevDiffAction = addMenuAction(mergeMenu, tr("&Previous Difference"),
+	QAction *prevDiffAction = addMenuAction(mergeMenu, QT_TR_NOOP("&Previous Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Up), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->gotoPrevDiff();
 			else if (auto *table = tableView()) table->gotoPrevDiff();
@@ -853,7 +892,7 @@ MainWindow::MainWindow(QWidget *parent)
 	// F7/F8 are upstream aliases for previous/next
 	prevDiffAction->setShortcuts({ QKeySequence(Qt::ALT | Qt::Key_Up),
 		QKeySequence(Qt::Key_F7) });
-	QAction *nextDiffAction = addMenuAction(mergeMenu, tr("&Next Difference"),
+	QAction *nextDiffAction = addMenuAction(mergeMenu, QT_TR_NOOP("&Next Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Down), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->gotoNextDiff();
 			else if (auto *table = tableView()) table->gotoNextDiff();
@@ -862,14 +901,14 @@ MainWindow::MainWindow(QWidget *parent)
 		});
 	nextDiffAction->setShortcuts({ QKeySequence(Qt::ALT | Qt::Key_Down),
 		QKeySequence(Qt::Key_F8) });
-	addMenuAction(mergeMenu, tr("&Last Difference"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("&Last Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_End), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->gotoLastDiff();
 			else if (auto *table = tableView()) table->gotoLastDiff();
 			else if (auto *image = imageView()) image->gotoLastDiff();
 			else if (auto *hex = hexView()) hex->gotoLastDiff();
 		});
-	addMenuAction(mergeMenu, tr("C&urrent Difference"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("C&urrent Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Return), [fileView, tableView, imageView]() {
 			if (auto *view = fileView()) view->selectDiffAtCursor();
 			else if (auto *table = tableView()) table->selectDiffAtCursor();
@@ -879,14 +918,14 @@ MainWindow::MainWindow(QWidget *parent)
 	// the file/image copy commands are pane-relative like WinMerge's
 	// MenuIDtoXY: from the active pane toward its neighbor, so in 3-way
 	// the middle pane can push into either side
-	addMenuAction(mergeMenu, tr("Copy to &Right"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy to &Right"),
 		QKeySequence(Qt::ALT | Qt::Key_Right), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->copyToRight();
 			else if (auto *table = tableView()) table->copyToRight();
 			else if (auto *image = imageView()) image->copyToRight();
 			else if (auto *hex = hexView()) hex->copyToRight();
 		});
-	addMenuAction(mergeMenu, tr("Copy to &Left"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy to &Left"),
 		QKeySequence(Qt::ALT | Qt::Key_Left), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->copyToLeft();
 			else if (auto *table = tableView())
@@ -898,27 +937,27 @@ MainWindow::MainWindow(QWidget *parent)
 		});
 	// WinMerge's Ctrl+Alt variants copy and jump to the next difference
 	// (the table copy always lands on the difference below the merge)
-	addMenuAction(mergeMenu, tr("Copy to Right and Ad&vance"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy to Right and Ad&vance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right),
 		[fileView, tableView]() {
 			if (auto *view = fileView()) view->copyToRight(true);
 			else if (auto *table = tableView()) table->copyToRight();
 		});
-	addMenuAction(mergeMenu, tr("Copy to Left and Advanc&e"),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy to Left and Advanc&e"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left),
 		[fileView, tableView]() {
 			if (auto *view = fileView()) view->copyToLeft(true);
 			else if (auto *table = tableView())
 				table->copyToLeft();
 		});
-	addMenuAction(mergeMenu, tr("Copy All to Righ&t"), QKeySequence(),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy All to Righ&t"), QKeySequence(),
 		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->copyAllToRight();
 			else if (auto *table = tableView()) table->copyAllToRight();
 			else if (auto *image = imageView()) image->copyAllToRight();
 			else if (auto *hex = hexView()) hex->copyAllToRight();
 		});
-	addMenuAction(mergeMenu, tr("Copy All to Le&ft"), QKeySequence(),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Copy All to Le&ft"), QKeySequence(),
 		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->copyAllToLeft();
 			else if (auto *table = tableView())
@@ -931,7 +970,7 @@ MainWindow::MainWindow(QWidget *parent)
 	mergeMenu->addSeparator();
 	// WinMerge's A&uto Merge (ID_AUTO_MERGE), without its Start Merge
 	// Session: LibreMerge has no merge result pane
-	QAction *autoMergeAction = addMenuAction(mergeMenu, tr("A&uto Merge"),
+	QAction *autoMergeAction = addMenuAction(mergeMenu, QT_TR_NOOP("A&uto Merge"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_M), [fileView, tableView, imageView]() {
 			if (auto *view = fileView()) view->autoMergeActive();
 			else if (auto *table = tableView()) table->autoMergeActive();
@@ -953,12 +992,12 @@ MainWindow::MainWindow(QWidget *parent)
 		autoMergeAction->setEnabled(true);
 	});
 	mergeMenu->addSeparator();
-	addMenuAction(mergeMenu, tr("S&wap Panes"), QKeySequence(),
+	addMenuAction(mergeMenu, QT_TR_NOOP("S&wap Panes"), QKeySequence(),
 		[fileView, tableView]() {
 			if (auto *view = fileView()) view->swapSides();
 			else if (auto *table = tableView()) table->swapSides();
 		});
-	addMenuAction(mergeMenu, tr("Re&compare"), QKeySequence(Qt::Key_F5),
+	addMenuAction(mergeMenu, QT_TR_NOOP("Re&compare"), QKeySequence(Qt::Key_F5),
 		[this, fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView())
 				view->refreshByUser();
@@ -974,14 +1013,14 @@ MainWindow::MainWindow(QWidget *parent)
 		});
 
 	// WinMerge's Image menu; active while an image comparison is current
-	QMenu *imageMenu = menuBar()->addMenu(tr("&Image"));
-	QAction *actViewDiffs = imageMenu->addAction(tr("View &Differences"));
+	QMenu *imageMenu = addMenu(menuBar(), QT_TR_NOOP("&Image"));
+	QAction *actViewDiffs = addItem(imageMenu, QT_TR_NOOP("View &Differences"));
 	actViewDiffs->setCheckable(true);
 	connect(actViewDiffs, &QAction::triggered, this, [imageView](bool on) {
 		if (auto *image = imageView()) image->setShowDifferences(on);
 	});
-	QMenu *blockSizeMenu = imageMenu->addMenu(tr("Diff &Block Size"));
-	auto *blockSizeGroup = new QActionGroup(this);
+	QMenu *blockSizeMenu = addMenu(imageMenu, QT_TR_NOOP("Diff &Block Size"));
+	auto *blockSizeGroup = new QActionGroup(blockSizeMenu);
 	for (const int size : { 1, 2, 4, 8, 16, 32 })
 	{
 		QAction *action = blockSizeMenu->addAction(QString::number(size));
@@ -992,8 +1031,8 @@ MainWindow::MainWindow(QWidget *parent)
 			if (auto *image = imageView()) image->setBlockSize(size);
 		});
 	}
-	QMenu *thresholdMenu = imageMenu->addMenu(tr("&Ignore Color Difference"));
-	auto *thresholdGroup = new QActionGroup(this);
+	QMenu *thresholdMenu = addMenu(imageMenu, QT_TR_NOOP("&Ignore Color Difference"));
+	auto *thresholdGroup = new QActionGroup(thresholdMenu);
 	for (const int threshold : { 0, 2, 4, 8, 16, 32, 64 })
 	{
 		QAction *action = thresholdMenu->addAction(QString::number(threshold));
@@ -1005,13 +1044,13 @@ MainWindow::MainWindow(QWidget *parent)
 				image->setColorDistanceThreshold(threshold);
 		});
 	}
-	QMenu *insDelMenu = imageMenu->addMenu(tr("Ins&ertion/Deletion Detection"));
-	auto *insDelGroup = new QActionGroup(this);
-	const QStringList insDelNames = { tr("None"), tr("Vertical"),
-		tr("Horizontal") };
+	QMenu *insDelMenu = addMenu(imageMenu, QT_TR_NOOP("Ins&ertion/Deletion Detection"));
+	auto *insDelGroup = new QActionGroup(insDelMenu);
+	const QList<const char *> insDelNames = { QT_TR_NOOP("None"), QT_TR_NOOP("Vertical"),
+		QT_TR_NOOP("Horizontal") };
 	for (int mode = 0; mode < insDelNames.size(); ++mode)
 	{
-		QAction *action = insDelMenu->addAction(insDelNames.at(mode));
+		QAction *action = addItem(insDelMenu, insDelNames.at(mode));
 		action->setCheckable(true);
 		action->setData(mode);
 		insDelGroup->addAction(action);
@@ -1020,13 +1059,13 @@ MainWindow::MainWindow(QWidget *parent)
 				image->setInsertionDeletionMode(mode);
 		});
 	}
-	QMenu *overlayMenu = imageMenu->addMenu(tr("&Overlay"));
-	auto *overlayGroup = new QActionGroup(this);
-	const QStringList overlayNames = { tr("None"), tr("XOR"),
-		tr("Alpha Blend"), tr("Alpha Blend Animation") };
+	QMenu *overlayMenu = addMenu(imageMenu, QT_TR_NOOP("&Overlay"));
+	auto *overlayGroup = new QActionGroup(overlayMenu);
+	const QList<const char *> overlayNames = { QT_TR_NOOP("None"), QT_TR_NOOP("XOR"),
+		QT_TR_NOOP("Alpha Blend"), QT_TR_NOOP("Alpha Blend Animation") };
 	for (int mode = 0; mode < overlayNames.size(); ++mode)
 	{
-		QAction *action = overlayMenu->addAction(overlayNames.at(mode));
+		QAction *action = addItem(overlayMenu, overlayNames.at(mode));
 		action->setCheckable(true);
 		action->setData(mode);
 		overlayGroup->addAction(action);
@@ -1034,16 +1073,16 @@ MainWindow::MainWindow(QWidget *parent)
 			if (auto *image = imageView()) image->setOverlayMode(mode);
 		});
 	}
-	QMenu *draggingMenu = imageMenu->addMenu(tr("Dragging &Mode"));
-	auto *draggingGroup = new QActionGroup(this);
-	const struct { int mode; QString name; } draggingModes[] = {
-		{ 0, tr("None") }, { 1, tr("Move") }, { 2, tr("Adjust Offset") },
-		{ 3, tr("Vertical Wipe") }, { 4, tr("Horizontal Wipe") },
-		{ 5, tr("Rectangle Select") },
+	QMenu *draggingMenu = addMenu(imageMenu, QT_TR_NOOP("Dragging &Mode"));
+	auto *draggingGroup = new QActionGroup(draggingMenu);
+	const struct { int mode; const char *name; } draggingModes[] = {
+		{ 0, QT_TR_NOOP("None") }, { 1, QT_TR_NOOP("Move") }, { 2, QT_TR_NOOP("Adjust Offset") },
+		{ 3, QT_TR_NOOP("Vertical Wipe") }, { 4, QT_TR_NOOP("Horizontal Wipe") },
+		{ 5, QT_TR_NOOP("Rectangle Select") },
 	};
 	for (const auto &m : draggingModes)
 	{
-		QAction *action = draggingMenu->addAction(m.name);
+		QAction *action = addItem(draggingMenu, m.name);
 		action->setCheckable(true);
 		action->setData(m.mode);
 		draggingGroup->addAction(action);
@@ -1053,8 +1092,8 @@ MainWindow::MainWindow(QWidget *parent)
 	}
 	// how SVG and PDF files are drawn (OnImgVectorImageScaling): from 800%
 	// down to 25%, each step half the one above
-	QMenu *vectorMenu = imageMenu->addMenu(tr("&Vector Image Scaling"));
-	auto *vectorGroup = new QActionGroup(this);
+	QMenu *vectorMenu = addMenu(imageMenu, QT_TR_NOOP("&Vector Image Scaling"));
+	auto *vectorGroup = new QActionGroup(vectorMenu);
 	const struct { const char *text; int percent; } scalings[] = {
 		{ "&800%", 800 }, { "&400%", 400 }, { "&200%", 200 }, { "&100%", 100 },
 		{ "&50%", 50 }, { "25%", 25 },
@@ -1072,31 +1111,31 @@ MainWindow::MainWindow(QWidget *parent)
 		});
 	}
 	imageMenu->addSeparator();
-	QAction *actPrevPage = imageMenu->addAction(tr("&Previous Page"));
+	QAction *actPrevPage = addItem(imageMenu, QT_TR_NOOP("&Previous Page"));
 	connect(actPrevPage, &QAction::triggered, this, [imageView]() {
 		if (auto *image = imageView()) image->prevPage();
 	});
-	QAction *actNextPage = imageMenu->addAction(tr("&Next Page"));
+	QAction *actNextPage = addItem(imageMenu, QT_TR_NOOP("&Next Page"));
 	connect(actNextPage, &QAction::triggered, this, [imageView]() {
 		if (auto *image = imageView()) image->nextPage();
 	});
-	QMenu *activePaneMenu = imageMenu->addMenu(tr("&Active Pane"));
-	activePaneMenu->addAction(tr("Rotate &Right 90\xC2\xB0"), this, [imageView]() {
+	QMenu *activePaneMenu = addMenu(imageMenu, QT_TR_NOOP("&Active Pane"));
+	addMenuAction(activePaneMenu, QT_TR_NOOP("Rotate &Right 90\xC2\xB0"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->rotateActivePane(1);
 	});
-	activePaneMenu->addAction(tr("Rotate &Left 90\xC2\xB0"), this, [imageView]() {
+	addMenuAction(activePaneMenu, QT_TR_NOOP("Rotate &Left 90\xC2\xB0"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->rotateActivePane(-1);
 	});
-	activePaneMenu->addAction(tr("Flip V&ertically"), this, [imageView]() {
+	addMenuAction(activePaneMenu, QT_TR_NOOP("Flip V&ertically"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->flipActivePaneVertical();
 	});
-	activePaneMenu->addAction(tr("Flip H&orizontally"), this, [imageView]() {
+	addMenuAction(activePaneMenu, QT_TR_NOOP("Flip H&orizontally"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->flipActivePaneHorizontal();
 	});
-	activePaneMenu->addAction(tr("&Previous Page"), this, [imageView]() {
+	addMenuAction(activePaneMenu, QT_TR_NOOP("&Previous Page"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->prevPageActivePane();
 	});
-	activePaneMenu->addAction(tr("&Next Page"), this, [imageView]() {
+	addMenuAction(activePaneMenu, QT_TR_NOOP("&Next Page"), QKeySequence(), [imageView]() {
 		if (auto *image = imageView()) image->nextPageActivePane();
 	});
 	connect(imageMenu, &QMenu::aboutToShow, this, [=]() {
@@ -1126,16 +1165,16 @@ MainWindow::MainWindow(QWidget *parent)
 		actNextPage->setEnabled(image->maxPageCount() > 1);
 	});
 
-	QMenu *toolsMenu = menuBar()->addMenu(tr("&Tools"));
-	addMenuAction(toolsMenu, tr("&Filters..."), QKeySequence(),
+	QMenu *toolsMenu = addMenu(menuBar(), QT_TR_NOOP("&Tools"));
+	addMenuAction(toolsMenu, QT_TR_NOOP("&Filters..."), QKeySequence(),
 		[this]() { showFilters(); });
 	// always on, with a comparison or none, as in WinMerge
-	addMenuAction(toolsMenu, tr("&Generate Patch..."), QKeySequence(),
+	addMenuAction(toolsMenu, QT_TR_NOOP("&Generate Patch..."), QKeySequence(),
 		[this]() { generatePatch(); })
 		->setObjectName(QStringLiteral("toolsGeneratePatch"));
 	// a folder comparison's, while none runs (upstream's is always on),
 	// or the file comparisons' (CMainFrame's)
-	QAction *reportAction = addMenuAction(toolsMenu, tr("Generate &Report..."), QKeySequence(),
+	QAction *reportAction = addMenuAction(toolsMenu, QT_TR_NOOP("Generate &Report..."), QKeySequence(),
 		[this]() {
 			if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->currentWidget()))
 				folder->generateReport();
@@ -1150,33 +1189,33 @@ MainWindow::MainWindow(QWidget *parent)
 			: lm::reportDocType(page) != lm::ReportDocType::Unknown);
 	};
 	connect(toolsMenu, &QMenu::aboutToShow, this, syncReportAction);
-	connect(m_tabs, &QTabWidget::currentChanged, this, syncReportAction);
+	connect(m_tabs, &QTabWidget::currentChanged, reportAction, syncReportAction);
 	syncReportAction();
 
-	QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
+	QMenu *helpMenu = addMenu(menuBar(), QT_TR_NOOP("&Help"));
 	m_helpMenu = helpMenu;
 	// the project's pages, opened in the browser: LibreMerge's own items
 	// (WinMerge's Help menu has links of its kind, Release Notes and
 	// Translations, to pages of its site)
-	addMenuAction(helpMenu, tr("LibreMerge on &GitHub"), QKeySequence(),
+	addMenuAction(helpMenu, QT_TR_NOOP("LibreMerge on &GitHub"), QKeySequence(),
 		[]() { lm::openProjectPage(lm::projectPage()); })
 		->setObjectName(QStringLiteral("helpProjectPage"));
-	addMenuAction(helpMenu, tr("&Report a Problem"), QKeySequence(),
+	addMenuAction(helpMenu, QT_TR_NOOP("&Report a Problem"), QKeySequence(),
 		[]() { lm::openProjectPage(lm::projectIssuesPage()); })
 		->setObjectName(QStringLiteral("helpReportProblem"));
-	addMenuAction(helpMenu, tr("Help &Translate"), QKeySequence(),
+	addMenuAction(helpMenu, QT_TR_NOOP("Help &Translate"), QKeySequence(),
 		[]() { lm::openProjectPage(lm::projectTranslationsPage()); })
 		->setObjectName(QStringLiteral("helpTranslate"));
 	// the Mac App Store edition's tips (TipJar.cpp), LibreMerge's own
 	if (lm::tipsAvailable())
-		addMenuAction(helpMenu, tr("&Support LibreMerge..."), QKeySequence(),
+		addMenuAction(helpMenu, QT_TR_NOOP("&Support LibreMerge..."), QKeySequence(),
 			[this]() {
 				TipJarDialog dialog(this);
 				dialog.exec();
 			})
 			->setObjectName(QStringLiteral("helpSupport"));
 	helpMenu->addSeparator();
-	QAction *aboutAction = helpMenu->addAction(tr("&About LibreMerge"));
+	QAction *aboutAction = addItem(helpMenu, QT_TR_NOOP("&About LibreMerge"));
 	aboutAction->setMenuRole(QAction::AboutRole);
 	connect(aboutAction, &QAction::triggered, this, [this]() {
 		AboutDialog dialog(this);
@@ -1315,6 +1354,8 @@ void MainWindow::openTableComparison(const QStringList &paths)
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, view,
+		[view, refreshTab]() { refreshTab(view); });
 	connect(view, &TableCompareView::modifiedChanged, this,
 		[view, refreshTab](bool) { refreshTab(view); });
 	connect(view, &TableCompareView::pathsChanged, this,
@@ -1368,6 +1409,8 @@ void MainWindow::openImageComparison(const QStringList &paths,
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, view,
+		[view, refreshTab]() { refreshTab(view); });
 	connect(view, &ImageCompareView::modifiedChanged, this,
 		[view, refreshTab](bool) { refreshTab(view); });
 	connect(view, &ImageCompareView::pathsChanged, this,
@@ -1410,6 +1453,8 @@ void MainWindow::openHexComparison(const QStringList &paths, const QList<bool> &
 	const int index = m_tabs->addTab(view, tabLabel(view->tabTitle()));
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, view,
+		[view, refreshTab]() { refreshTab(view); });
 	connect(view, &HexCompareView::modifiedChanged, this,
 		[view, refreshTab](bool) { refreshTab(view); });
 	connect(view, &HexCompareView::pathsChanged, this,
@@ -1455,6 +1500,8 @@ void MainWindow::attachFileView(FileCompareView *view)
 	m_tabs->setTabToolTip(index, view->paths().join(QStringLiteral("\n")));
 	m_tabs->setCurrentIndex(index);
 	view->focusActivePane();
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, view,
+		[view, refreshTab]() { refreshTab(view); });
 	connect(view, &FileCompareView::modifiedChanged, this,
 		[view, refreshTab](bool) { refreshTab(view); });
 	connect(view, &FileCompareView::pathsChanged, this,
@@ -1485,9 +1532,10 @@ void MainWindow::watchIdentical(QWidget *page)
 {
 	QPointer<QWidget> guard(page);
 	const auto report = [this, guard](bool opening) {
-		QTimer::singleShot(0, this, [this, guard, opening]() {
+		const bool quiet = !opening && guard.data() == m_quietRescan;
+		QTimer::singleShot(0, this, [this, guard, opening, quiet]() {
 			if (guard)
-				reportIfIdentical(guard, opening);
+				reportIfIdentical(guard, opening, quiet);
 		});
 	};
 	report(true);
@@ -1512,7 +1560,7 @@ void MainWindow::watchIdentical(QWidget *page)
 	}
 }
 
-void MainWindow::reportIfIdentical(QWidget *page, bool opening)
+void MainWindow::reportIfIdentical(QWidget *page, bool opening, bool quiet)
 {
 	// the comparison's result, for the command line's -enableexitcode
 	{
@@ -1535,6 +1583,8 @@ void MainWindow::reportIfIdentical(QWidget *page, bool opening)
 		noteCompareResult(diffs == 0 && (!otherEncoding || lm::ignoreCodepageDifferences())
 			? 0 : 1);
 	}
+	if (quiet)
+		return;
 	// the command line's -x and -xq hold for the first comparison only
 	const lm::CommandLine::ExitNoDiff exitIfNoDiff =
 		opening ? m_exitIfNoDiff : lm::CommandLine::ExitNoDiff::Disabled;
@@ -2433,6 +2483,16 @@ void MainWindow::openArchiveComparison(const QStringList &sources,
 
 void MainWindow::showOptions()
 {
+	const auto language = []() {
+		return QSettings().value(QStringLiteral("Appearance/Language")).toString();
+	};
+	const auto comparison = []() {
+		const COptionsMgr *mgr = GetOptionsMgr();
+		return std::make_tuple(lm::currentDiffOptions(), lm::ignoreCodepageDifferences(),
+			mgr != nullptr && mgr->GetBool(OPT_CMP_MOVED_BLOCKS));
+	};
+	const QString previousLanguage = language();
+	const auto previousComparison = comparison();
 	// the WinMerge-style categorized options dialog (General, Compare)
 	OptionsDialog dialog(this);
 	const bool accepted = dialog.exec() == QDialog::Accepted;
@@ -2442,6 +2502,15 @@ void MainWindow::showOptions()
 	// Cancel closed the dialog
 	if (accepted || dialog.optionsWritten())
 	{
+		const QString selected = language();
+		const bool languageChanged = previousLanguage != selected;
+		if (languageChanged)
+			lm::UiTranslations::instance()->apply(selected.isEmpty()
+				? QLocale::system().uiLanguages() : QStringList{ selected });
+		// A language change alone must not run F5 on every document.
+		// Import may also replace filters outside the comparison options.
+		const bool comparisonChanged = dialog.optionsWritten() || previousComparison != comparison();
+		const bool rescan = !languageChanged || comparisonChanged;
 		// CMainFrame::OnOptions: the parsers in the highlight mode's order,
 		// the default codepage, the word break characters, then every
 		// merge document's options again
@@ -2461,21 +2530,30 @@ void MainWindow::showOptions()
 			{
 				file->refreshSyntaxHighlighting();
 				file->refreshEditorOptions();
-				file->refreshDiffOptions();
+				if (rescan)
+					file->refreshDiffOptions();
+				else
+					file->refreshLineDifferences();
 			}
 			else if (auto *table = qobject_cast<TableCompareView *>(m_tabs->widget(i)))
-				table->refreshDiffOptions();
-		applyDiffOptions();
+			{
+				if (rescan)
+					table->refreshDiffOptions();
+				else
+					table->refreshLineDifferences();
+			}
+		if (rescan)
+			applyDiffOptions(!comparisonChanged);
 	}
 }
 
-void MainWindow::applyDiffOptions()
+void MainWindow::applyDiffOptions(bool quietIfUnchanged)
 {
 	// a forced Rescan of every merge document, as WinMerge does on OK
 	// whatever was changed. Folder comparisons keep their results until
 	// refreshed (CDirDoc::RefreshOptions only updates the display), and so
 	// do images
-	rescanFileComparisons();
+	rescanFileComparisons(quietIfUnchanged);
 	// and the selection screens take the compare options as they are now
 	// (COpenDoc::RefreshOptions)
 	for (int i = 0; i < m_tabs->count(); ++i)
@@ -2483,17 +2561,23 @@ void MainWindow::applyDiffOptions()
 			selector->refreshOptions();
 }
 
-void MainWindow::rescanFileComparisons()
+void MainWindow::rescanFileComparisons(bool quietIfUnchanged)
 {
-	// the files are checked for changes made elsewhere, compared with the
-	// options and filters as they are now, and reported when identical
+	// OK still checks external changes. Don't repeat the identical-files
+	// message for a pair that already matched under the same settings.
+	const auto refresh = [this, quietIfUnchanged](auto *view) {
+		const bool quiet = quietIfUnchanged && view->diffCount() == 0
+			&& (!view->encodingsDiffer() || lm::ignoreCodepageDifferences());
+		QScopedValueRollback<QWidget *> scope(m_quietRescan, quiet ? view : nullptr);
+		view->refreshByUser();
+	};
 	for (int i = 0; i < m_tabs->count(); ++i)
 	{
 		QWidget *page = m_tabs->widget(i);
 		if (auto *file = qobject_cast<FileCompareView *>(page))
-			file->refreshByUser();
+			refresh(file);
 		else if (auto *table = qobject_cast<TableCompareView *>(page))
-			table->refreshByUser();
+			refresh(table);
 	}
 }
 
