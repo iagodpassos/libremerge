@@ -569,7 +569,7 @@ int main(int argc, char *argv[])
 	QApplication app(argc, argv);
 	QGuiApplication::setDesktopFileName(QStringLiteral("libremerge"));
 	QApplication::setApplicationName(QStringLiteral("LibreMerge"));
-	QApplication::setApplicationVersion(QStringLiteral("1.9.0"));
+	QApplication::setApplicationVersion(QStringLiteral("1.10.0"));
 	QApplication::setOrganizationName(QStringLiteral("LibreMerge"));
 #ifndef Q_OS_MACOS
 	// the windows' icon, at the sizes a title bar or a task switcher draws:

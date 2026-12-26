@@ -17,7 +17,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="1.9.0"
+VERSION="1.10.0"
 usage() {
   echo "Usage: $0 [--universal | --native]"
   echo "  default      separate arm64 and x86_64 disk images"
