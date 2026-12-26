@@ -3745,6 +3745,14 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
         <translation>Filterleiste a&amp;nzeigen</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translation>Schrift ausw&amp;ählen...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>Standardschri&amp;ft verwenden</translation>
+    </message>
+    <message>
         <source>F&amp;ind...</source>
         <translatorcomment>After WinMerge&apos;s &quot;F&amp;ind...\tCtrl+F&quot;.</translatorcomment>
         <translation>&amp;Suchen...</translation>

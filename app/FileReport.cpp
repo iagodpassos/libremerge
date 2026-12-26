@@ -13,6 +13,7 @@
 #include "ImageCompareView.h"
 #include "ImageFormats.h"
 #include "OptionsDialog.h"
+#include "OptionsFont.h"
 #include "SyntaxHighlighter.h"
 #include "TableCompareView.h"
 #include "TableFiles.h"
@@ -28,7 +29,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QFontDatabase>
 #include <QHash>
 #include <QMimeData>
 #include <QTextBlock>
@@ -824,8 +824,8 @@ FileReportOptions fileReportOptions()
 	COptionsMgr *mgr = GetOptionsMgr();
 	options.includeAllImagePages = mgr == nullptr || mgr->GetBool(OPT_REPORTFILES_INCLUDEALLIMAGEPAGES);
 	options.darkMode = Theme::instance()->dark();
-	// the compare font, not its zoom (LibreMerge's is the system's)
-	const double size = QFontDatabase::systemFont(QFontDatabase::FixedFont).pointSizeF();
+	// the file comparison's font, not its zoom (m_lfDiff)
+	const double size = lm::font(lm::FontType::File).pointSizeF();
 	options.fontSize = size > 0 ? size : 10.0;
 	return options;
 }

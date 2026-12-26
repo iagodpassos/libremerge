@@ -17,7 +17,6 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFontDatabase>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QHBoxLayout>
@@ -42,6 +41,7 @@
 #include "DiffTextEdit.h"
 #include "DisplayFilterBar.h"
 #include "EngineOptions.h"
+#include "OptionsFont.h"
 #include "FileFilterCombo.h"
 #include "FileFilters.h"
 #include "Icons.h"
@@ -1911,7 +1911,7 @@ FileCompareView::FileCompareView(QWidget *parent)
 	connect(m_locationPane, &LocationPane::contextMenuRequested, this,
 		&FileCompareView::showLocationMenu);
 
-	const QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+	const QFont textFont = lm::zoomedFont(lm::font(lm::FontType::File));
 	for (int i = 0; i < 3; ++i)
 	{
 		auto *column = new QVBoxLayout;
@@ -1944,7 +1944,7 @@ FileCompareView::FileCompareView(QWidget *parent)
 
 		m_panes[i] = new DiffTextEdit(this);
 		m_panes[i]->setLineWrapMode(QPlainTextEdit::NoWrap);
-		m_panes[i]->setFont(mono);
+		m_panes[i]->setFont(textFont);
 		column->addWidget(m_panes[i], 1);
 
 		auto *statusRow = new QHBoxLayout;
@@ -2106,14 +2106,12 @@ FileCompareView::FileCompareView(QWidget *parent)
 	auto *diffPaneLayout = new QVBoxLayout(m_diffPaneWidget);
 	diffPaneLayout->setContentsMargins(0, 1, 0, 0);
 	diffPaneLayout->setSpacing(1);
-	QFont diffPaneFont = mono;
-	diffPaneFont.setPointSizeF(qMax(9.0, mono.pointSizeF() - 1));
 	for (int i = 0; i < 3; ++i)
 	{
 		auto *edit = new QPlainTextEdit(m_diffPaneWidget);
 		edit->setReadOnly(true);
 		edit->setLineWrapMode(QPlainTextEdit::NoWrap);
-		edit->setFont(diffPaneFont);
+		edit->setFont(textFont);
 		edit->setMinimumHeight(24);
 		m_diffPaneEdits[i] = edit;
 		diffPaneLayout->addWidget(edit);
@@ -2152,10 +2150,14 @@ FileCompareView::FileCompareView(QWidget *parent)
 		this, [this]() { applyTheme(); });
 	refreshViewOptions();
 
-	const qreal savedSize = QSettings()
-		.value(QStringLiteral("FileCompare/FontPointSize")).toReal();
-	if (savedSize > 0)
-		applyZoom(savedSize);
+	// the file comparison's font at the zoom (OnInitialUpdate), and
+	// another one picked with View > Select Font (UpdateFont)
+	applyTextFont();
+	connect(lm::FontWatch::instance(), &lm::FontWatch::changed, this,
+		[this](lm::FontType type) {
+			if (type == lm::FontType::File)
+				applyTextFont();
+		});
 }
 
 /** The diff pane's tab stops, those of the pane each of its lines comes
@@ -2179,38 +2181,44 @@ void FileCompareView::refreshEditorOptions()
 		updatePaneStatus(i);
 }
 
-/** Set the comparison text size on the panes, gutters, tab stops and
-    the diff pane (which stays one point smaller). */
-void FileCompareView::applyZoom(qreal pointSize)
+/** The file comparison's font (OPT_FONT_FILECMP) at the zoom
+    (OPT_VIEW_ZOOM). Upstream's UpdateFont gives the views the font at
+    its own size, the zoom left aside until they open again: here they
+    keep the zoom. */
+void FileCompareView::applyTextFont()
 {
-	pointSize = qBound<qreal>(6.0, pointSize, 36.0);
+	setTextFont(lm::zoomedFont(lm::font(lm::FontType::File)));
+}
+
+/** The text's font on the panes, gutters, tab stops and the diff pane
+    (which stays one point smaller). */
+void FileCompareView::setTextFont(const QFont &font)
+{
+	QFont diffPaneFont = font;
+	diffPaneFont.setPointSizeF(qMax<qreal>(6.0, font.pointSizeF() - 1));
 	for (int i = 0; i < 3; ++i)
 	{
-		QFont font = m_panes[i]->font();
-		font.setPointSizeF(pointSize);
 		m_panes[i]->setFont(font);
-		font.setPointSizeF(qMax<qreal>(6.0, pointSize - 1));
-		m_diffPaneEdits[i]->setFont(font);
+		m_diffPaneEdits[i]->setFont(diffPaneFont);
 	}
 	applyDiffPaneTabStops();
 	// another text size, other lines in the view
 	updateLocationViewport();
-	QSettings().setValue(QStringLiteral("FileCompare/FontPointSize"), pointSize);
 }
 
 void FileCompareView::zoomIn()
 {
-	applyZoom(m_panes[0]->font().pointSizeF() + 1);
+	setTextFont(lm::zoomText(m_panes[0]->font().pointSizeF(), 1));
 }
 
 void FileCompareView::zoomOut()
 {
-	applyZoom(m_panes[0]->font().pointSizeF() - 1);
+	setTextFont(lm::zoomText(m_panes[0]->font().pointSizeF(), -1));
 }
 
 void FileCompareView::zoomReset()
 {
-	applyZoom(QFontDatabase::systemFont(QFontDatabase::FixedFont).pointSizeF());
+	setTextFont(lm::zoomText(m_panes[0]->font().pointSizeF(), 0));
 }
 
 bool FileCompareView::compare(const QStringList &paths, QString *error)

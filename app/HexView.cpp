@@ -15,6 +15,7 @@
 
 #include "HexDialogs.h"
 #include "MessageBoxes.h"
+#include "OptionsFont.h"
 #include "Theme.h"
 
 namespace
@@ -42,21 +43,16 @@ QChar hexDigit(int value)
 	return QLatin1Char("0123456789abcdef"[value & 0xf]);
 }
 
-QString fontKey()
-{
-	return QStringLiteral("FileCompare/FontPointSize");
-}
-
 qreal standardPointSize()
 {
 	return QFontDatabase::systemFont(QFontDatabase::FixedFont).pointSizeF();
 }
 
-/** WinMerge's zoom, which its text and binary comparisons share: here the
-    text comparison's size over the standard one. */
+/** WinMerge's zoom, which its text and binary comparisons share
+    (OPT_VIEW_ZOOM, CHexMergeDoc's iFontZoom). */
 qreal zoomFactor()
 {
-	return QSettings().value(fontKey(), standardPointSize()).toReal() / standardPointSize();
+	return lm::viewZoom() / 1000.0;
 }
 
 const QString kSettings = QStringLiteral("BinaryCompare/");
@@ -366,7 +362,7 @@ void HexView::zoom(int amount)
 	const qreal base = m_settings.basePointSize();
 	const qreal size = amount == 0 ? base : qMax<qreal>(2.0, font().pointSizeF() + amount);
 	setFontPointSize(size);
-	QSettings().setValue(fontKey(), standardPointSize() * size / base);
+	lm::saveViewZoom(qRound(size * 1000 / base));
 }
 
 void HexView::applySettings(const HexSettings &settings)

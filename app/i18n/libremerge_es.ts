@@ -3762,6 +3762,15 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
         <translation>Mostrar barra de &amp;filtros</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Select &amp;Font...&quot;.</translatorcomment>
+        <translation>Seleccionar f&amp;uente...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>Usar fuente predeterminada</translation>
+    </message>
+    <message>
         <source>&amp;Image</source>
         <translation>&amp;Imagen</translation>
     </message>

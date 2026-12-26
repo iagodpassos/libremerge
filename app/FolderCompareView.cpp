@@ -7,6 +7,7 @@
 #include "paths.h"
 #include "DisplayFilterBar.h"
 #include "EngineOptions.h"
+#include "OptionsFont.h"
 #include "FileFilterHelper.h"
 #include "FileFilterMenu.h"
 #include "FileFilters.h"
@@ -450,6 +451,14 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 	m_tree->setUniformRowHeights(true);
 	m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
 	m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
+	// the font picked with View > Select Font, else the list's own
+	// (CDirView::OnInitialUpdate), and another one picked (UpdateFont)
+	applyListFont();
+	connect(lm::FontWatch::instance(), &lm::FontWatch::changed, this,
+		[this](lm::FontType type) {
+			if (type == lm::FontType::Folder)
+				applyListFont();
+		});
 	connect(m_tree, &QTreeWidget::itemActivated, this, &FolderCompareView::itemActivated);
 	m_tree->installEventFilter(this);
 	connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &FolderCompareView::updateActions);
@@ -619,6 +628,13 @@ FolderCompareView::~FolderCompareView()
 	if (m_job)
 		m_job->requestAbort();
 	m_watcher.waitForFinished();
+}
+
+/** The folder comparison's font (OPT_FONT_DIRCMP) on the list and its
+    header, the one picked or, for none, the list's own. */
+void FolderCompareView::applyListFont()
+{
+	m_tree->setFont(lm::customFont(lm::FontType::Folder) ? lm::font(lm::FontType::Folder) : QFont());
 }
 
 /** Header labels for the current side count: 2-way keeps the classic

@@ -3737,6 +3737,14 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>显示过滤器栏(&amp;Y)</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translation>选择字体(&amp;F)...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>使用默认字体</translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>帮助(&amp;H)</translation>
     </message>

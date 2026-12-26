@@ -3957,6 +3957,14 @@ A criação de um patch requer que não haja alterações não salvas.</translat
         <translation>E&amp;xibir Barra de Filtros</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translation>Selecionar &amp;Fonte...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>Usar Fonte Padrão</translation>
+    </message>
+    <message>
         <source>F&amp;ind...</source>
         <translation>&amp;Encontrar...</translation>
     </message>

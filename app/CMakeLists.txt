@@ -80,6 +80,7 @@ qt_add_executable(LibreMerge
   FindDialogs.cpp
   TextMarkerDialog.cpp
   EngineOptions.cpp
+  OptionsFont.cpp
 )
 
 qt_add_resources(LibreMerge "i18n"

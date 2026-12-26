@@ -6,6 +6,7 @@
 #include <vector>
 #include <optional>
 #include <QElapsedTimer>
+#include <QFont>
 #include <QHash>
 #include <QList>
 #include <QMainWindow>
@@ -22,6 +23,7 @@ class QTimer;
 class FileCompareView;
 class FolderCompareView;
 class NewComparisonView;
+namespace lm { enum class FontType; }
 
 class MainWindow : public QMainWindow
 {
@@ -161,6 +163,12 @@ public:
 	/** What the save prompt answers instead of opening: 0 cancels, 1
 	    saves, 2 discards (for tests; an empty function shows it). */
 	static void setSavePromptForTest(std::function<int()> answer);
+	/** What View > Select Font's dialog answers instead of opening, given
+	    the font in effect and whether it lists the fixed-pitch fonts alone:
+	    the font picked, or none for Cancel (for tests; an empty function
+	    shows it). */
+	static void setFontPickerForTest(
+		std::function<std::optional<QFont>(const QFont &initial, bool fixedPitchOnly)> picker);
 
 protected:
 	void dragEnterEvent(QDragEnterEvent *event) override;
@@ -191,6 +199,12 @@ private slots:
 
 private:
 	void handleEscape();
+	/** The font View > Select Font and Use Default Font change for the
+	    tab in front, if any, and whether its dialog lists the fixed-pitch
+	    fonts alone. */
+	std::optional<lm::FontType> currentFontType(bool *fixedPitchOnly = nullptr) const;
+	void selectFont();
+	void useDefaultFont();
 	/** A forced Rescan of every open text and table comparison
 	    (FlushAndRescan(true) on every merge document). */
 	void rescanFileComparisons();

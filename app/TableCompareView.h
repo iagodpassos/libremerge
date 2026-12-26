@@ -232,6 +232,11 @@ public:
 	/** Upstream's "Auto-Fit All Columns": every column as wide as its
 	    widest cell on either side. */
 	void autoFitColumns();
+	/** View > Zoom In, Zoom Out and Normal, the text comparison's zoom
+	    (OPT_VIEW_ZOOM), which upstream's table, a text view, has. */
+	void zoomIn();
+	void zoomOut();
+	void zoomReset();
 	/** CMergeDoc::IgnoreColumnInComparison: a column left out of the
 	    comparison by a ColumnRange("!N") line expression in the prediffer,
 	    for every file (an empty prefix) or for the files of the prefix
@@ -334,6 +339,8 @@ private:
 		QString *error);
 	/** The rows a cell of several lines makes taller, as tall on both sides. */
 	void fitRowHeights();
+	void applyTextFont();
+	void setTextFont(const QFont &font);
 	bool runDiff(QString *error);
 	/** The line ending a row is saved with: its own in a file of mixed
 	    endings, the file's otherwise. */

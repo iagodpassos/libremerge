@@ -20,6 +20,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QDialogButtonBox>
+#include <QFontDialog>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
@@ -58,6 +59,7 @@
 #include "ProjectFile.h"
 #include "SandboxAccess.h"
 #include "OptionsDialog.h"
+#include "OptionsFont.h"
 #include "AboutDialog.h"
 #include "ArchiveCompare.h"
 #include "FolderCompareView.h"
@@ -181,6 +183,12 @@ std::function<int()> &savePromptForTest()
 {
 	static std::function<int()> answer;
 	return answer;
+}
+
+std::function<std::optional<QFont>(const QFont &, bool)> &fontPickerForTest()
+{
+	static std::function<std::optional<QFont>(const QFont &, bool)> picker;
+	return picker;
 }
 
 } // namespace
@@ -686,9 +694,24 @@ MainWindow::MainWindow(QWidget *parent)
 	connect(m_tabs, &QTabWidget::currentChanged, this, syncFilterBarAction);
 	syncFilterBarAction();
 	viewMenu->addSeparator();
+	// WinMerge's View > Select Font... and Use Default Font, which the file
+	// and the folder windows' menus have (the binary and the image
+	// comparisons' is the file window's) and the selection page's has not
+	QAction *selectFontAction = addMenuAction(viewMenu, tr("Select &Font..."), QKeySequence(),
+		[this]() { selectFont(); });
+	selectFontAction->setObjectName(QStringLiteral("viewSelectFont"));
+	QAction *defaultFontAction = addMenuAction(viewMenu, tr("Use Default Font"), QKeySequence(),
+		[this]() { useDefaultFont(); });
+	defaultFontAction->setObjectName(QStringLiteral("viewUseDefaultFont"));
+	connect(viewMenu, &QMenu::aboutToShow, this, [this, selectFontAction, defaultFontAction]() {
+		const bool on = currentFontType().has_value();
+		selectFontAction->setEnabled(on);
+		defaultFontAction->setEnabled(on);
+	});
 	QAction *zoomInAction = addMenuAction(viewMenu, tr("Zoom &In"),
-		QKeySequence::ZoomIn, [fileView, imageView, hexView]() {
+		QKeySequence::ZoomIn, [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomIn();
+			else if (auto *table = tableView()) table->zoomIn();
 			else if (auto *image = imageView()) image->zoomIn();
 			else if (auto *hex = hexView()) hex->zoomIn();
 		});
@@ -696,14 +719,16 @@ MainWindow::MainWindow(QWidget *parent)
 	zoomInAction->setShortcuts({ QKeySequence::ZoomIn,
 		QKeySequence(Qt::CTRL | Qt::Key_Equal) });
 	addMenuAction(viewMenu, tr("Zoom &Out"), QKeySequence::ZoomOut,
-		[fileView, imageView, hexView]() {
+		[fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomOut();
+			else if (auto *table = tableView()) table->zoomOut();
 			else if (auto *image = imageView()) image->zoomOut();
 			else if (auto *hex = hexView()) hex->zoomOut();
 		});
 	addMenuAction(viewMenu, tr("&Actual Size"),
-		QKeySequence(Qt::CTRL | Qt::Key_0), [fileView, imageView, hexView]() {
+		QKeySequence(Qt::CTRL | Qt::Key_0), [fileView, tableView, imageView, hexView]() {
 			if (auto *view = fileView()) view->zoomReset();
+			else if (auto *table = tableView()) table->zoomReset();
 			else if (auto *image = imageView()) image->zoomReset();
 			else if (auto *hex = hexView()) hex->zoomReset();
 		});
@@ -2136,6 +2161,66 @@ QStringList MainWindow::watchedPathsForTest() const
 void MainWindow::setSavePromptForTest(std::function<int()> answer)
 {
 	savePromptForTest() = std::move(answer);
+}
+
+void MainWindow::setFontPickerForTest(
+	std::function<std::optional<QFont>(const QFont &initial, bool fixedPitchOnly)> picker)
+{
+	fontPickerForTest() = std::move(picker);
+}
+
+/** GetFrameType for the font items: the folder comparison's font in a
+    folder comparison, the file comparison's in the others, of the
+    fixed-pitch fonts alone for the text and the table (FRAME_FILE); none
+    on the selection page. */
+std::optional<lm::FontType> MainWindow::currentFontType(bool *fixedPitchOnly) const
+{
+	QWidget *current = m_tabs->currentWidget();
+	const bool text = qobject_cast<FileCompareView *>(current) != nullptr
+		|| qobject_cast<TableCompareView *>(current) != nullptr;
+	if (fixedPitchOnly != nullptr)
+		*fixedPitchOnly = text;
+	if (qobject_cast<FolderCompareView *>(current) != nullptr)
+		return lm::FontType::Folder;
+	if (text || qobject_cast<HexCompareView *>(current) != nullptr
+			|| qobject_cast<ImageCompareView *>(current) != nullptr)
+		return lm::FontType::File;
+	return std::nullopt;
+}
+
+/** CMainFrame::OnViewSelectfont: the font dialog on the font in effect,
+    and the one picked kept and given to the comparisons of its type. Qt's
+    own dialog, on every system: the Mac's font panel cannot keep to the
+    fixed-pitch fonts (CF_FIXEDPITCHONLY). */
+void MainWindow::selectFont()
+{
+	bool fixedPitchOnly = false;
+	const std::optional<lm::FontType> type = currentFontType(&fixedPitchOnly);
+	if (!type)
+		return;
+	const QFont current = lm::font(*type);
+	std::optional<QFont> picked;
+	if (fontPickerForTest())
+		picked = fontPickerForTest()(current, fixedPitchOnly);
+	else
+	{
+		QFontDialog::FontDialogOptions options = QFontDialog::DontUseNativeDialog;
+		if (fixedPitchOnly)
+			options |= QFontDialog::MonospacedFonts;
+		bool ok = false;
+		const QFont font = QFontDialog::getFont(&ok, current, this, QString(), options);
+		if (ok)
+			picked = font;
+	}
+	if (picked)
+		lm::saveFont(*type, *picked);
+}
+
+/** CMainFrame::OnViewUsedefaultfont, for the type of the tab in front. */
+void MainWindow::useDefaultFont()
+{
+	if (const std::optional<lm::FontType> type = currentFontType())
+		lm::useDefaultFont(*type);
 }
 
 /** WinMerge's DoSelfCompare: one file against a snapshot of itself taken

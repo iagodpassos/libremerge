@@ -3745,6 +3745,15 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
         <translation>Afficher la barre de &amp;filtrage</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Select &amp;Font...&quot;.</translatorcomment>
+        <translation>Choisir &amp;une police...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>Utiliser la police par défaut</translation>
+    </message>
+    <message>
         <source>&amp;Help</source>
         <translation>A&amp;ide</translation>
     </message>

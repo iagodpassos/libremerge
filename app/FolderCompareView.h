@@ -294,6 +294,7 @@ private:
 	void populate(const lm::FolderCompareResult &result);
 	void rebuildRows();
 	void setupColumns();
+	void applyListFont();
 	QTreeWidgetItem *findRowByName(const QString &name) const;
 	void updateStatusLine();
 	QString sideName(int side) const;

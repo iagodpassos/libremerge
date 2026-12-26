@@ -539,7 +539,8 @@ private:
 	void updatePaneStatus(int side);
 	QString selectionStatus(int side) const;
 	void applyTheme();
-	void applyZoom(qreal pointSize);
+	void applyTextFont();
+	void setTextFont(const QFont &font);
 	void applyDiffPaneTabStops();
 	void updateHeader(int side);
 	void updateHeaderStyles();

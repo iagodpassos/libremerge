@@ -42,6 +42,7 @@
 #include "Settings.h"
 #include "NewComparisonView.h"
 #include "OptionsDialog.h"
+#include "OptionsFont.h"
 #include "TableFiles.h"
 #include "Theme.h"
 #include "SyntaxColors.h"
@@ -965,7 +966,6 @@ TableCompareView::TableCompareView(QWidget *parent)
 			| QAbstractItemView::AnyKeyPressed);
 		m_tables[i]->setSelectionBehavior(QAbstractItemView::SelectItems);
 		m_tables[i]->horizontalHeader()->setDefaultSectionSize(110);
-		m_tables[i]->verticalHeader()->setDefaultSectionSize(22);
 		// a column of another width wraps its cells into other rows
 		connect(m_tables[i]->horizontalHeader(), &QHeaderView::sectionResized, this, [this]() {
 			if (!m_wrapLines || m_fitPending)
@@ -1056,7 +1056,51 @@ TableCompareView::TableCompareView(QWidget *parent)
 	applyTheme();
 	connect(lm::Theme::instance(), &lm::Theme::changed,
 		this, [this]() { applyTheme(); });
+	// upstream's table is its text view: the file comparison's font at the
+	// zoom, and another one picked with View > Select Font
+	applyTextFont();
+	connect(lm::FontWatch::instance(), &lm::FontWatch::changed, this,
+		[this](lm::FontType type) {
+			if (type == lm::FontType::File)
+				applyTextFont();
+		});
 	refreshWrapLines();
+}
+
+/** The file comparison's font (OPT_FONT_FILECMP) at the zoom
+    (OPT_VIEW_ZOOM), as the text panes have it. */
+void TableCompareView::applyTextFont()
+{
+	setTextFont(lm::zoomedFont(lm::font(lm::FontType::File)));
+}
+
+/** The font on the grids, their headers with them, and a row as tall
+    as a line of it with the cell's margins. */
+void TableCompareView::setTextFont(const QFont &font)
+{
+	const int rowHeight = QFontMetrics(font).height() + 6;
+	for (int i = 0; i < 3; ++i)
+	{
+		m_tables[i]->setFont(font);
+		m_tables[i]->verticalHeader()->setDefaultSectionSize(rowHeight);
+	}
+	fitRowHeights();
+}
+
+/** CMergeEditView::ZoomText, the table's being the text view. */
+void TableCompareView::zoomIn()
+{
+	setTextFont(lm::zoomText(m_tables[0]->font().pointSizeF(), 1));
+}
+
+void TableCompareView::zoomOut()
+{
+	setTextFont(lm::zoomText(m_tables[0]->font().pointSizeF(), -1));
+}
+
+void TableCompareView::zoomReset()
+{
+	setTextFont(lm::zoomText(m_tables[0]->font().pointSizeF(), 0));
 }
 
 void TableCompareView::applyTheme()

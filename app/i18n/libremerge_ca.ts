@@ -4050,6 +4050,15 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
         <translation>Barra del filtre de &amp;visualització</translation>
     </message>
     <message>
+        <source>Select &amp;Font...</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Select &amp;Font...&quot;.</translatorcomment>
+        <translation>Tipus de &amp;lletra...</translation>
+    </message>
+    <message>
+        <source>Use Default Font</source>
+        <translation>Empra el tipus de lletra del sistema</translation>
+    </message>
+    <message>
         <source>&amp;Image</source>
         <translation>&amp;Imatge</translation>
     </message>

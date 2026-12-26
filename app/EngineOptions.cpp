@@ -5,6 +5,7 @@
 #include "pch.h"
 #include "EngineOptions.h"
 #include "ColorSettings.h"
+#include "OptionsFont.h"
 #include "Settings.h"
 
 #include <algorithm>
@@ -438,6 +439,10 @@ void installEngineOptions()
 	// and Wrap Lines, for text and for tables apart
 	options.InitOption(OPT_WORDWRAP, false);
 	options.InitOption(OPT_WORDWRAP_TABLE, false);
+	// Select Font's two fonts and the text's zoom, the size LibreMerge
+	// kept before turned into the zoom first (Options::Font::Init)
+	migrateZoomSetting();
+	initFontOptions();
 	options.InitOption(OPT_COPY_GRANULARITY, 3);
 	options.InitOption(OPT_WORDDIFF_HIGHLIGHT, true);
 	options.InitOption(OPT_BREAK_ON_WORDS, false);

@@ -62,6 +62,7 @@
 #include <QStringListModel>
 #include <QTableView>
 #include <QTabWidget>
+#include <QFontDatabase>
 #include <QTreeWidget>
 #include <cmath>
 #include <cstdio>
@@ -101,6 +102,7 @@
 #include "WildcardDropList.h"
 #include "OptionsEditorSyntax.h"
 #include "OptionsFile.h"
+#include "OptionsFont.h"
 #include "SandboxAccess.h"
 #include "Settings.h"
 #include "ShellIntegration.h"
@@ -927,6 +929,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestFolderCopyToOpt(QStringLiteral("selftest-folder-copy-to"),
 		QStringLiteral("Check a folder compare's Copy submenu and its copies into a picked folder (for testing)"));
 	parser.addOption(selftestFolderCopyToOpt);
+	QCommandLineOption selftestSelectFontOpt(QStringLiteral("selftest-select-font"),
+		QStringLiteral("Pick the file and folder comparisons' fonts and zoom the text, and verify (for testing)"));
+	parser.addOption(selftestSelectFontOpt);
 	QCommandLineOption selftestFolder3OpsOpt(QStringLiteral("selftest-folder3-ops"),
 		QStringLiteral("Copy and delete rows in a 3-way folder compare and verify (for testing)"));
 	parser.addOption(selftestFolder3OpsOpt);
@@ -12237,6 +12242,282 @@ int main(int argc, char *argv[])
 		printf("skipped: macOS only\n");
 		return 0;
 #endif
+	}
+
+	if (parser.isSet(selftestSelectFontOpt))
+	{
+		// WinMerge's View > Select Font... and Use Default Font (issue
+		// #34): the file comparisons' font, of their text panes, tables and
+		// reports, and the folder comparisons' one, kept in upstream's keys,
+		// and the text's zoom (OPT_VIEW_ZOOM) over the font's size
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%s: %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [&dir](const QString &name, const QByteArray &bytes)
+		{
+			const QString path = dir.filePath(name);
+			QDir().mkpath(QFileInfo(path).absolutePath());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+			return path;
+		};
+		const auto settle = []()
+		{
+			for (int i = 0; i < 5; ++i)
+			{
+				QCoreApplication::processEvents();
+				QThread::msleep(10);
+			}
+		};
+		const auto near = [](qreal a, qreal b) { return qAbs(a - b) < 0.01; };
+		const auto saved = [](const String &font, const String &value) {
+			return QSettings().value(QString::fromStdString(font + value));
+		};
+		COptionsMgr *mgr = GetOptionsMgr();
+		const QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+
+		// the size LibreMerge kept for the text before, relative to the
+		// system's fixed-pitch font, turns into upstream's zoom
+		{
+			const QString oldKey = QStringLiteral("FileCompare/FontPointSize");
+			const QString zoomKey = QString::fromStdString(OPT_VIEW_ZOOM);
+			QSettings settings;
+			settings.setValue(oldKey, fixed.pointSizeF() * 1.5);
+			lm::migrateZoomSetting();
+			check(!settings.contains(oldKey) && settings.value(zoomKey).toInt() == 1500,
+				"the text size kept before: a zoom of 1500 in its place");
+			settings.remove(zoomKey);
+			lm::migrateZoomSetting();
+			check(!settings.contains(zoomKey), "none kept: no zoom written");
+		}
+
+		check(!lm::customFont(lm::FontType::File) && !lm::customFont(lm::FontType::Folder)
+				&& lm::font(lm::FontType::File) == fixed && lm::viewZoom() == 1000
+				&& QString::fromStdString(mgr->GetString(OPT_FONT_FILECMP + OPT_FONT_FACENAME))
+					== fixed.family()
+				&& mgr->GetInt(OPT_FONT_FILECMP + OPT_FONT_POINTSIZE) == qRound(fixed.pointSizeF()),
+			"by default: the system's fixed-pitch font, none picked, a zoom of 1000");
+
+		// another fixed-pitch family to pick, if the system has one
+		QString otherFixed = fixed.family();
+		for (const QString &family : QFontDatabase::families())
+			if (family != fixed.family() && !family.startsWith(QLatin1Char('.'))
+				&& QFontDatabase::isFixedPitch(family))
+			{
+				otherFixed = family;
+				break;
+			}
+		printf("  fonts: %s %.1f, then %s\n", qPrintable(fixed.family()), fixed.pointSizeF(),
+			qPrintable(otherFixed));
+
+		const QString leftText = write(QStringLiteral("l.txt"), "alpha\nbeta\ngamma\n");
+		const QString rightText = write(QStringLiteral("r.txt"), "alpha\nBETA\ngamma\n");
+		const QString leftTable = write(QStringLiteral("l.csv"), "a,b\n1,2\n");
+		const QString rightTable = write(QStringLiteral("r.csv"), "a,b\n1,3\n");
+		write(QStringLiteral("da/x.txt"), "x\n");
+		write(QStringLiteral("db/x.txt"), "y\n");
+		const QString leftBin = write(QStringLiteral("l.bin"), QByteArray("\x01\x02", 2));
+		const QString rightBin = write(QStringLiteral("r.bin"), QByteArray("\x01\x03", 2));
+
+		QList<std::pair<bool, QFont>> asked;
+		std::optional<QFont> answer;
+		MainWindow::setFontPickerForTest([&asked, &answer](const QFont &initial, bool fixedPitchOnly) {
+			asked.append({ fixedPitchOnly, initial });
+			return answer;
+		});
+		{
+			MainWindow window;
+			window.resize(1100, 700);
+			window.show();
+			window.openFileComparison(leftText, rightText);
+			window.openTableComparison(leftTable, rightTable);
+			window.openHexComparison({ leftBin, rightBin });
+			window.openFolderComparison(QStringList{ dir.filePath(QStringLiteral("da")),
+				dir.filePath(QStringLiteral("db")) });
+			settle();
+			auto *file = window.findChild<FileCompareView *>();
+			auto *table = window.findChild<TableCompareView *>();
+			auto *hex = window.findChild<HexCompareView *>();
+			auto *folder = window.findChild<FolderCompareView *>();
+			auto *tabs = window.findChild<QTabWidget *>();
+			auto *selectFont = window.findChild<QAction *>(QStringLiteral("viewSelectFont"));
+			auto *defaultFont = window.findChild<QAction *>(QStringLiteral("viewUseDefaultFont"));
+			auto *viewMenu = selectFont != nullptr ? qobject_cast<QMenu *>(selectFont->parent()) : nullptr;
+			if (file == nullptr || table == nullptr || hex == nullptr || folder == nullptr
+				|| tabs == nullptr || defaultFont == nullptr || viewMenu == nullptr)
+				return 2;
+			for (int i = 0; i < 400 && folder->isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+			const auto itemsOn = [&]() {
+				emit viewMenu->aboutToShow();
+				return selectFont->isEnabled() && defaultFont->isEnabled();
+			};
+			const auto show = [&](QWidget *page) {
+				tabs->setCurrentWidget(page);
+				settle();
+			};
+			QTableView *grid = table->tableForTest(0);
+			const QFont listFont = folder->treeForTest()->font();
+			const QFont hexFont = hex->paneForTest(0)->font();
+
+			check(file->paneForTest(0)->font() == fixed && grid->font().family() == fixed.family()
+					&& near(grid->font().pointSizeF(), fixed.pointSizeF()),
+				"the text and the table in the system's fixed-pitch font");
+
+			// a text comparison: the fixed-pitch fonts alone (FRAME_FILE)
+			show(file);
+			check(itemsOn(), "the items are on in a text comparison");
+			answer = std::nullopt;
+			selectFont->trigger();
+			check(asked.size() == 1 && asked.at(0).first && asked.at(0).second == fixed
+					&& !lm::customFont(lm::FontType::File) && file->paneForTest(0)->font() == fixed,
+				"Cancel: the dialog was on the font in effect, of the fixed-pitch fonts, and nothing changes");
+			QFont picked(otherFixed);
+			picked.setPointSize(17);
+			picked.setBold(true);
+			answer = picked;
+			selectFont->trigger();
+			const QFont panes = file->paneForTest(0)->font();
+			check(saved(OPT_FONT_FILECMP, OPT_FONT_USECUSTOM).toBool()
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_FACENAME).toString() == otherFixed
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_POINTSIZE).toInt() == 17
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_HEIGHT).toInt() == -23
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_WEIGHT).toInt() == 700
+					&& !saved(OPT_FONT_FILECMP, OPT_FONT_ITALIC).toBool(),
+				"a font picked: kept in WinMerge's Font/ keys, the height as at 96 dpi");
+			check(panes.family() == otherFixed && near(panes.pointSizeF(), 17) && panes.bold()
+					&& file->paneForTest(1)->font() == panes
+					&& near(file->diffPaneEditForTest(0)->font().pointSizeF(), 16),
+				"the open text panes take it at once, the diff pane a point smaller");
+			check(grid->font().family() == otherFixed && near(grid->font().pointSizeF(), 17)
+					&& grid->verticalHeader()->defaultSectionSize() == QFontMetrics(grid->font()).height() + 6,
+				"so does the open table, its rows as tall as a line of it");
+			check(hex->paneForTest(0)->font() == hexFont && folder->treeForTest()->font() == listFont,
+				"the binary comparison keeps Frhed's font, the folder comparison its own");
+			check(near(lm::fileReportOptions().fontSize, 17), "the report's text in its size");
+			{
+				FileCompareView another;
+				check(another.paneForTest(0)->font().family() == otherFixed
+						&& near(another.paneForTest(0)->font().pointSizeF(), 17),
+					"a comparison opened later has it");
+			}
+			{
+				const QString exported = dir.filePath(QStringLiteral("options.ini"));
+				QFile ini(exported);
+				const bool written = lm::exportOptions(exported) && ini.open(QIODevice::ReadOnly);
+				const QByteArray text = ini.readAll();
+				check(written && text.contains("Font/Specified=1")
+						&& text.contains("Font/FaceName=" + otherFixed.toUtf8())
+						&& text.contains("Font/PointSize=17") && text.contains("FontDirCompare/Specified=0")
+						&& text.contains("Settings/ViewZoom=1000"),
+					"an options file carries both fonts and the zoom, as WinMerge's does");
+			}
+
+			// the zoom: a point more or less than the size shown, the size
+			// over the font's kept (CMergeEditView::ZoomText)
+			file->zoomIn();
+			check(near(file->paneForTest(0)->font().pointSizeF(), 18) && lm::viewZoom() == 1059,
+				"Zoom In: a point larger, a zoom of 18 points over 17");
+			{
+				FileCompareView another;
+				check(near(another.paneForTest(0)->font().pointSizeF(), 17 * 1.059),
+					"a comparison opened then is at the zoom");
+			}
+			table->zoomIn();
+			check(near(grid->font().pointSizeF(), 18) && lm::viewZoom() == 1059
+					&& grid->verticalHeader()->defaultSectionSize() == QFontMetrics(grid->font()).height() + 6,
+				"the table zooms as the text does, its rows with it");
+			answer = QFont(otherFixed, 20);
+			selectFont->trigger();
+			check(near(file->paneForTest(0)->font().pointSizeF(), 20 * 1.059)
+					&& near(grid->font().pointSizeF(), 20 * 1.059),
+				"another font picked: the open comparisons keep the zoom");
+			file->zoomReset();
+			check(near(file->paneForTest(0)->font().pointSizeF(), 20) && lm::viewZoom() == 1000,
+				"Actual Size: the font's own size, a zoom of 1000");
+			for (int i = 0; i < 30; ++i)
+				file->zoomOut();
+			check(near(file->paneForTest(0)->font().pointSizeF(), 2) && lm::viewZoom() == 100,
+				"Zoom Out stops at two points");
+			file->zoomReset();
+			// the binary comparison's zoom is the text's (CHexMergeView::ZoomText)
+			const qreal hexSize = hex->paneForTest(0)->font().pointSizeF();
+			hex->zoomIn();
+			check(near(hex->paneForTest(0)->font().pointSizeF(), hexSize + 1)
+					&& lm::viewZoom() == qRound((hexSize + 1) * 1000 / hexSize),
+				"the binary comparison's zoom is the text's");
+			hex->zoomReset();
+			check(lm::viewZoom() == 1000, "and its Actual Size puts it back");
+
+			// the table, the binary and the image comparisons: the file
+			// comparisons' font, of the fixed-pitch ones for the table only
+			show(table);
+			asked.clear();
+			answer = std::nullopt;
+			selectFont->trigger();
+			check(itemsOn() && asked.size() == 1 && asked.at(0).first
+					&& asked.at(0).second.pointSize() == 20,
+				"a table: the file comparisons' font, of the fixed-pitch fonts (FRAME_FILE)");
+			show(hex);
+			asked.clear();
+			selectFont->trigger();
+			check(itemsOn() && asked.size() == 1 && !asked.at(0).first
+					&& asked.at(0).second.pointSize() == 20,
+				"a binary comparison: the file comparisons' font, of every font (FRAME_HEXFILE)");
+
+			// a folder comparison: its own font, of every font
+			show(folder);
+			asked.clear();
+			QFont listPick(listFont.family());
+			listPick.setPointSize(15);
+			listPick.setItalic(true);
+			answer = listPick;
+			selectFont->trigger();
+			check(itemsOn() && asked.size() == 1 && !asked.at(0).first
+					&& asked.at(0).second == lm::defaultFont(lm::FontType::Folder),
+				"a folder comparison: the dialog on the list's font, of every font");
+			check(near(folder->treeForTest()->font().pointSizeF(), 15) && folder->treeForTest()->font().italic()
+					&& saved(OPT_FONT_DIRCMP, OPT_FONT_USECUSTOM).toBool()
+					&& saved(OPT_FONT_DIRCMP, OPT_FONT_POINTSIZE).toInt() == 15
+					&& saved(OPT_FONT_DIRCMP, OPT_FONT_ITALIC).toBool()
+					&& near(file->paneForTest(0)->font().pointSizeF(), 20),
+				"its font kept in FontDirCompare/, the list in it, the file comparisons left as they are");
+			defaultFont->trigger();
+			check(!lm::customFont(lm::FontType::Folder) && folder->treeForTest()->font() == listFont
+					&& !saved(OPT_FONT_DIRCMP, OPT_FONT_USECUSTOM).toBool()
+					&& saved(OPT_FONT_DIRCMP, OPT_FONT_FACENAME).toString()
+						== lm::defaultFont(lm::FontType::Folder).family()
+					&& lm::customFont(lm::FontType::File),
+				"Use Default Font there: the list's own font again, the files' still picked");
+
+			// Use Default Font in a text comparison
+			show(file);
+			defaultFont->trigger();
+			check(!lm::customFont(lm::FontType::File) && file->paneForTest(0)->font() == fixed
+					&& grid->font().family() == fixed.family()
+					&& !saved(OPT_FONT_FILECMP, OPT_FONT_USECUSTOM).toBool()
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_FACENAME).toString() == fixed.family()
+					&& saved(OPT_FONT_FILECMP, OPT_FONT_POINTSIZE).toInt() == qRound(fixed.pointSizeF()),
+				"Use Default Font: the system's fixed-pitch font again, kept as not picked");
+
+			// the selection page, upstream's open view, has neither item
+			window.openSelector();
+			settle();
+			check(!itemsOn(), "the selection page: the items are off");
+		}
+		MainWindow::setFontPickerForTest({});
+		return ok ? 0 : 1;
 	}
 
 	if (parser.isSet(selftestFolderCopyToOpt))
