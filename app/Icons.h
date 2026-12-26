@@ -5,6 +5,9 @@
 #include <QKeySequence>
 #include <QString>
 
+class QAction;
+class QToolBar;
+
 namespace lm
 {
 
@@ -39,6 +42,11 @@ enum class Icon
 };
 
 QIcon icon(Icon id);
+
+/** The text and shortcut follow the interface language, the icon the theme.
+    Pass a QT_TR_NOOP string from the view that owns the toolbar. */
+QAction *addToolbarAction(QToolBar *bar, Icon id, const QMetaObject &context,
+	const char *source, const QKeySequence &shortcut = QKeySequence());
 
 /** A toolbar button's tooltip: its text and, when it has one, the menu
     shortcut as the platform writes it ("\u2325\u2192" on macOS,

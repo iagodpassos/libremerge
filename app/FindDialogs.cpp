@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Translations.h"
 #include "FindDialogs.h"
 
 #include <QCheckBox>
@@ -82,48 +83,46 @@ void fillCurrent(QComboBox *combo, const QString &group)
 FindTextDialog::FindTextDialog(PaneSearch *buddy, QWidget *parent)
 	: QDialog(parent), m_buddy(buddy)
 {
-	setWindowTitle(tr("Find"));
 	auto *outer = new QHBoxLayout(this);
 	auto *left = new QVBoxLayout;
 	auto *row = new QHBoxLayout;
-	auto *label = new QLabel(tr("Fi&nd what:"), this);
+	auto *label = new QLabel(this);
 	m_findText = historyCombo(this, buddy->pane()->font());
 	label->setBuddy(m_findText);
 	row->addWidget(label);
 	row->addWidget(m_findText, 1);
 	left->addLayout(row);
-	m_wholeWordBox = new QCheckBox(tr("Match &whole word only"), this);
-	m_matchCaseBox = new QCheckBox(tr("Match &case"), this);
-	m_regExpBox = new QCheckBox(tr("Regular &expression"), this);
-	m_noWrapBox = new QCheckBox(tr("D&on't wrap end of file"), this);
-	m_noCloseBox = new QCheckBox(tr("&Don't close this dialog"), this);
+	m_wholeWordBox = new QCheckBox(this);
+	m_matchCaseBox = new QCheckBox(this);
+	m_regExpBox = new QCheckBox(this);
+	m_noWrapBox = new QCheckBox(this);
+	m_noCloseBox = new QCheckBox(this);
 	for (QCheckBox *box : { m_wholeWordBox, m_matchCaseBox, m_regExpBox, m_noWrapBox, m_noCloseBox })
 		left->addWidget(box);
 	left->addStretch(1);
 
 	auto *right = new QVBoxLayout;
-	m_findNext = new QPushButton(tr("&Find Next"), this);
+	m_findNext = new QPushButton(this);
 	m_findNext->setObjectName(QStringLiteral("findNext"));
 	m_findNext->setDefault(true);
-	m_findPrev = new QPushButton(tr("Find &Prev"), this);
+	m_findPrev = new QPushButton(this);
 	m_findPrev->setObjectName(QStringLiteral("findPrev"));
 	// IDC_EDIT_MARK_ALL, a split button: a click marks in Marker 1's
 	// color, its menu in the others' or takes the highlights away
 	m_markAll = new QToolButton(this);
-	m_markAll->setText(tr("&Mark All"));
 	m_markAll->setObjectName(QStringLiteral("markAll"));
 	m_markAll->setToolButtonStyle(Qt::ToolButtonTextOnly);
 	m_markAll->setPopupMode(QToolButton::MenuButtonPopup);
 	m_markAll->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 	auto *markMenu = new QMenu(m_markAll);
-	QAction *markAll2 = markMenu->addAction(tr("Mark All with Marker &2"));
+	QAction *markAll2 = markMenu->addAction(QString());
 	markAll2->setObjectName(QStringLiteral("markAll2"));
-	QAction *markAll3 = markMenu->addAction(tr("Mark All with Marker &3"));
+	QAction *markAll3 = markMenu->addAction(QString());
 	markAll3->setObjectName(QStringLiteral("markAll3"));
-	QAction *clearHighlights = markMenu->addAction(tr("Clear &Highlights"));
+	QAction *clearHighlights = markMenu->addAction(QString());
 	clearHighlights->setObjectName(QStringLiteral("clearHighlights"));
 	m_markAll->setMenu(markMenu);
-	auto *cancel = new QPushButton(tr("Cancel"), this);
+	auto *cancel = new QPushButton(this);
 	right->addWidget(m_findNext);
 	right->addWidget(m_findPrev);
 	right->addWidget(m_markAll);
@@ -131,6 +130,23 @@ FindTextDialog::FindTextDialog(PaneSearch *buddy, QWidget *parent)
 	right->addStretch(1);
 	outer->addLayout(left, 1);
 	outer->addLayout(right);
+
+	lm::translateUi(this, [this, label, markAll2, markAll3, clearHighlights, cancel]() {
+		setWindowTitle(tr("Find"));
+		label->setText(tr("Fi&nd what:"));
+		m_wholeWordBox->setText(tr("Match &whole word only"));
+		m_matchCaseBox->setText(tr("Match &case"));
+		m_regExpBox->setText(tr("Regular &expression"));
+		m_noWrapBox->setText(tr("D&on't wrap end of file"));
+		m_noCloseBox->setText(tr("&Don't close this dialog"));
+		m_findNext->setText(tr("&Find Next"));
+		m_findPrev->setText(tr("Find &Prev"));
+		m_markAll->setText(tr("&Mark All"));
+		markAll2->setText(tr("Mark All with Marker &2"));
+		markAll3->setText(tr("Mark All with Marker &3"));
+		clearHighlights->setText(tr("Clear &Highlights"));
+		cancel->setText(tr("Cancel"));
+	});
 
 	// OnOK, OnFindPrev, OnCancel; the field's own changes, typed or picked
 	connect(m_findNext, &QPushButton::clicked, this, [this]() { findText(1); });
@@ -286,14 +302,13 @@ void FindTextDialog::useLastSearch()
 EditReplaceDialog::EditReplaceDialog(PaneSearch *buddy, QWidget *parent)
 	: QDialog(parent), m_buddy(buddy)
 {
-	setWindowTitle(tr("Replace"));
 	auto *outer = new QHBoxLayout(this);
 	auto *left = new QVBoxLayout;
 	auto *fields = new QGridLayout;
-	auto *findLabel = new QLabel(tr("Fi&nd what:"), this);
+	auto *findLabel = new QLabel(this);
 	m_findText = historyCombo(this, buddy->pane()->font());
 	findLabel->setBuddy(m_findText);
-	auto *replaceLabel = new QLabel(tr("Re&place with:"), this);
+	auto *replaceLabel = new QLabel(this);
 	m_replaceText = historyCombo(this, buddy->pane()->font());
 	replaceLabel->setBuddy(m_replaceText);
 	fields->addWidget(findLabel, 0, 0);
@@ -303,14 +318,14 @@ EditReplaceDialog::EditReplaceDialog(PaneSearch *buddy, QWidget *parent)
 	fields->setColumnStretch(1, 1);
 	left->addLayout(fields);
 
-	m_wholeWordBox = new QCheckBox(tr("Match &whole word only"), this);
-	m_matchCaseBox = new QCheckBox(tr("Match &case"), this);
-	m_regExpBox = new QCheckBox(tr("Regular &expression"), this);
-	m_dontWrapBox = new QCheckBox(tr("&Don't wrap at end of file"), this);
-	auto *scope = new QGroupBox(tr("Replace in"), this);
+	m_wholeWordBox = new QCheckBox(this);
+	m_matchCaseBox = new QCheckBox(this);
+	m_regExpBox = new QCheckBox(this);
+	m_dontWrapBox = new QCheckBox(this);
+	auto *scope = new QGroupBox(this);
 	auto *scopeColumn = new QVBoxLayout(scope);
-	m_scopeSelection = new QRadioButton(tr("&Selection"), scope);
-	m_scopeWholeFile = new QRadioButton(tr("Wh&ole file"), scope);
+	m_scopeSelection = new QRadioButton(scope);
+	m_scopeWholeFile = new QRadioButton(scope);
 	scopeColumn->addWidget(m_scopeSelection);
 	scopeColumn->addWidget(m_scopeWholeFile);
 	auto *checks = new QVBoxLayout;
@@ -328,22 +343,40 @@ EditReplaceDialog::EditReplaceDialog(PaneSearch *buddy, QWidget *parent)
 	// Enter presses Find Next or Replace, whichever is the default button
 	// (upstream's PreTranslateMessage), wherever the keyboard is
 	auto *right = new QVBoxLayout;
-	const auto button = [this, right](const QString &text, const char *name) {
-		auto *pushButton = new QPushButton(text, this);
+	const auto button = [this, right](const char *name) {
+		auto *pushButton = new QPushButton(this);
 		pushButton->setObjectName(QLatin1String(name));
 		pushButton->setAutoDefault(false);
 		right->addWidget(pushButton);
 		return pushButton;
 	};
-	m_skip = button(tr("&Find Next"), "findNext");
-	m_findPrev = button(tr("Find Pre&v"), "findPrev");
-	m_replace = button(tr("&Replace"), "replace");
-	m_replaceAll = button(tr("Replace &All"), "replaceAll");
-	QPushButton *cancel = button(tr("Cancel"), "cancel");
+	m_skip = button("findNext");
+	m_findPrev = button("findPrev");
+	m_replace = button("replace");
+	m_replaceAll = button("replaceAll");
+	QPushButton *cancel = button("cancel");
 	m_skip->setDefault(true);
 	right->addStretch(1);
 	outer->addLayout(left, 1);
 	outer->addLayout(right);
+
+	lm::translateUi(this, [this, findLabel, replaceLabel, scope, cancel]() {
+		setWindowTitle(tr("Replace"));
+		findLabel->setText(tr("Fi&nd what:"));
+		replaceLabel->setText(tr("Re&place with:"));
+		m_wholeWordBox->setText(tr("Match &whole word only"));
+		m_matchCaseBox->setText(tr("Match &case"));
+		m_regExpBox->setText(tr("Regular &expression"));
+		m_dontWrapBox->setText(tr("&Don't wrap at end of file"));
+		scope->setTitle(tr("Replace in"));
+		m_scopeSelection->setText(tr("&Selection"));
+		m_scopeWholeFile->setText(tr("Wh&ole file"));
+		m_skip->setText(tr("&Find Next"));
+		m_findPrev->setText(tr("Find Pre&v"));
+		m_replace->setText(tr("&Replace"));
+		m_replaceAll->setText(tr("Replace &All"));
+		cancel->setText(tr("Cancel"));
+	});
 
 	connect(m_skip, &QPushButton::clicked, this, [this]() { findNextPrev(true); });
 	connect(m_findPrev, &QPushButton::clicked, this, [this]() { findNextPrev(false); });

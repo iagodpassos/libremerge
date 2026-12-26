@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Translations.h"
 #include "HexCompareView.h"
 
 #include <QAction>
@@ -104,54 +105,59 @@ HexCompareView::HexCompareView(QWidget *parent)
 	toolbar->setToolButtonStyle(Qt::ToolButtonIconOnly);
 	// the shortcuts live on the main window's menu; the toolbar only
 	// mentions them in tooltips
-	const auto addToolAction = [this, toolbar](lm::Icon icon, const QString &text,
+	const auto addToolAction = [this, toolbar](lm::Icon icon, const char *source,
 		const QKeySequence &shortcut, auto slot) -> QAction * {
-		QAction *action = toolbar->addAction(lm::icon(icon), text);
-		action->setData(static_cast<int>(icon));
-		action->setToolTip(lm::toolTip(text, shortcut));
+		QAction *action = lm::addToolbarAction(toolbar, icon, staticMetaObject, source, shortcut);
 		connect(action, &QAction::triggered, this, slot);
 		return action;
 	};
-	addToolAction(lm::Icon::FirstDiff, tr("First Difference"),
+	addToolAction(lm::Icon::FirstDiff, QT_TR_NOOP("First Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Home), [this]() { gotoFirstDiff(); });
-	addToolAction(lm::Icon::PrevDiff, tr("Previous Difference"),
+	addToolAction(lm::Icon::PrevDiff, QT_TR_NOOP("Previous Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Up), [this]() { gotoPrevDiff(); });
-	addToolAction(lm::Icon::NextDiff, tr("Next Difference"),
+	addToolAction(lm::Icon::NextDiff, QT_TR_NOOP("Next Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_Down), [this]() { gotoNextDiff(); });
-	addToolAction(lm::Icon::LastDiff, tr("Last Difference"),
+	addToolAction(lm::Icon::LastDiff, QT_TR_NOOP("Last Difference"),
 		QKeySequence(Qt::ALT | Qt::Key_End), [this]() { gotoLastDiff(); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyRight, tr("Copy to Right"),
+	addToolAction(lm::Icon::CopyRight, QT_TR_NOOP("Copy to Right"),
 		QKeySequence(Qt::ALT | Qt::Key_Right), [this]() { copyToRight(); });
-	addToolAction(lm::Icon::CopyLeft, tr("Copy to Left"),
+	addToolAction(lm::Icon::CopyLeft, QT_TR_NOOP("Copy to Left"),
 		QKeySequence(Qt::ALT | Qt::Key_Left), [this]() { copyToLeft(); });
 	// WinMerge's copy-and-advance buttons are here too, always disabled
 	// (OnUpdateL2RNext and OnUpdateR2LNext enable nothing)
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyRightNext, tr("Copy to Right and Advance"),
+	addToolAction(lm::Icon::CopyRightNext, QT_TR_NOOP("Copy to Right and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right), []() {})->setEnabled(false);
-	addToolAction(lm::Icon::CopyLeftNext, tr("Copy to Left and Advance"),
+	addToolAction(lm::Icon::CopyLeftNext, QT_TR_NOOP("Copy to Left and Advance"),
 		QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left), []() {})->setEnabled(false);
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::CopyAllRight, tr("Copy All to Right"), QKeySequence(),
+	addToolAction(lm::Icon::CopyAllRight, QT_TR_NOOP("Copy All to Right"), QKeySequence(),
 		[this]() { copyAllToRight(); });
-	addToolAction(lm::Icon::CopyAllLeft, tr("Copy All to Left"), QKeySequence(),
+	addToolAction(lm::Icon::CopyAllLeft, QT_TR_NOOP("Copy All to Left"), QKeySequence(),
 		[this]() { copyAllToLeft(); });
 	toolbar->addSeparator();
-	m_actUndo = addToolAction(lm::Icon::Undo, tr("Undo"),
+	m_actUndo = addToolAction(lm::Icon::Undo, QT_TR_NOOP("Undo"),
 		QKeySequence(QKeySequence::Undo), [this]() { undo(); });
-	m_actRedo = addToolAction(lm::Icon::Redo, tr("Redo"),
+	m_actRedo = addToolAction(lm::Icon::Redo, QT_TR_NOOP("Redo"),
 		QKeySequence(QKeySequence::Redo), [this]() { redo(); });
 	toolbar->addSeparator();
-	addToolAction(lm::Icon::Refresh, tr("Recompare"), QKeySequence(Qt::Key_F5),
+	addToolAction(lm::Icon::Refresh, QT_TR_NOOP("Recompare"), QKeySequence(Qt::Key_F5),
 		[this]() { refreshByUser(); });
-	m_actSave = addToolAction(lm::Icon::Save, tr("Save"),
+	m_actSave = addToolAction(lm::Icon::Save, QT_TR_NOOP("Save"),
 		QKeySequence(QKeySequence::Save), [this]() {
 			QString error;
 			if (!saveModified(&error) && !error.isEmpty())
 				lm::showError(this, error);
 		});
 	layout->addWidget(toolbar);
+	connect(lm::UiTranslations::instance(), &lm::UiTranslations::languageChanged, this, [this]() {
+		for (int pane = 0; pane < m_paneCount; ++pane)
+		{
+			updateHeader(pane);
+			updateStatus(pane);
+		}
+	});
 
 	m_splitter = new QSplitter(Qt::Horizontal, this);
 	m_splitter->setChildrenCollapsible(false);

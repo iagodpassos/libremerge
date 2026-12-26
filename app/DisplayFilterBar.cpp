@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "pch.h"
+#include "Translations.h"
 
 #include "DisplayFilterBar.h"
 
@@ -34,8 +35,6 @@ DisplayFilterBar::DisplayFilterBar(Kind kind, QWidget *parent)
 		m_field->setChecker([this](const QString &text) {
 			return lm::lineFilterErrors(m_lineChecker.get(), text);
 		});
-		m_field->lineEdit()->setPlaceholderText(
-			tr("e.g. %1").arg(QStringLiteral("ERROR / le:Line contains \"ERROR\"")));
 	}
 	else
 	{
@@ -44,8 +43,6 @@ DisplayFilterBar::DisplayFilterBar(Kind kind, QWidget *parent)
 		m_field->setChecker([this](const QString &text) {
 			return lm::fileFilterErrors(m_checker.get(), text);
 		});
-		m_field->lineEdit()->setPlaceholderText(
-			tr("e.g. %1").arg(QStringLiteral("*.txt|fe:Size > 100KB")));
 	}
 	m_field->lineEdit()->installEventFilter(this);
 	row->addWidget(m_field, 1);
@@ -57,35 +54,41 @@ DisplayFilterBar::DisplayFilterBar(Kind kind, QWidget *parent)
 	m_menuButton->setText(QStringLiteral("="));
 	row->addWidget(m_menuButton);
 	connect(m_menuButton, &QToolButton::clicked, this, &DisplayFilterBar::showMenu);
-	if (kind == Lines)
-	{
-		auto *menu = new LineFilterMenu(this);
-		menu->setFilterSource([this]() { return m_field->mask(); });
-		connect(menu, &LineFilterMenu::reopenRequested, this, &DisplayFilterBar::showMenu,
-			Qt::QueuedConnection);
-		connect(menu, &LineFilterMenu::filterChosen, this, &DisplayFilterBar::takeFromMenu);
-		m_menu = menu;
-	}
-	else
-	{
-		auto *menu = new FileFilterMenu(this);
-		menu->setMaskSource([this]() { return m_field->mask(); });
-		connect(menu, &FileFilterMenu::reopenRequested, this, &DisplayFilterBar::showMenu,
-			Qt::QueuedConnection);
-		connect(menu, &FileFilterMenu::maskChosen, this, &DisplayFilterBar::takeFromMenu);
-		m_menu = menu;
-	}
-
-	m_apply = new QPushButton(tr("&Apply"), this);
+	m_apply = new QPushButton(this);
 	m_apply->setObjectName(QStringLiteral("displayFilterApply"));
 	m_apply->setAutoDefault(false);
 	connect(m_apply, &QPushButton::clicked, this, &DisplayFilterBar::applyRequested);
 	row->addWidget(m_apply);
-	m_close = new QPushButton(tr("&Close"), this);
+	m_close = new QPushButton(this);
 	m_close->setObjectName(QStringLiteral("displayFilterClose"));
 	m_close->setAutoDefault(false);
 	connect(m_close, &QPushButton::clicked, this, &DisplayFilterBar::closeRequested);
 	row->addWidget(m_close);
+	lm::translateUi(this, [this]() {
+		m_apply->setText(tr("&Apply"));
+		m_close->setText(tr("&Close"));
+		m_field->lineEdit()->setPlaceholderText(tr("e.g. %1").arg(m_kind == Lines
+			? QStringLiteral("ERROR / le:Line contains \"ERROR\"") : QStringLiteral("*.txt|fe:Size > 100KB")));
+		delete m_menu;
+		if (m_kind == Lines)
+		{
+			auto *menu = new LineFilterMenu(this);
+			menu->setFilterSource([this]() { return m_field->mask(); });
+			connect(menu, &LineFilterMenu::reopenRequested, this, &DisplayFilterBar::showMenu,
+				Qt::QueuedConnection);
+			connect(menu, &LineFilterMenu::filterChosen, this, &DisplayFilterBar::takeFromMenu);
+			m_menu = menu;
+		}
+		else
+		{
+			auto *menu = new FileFilterMenu(this);
+			menu->setMaskSource([this]() { return m_field->mask(); });
+			connect(menu, &FileFilterMenu::reopenRequested, this, &DisplayFilterBar::showMenu,
+				Qt::QueuedConnection);
+			connect(menu, &FileFilterMenu::maskChosen, this, &DisplayFilterBar::takeFromMenu);
+			m_menu = menu;
+		}
+	});
 
 	// Create: the list of the filters used before, its latest in the field
 	m_field->loadHistoryAndShowLatest();

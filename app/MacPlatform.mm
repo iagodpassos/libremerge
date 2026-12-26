@@ -72,17 +72,23 @@ QStringList appMenuItemsForTest(const QString &menuTitle)
 		return items;
 	if (menuTitle == QStringLiteral("*"))
 	{
-		// the top-level menu titles themselves
+		// The displayed title belongs to NSMenu. Its parent item can have
+		// a different title, e.g. AppKit's system language name for Edit.
 		for (NSMenuItem *item in mainMenu.itemArray)
-			items.append(QString::fromNSString(item.title) + QLatin1Char('\t')
-				+ (item.hasSubmenu ? QLatin1Char('1') : QLatin1Char('0')));
+			if (!item.isHidden && item.hasSubmenu)
+				items.append(QString::fromNSString(item.submenu.title) + QStringLiteral("\t1"));
 		return items;
 	}
 	NSMenu *appMenu = [mainMenu itemAtIndex:0].submenu;
 	if (!menuTitle.isEmpty())
 	{
-		NSMenuItem *top = [mainMenu itemWithTitle:menuTitle.toNSString()];
-		appMenu = top != nil ? top.submenu : nil;
+		appMenu = nil;
+		for (NSMenuItem *item in mainMenu.itemArray)
+			if (!item.isHidden && [item.submenu.title isEqualToString:menuTitle.toNSString()])
+			{
+				appMenu = item.submenu;
+				break;
+			}
 	}
 	for (NSMenuItem *item in appMenu.itemArray)
 	{

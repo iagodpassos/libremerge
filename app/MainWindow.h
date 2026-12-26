@@ -138,7 +138,7 @@ public:
 	/** CMainFrame::ApplyDiffOptions, run when the Options dialog is
 	    accepted: every open text and table comparison is recompared with
 	    the options as they are now. */
-	void applyDiffOptions();
+	void applyDiffOptions(bool quietIfUnchanged = false);
 	/** WinMerge's File > Reload (OnFileReload) for the current
 	    comparison: unsaved changes are offered for saving, then the
 	    files are read from disk again. */
@@ -190,10 +190,11 @@ private slots:
 	void closeTab(int index);
 
 private:
+	void buildMenus();
 	void handleEscape();
 	/** A forced Rescan of every open text and table comparison
 	    (FlushAndRescan(true) on every merge document). */
-	void rescanFileComparisons();
+	void rescanFileComparisons(bool quietIfUnchanged = false);
 	/** CMainFrame::OnUser1, posted: check the current comparison once
 	    the stack is clean and no dialog or menu is open. */
 	void scheduleFileCheck();
@@ -215,7 +216,7 @@ private:
 	void watchIdentical(QWidget *page);
 	/** Hook a new comparison up to the file change checks. */
 	void watchFiles(QWidget *page);
-	void reportIfIdentical(QWidget *page, bool opening);
+	void reportIfIdentical(QWidget *page, bool opening, bool quiet = false);
 	void attachFileView(FileCompareView *view);
 	/** Record a successful comparison in File > Recent Files or Folders. */
 	void rememberComparison(const QStringList &paths);
@@ -244,6 +245,7 @@ private:
 	QTimer *m_watchTimer;     // gathers a burst of change notifications
 	QTimer *m_fileCheckTimer; // the posted check
 	bool m_checkingFiles = false;
+	QWidget *m_quietRescan = nullptr; // already identical before accepting Options
 	bool m_askingToClose = false; // closeEvent is waiting for an answer
 	/** The window's place and size when not maximized, as last known
 	    while it was not minimized: GNOME's window manager takes the

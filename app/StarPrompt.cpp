@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Translations.h"
 #include "StarPrompt.h"
 
 #include <QHBoxLayout>
@@ -106,19 +107,23 @@ StarPromptBar::StarPromptBar(QWidget *parent)
 	star->setPalette(gold);
 	row->addWidget(star);
 
-	auto *text = new QLabel(tr("Enjoying LibreMerge? A star on GitHub helps other people "
-		"find the project."), this);
+	auto *text = new QLabel(this);
 	text->setObjectName(QStringLiteral("starPromptText"));
 	text->setWordWrap(true);
 	row->addWidget(text, 1);
 
 	// the project's page, where the star is given: the answer "yes"
-	auto *button = new QPushButton(tr("Star on GitHub"), this);
+	auto *button = new QPushButton(this);
 	button->setObjectName(QStringLiteral("starPromptButton"));
 	button->setAutoDefault(false);
 	// (room around the label: the Fusion style gives a button that is
 	// not a dialog's default hardly any)
-	button->setMinimumWidth(button->sizeHint().width() + 16);
+	lm::translateUi(this, [text, button]() {
+		text->setText(tr("Enjoying LibreMerge? A star on GitHub helps other people "
+			"find the project."));
+		button->setText(tr("Star on GitHub"));
+		button->setMinimumWidth(button->sizeHint().width() + 16);
+	});
 	connect(button, &QPushButton::clicked, this, []() {
 		lm::openProjectPage(lm::projectPage());
 		lm::StarPrompt::instance()->finish();
@@ -129,8 +134,10 @@ StarPromptBar::StarPromptBar(QWidget *parent)
 	auto *close = new QToolButton(this);
 	close->setObjectName(QStringLiteral("starPromptClose"));
 	close->setText(QString::fromUtf8("\xE2\x9C\x95"));
-	close->setToolTip(tr("Close"));
-	close->setAccessibleName(tr("Close"));
+	lm::translateUi(close, [close]() {
+		close->setToolTip(tr("Close"));
+		close->setAccessibleName(tr("Close"));
+	});
 	close->setAutoRaise(true);
 	connect(close, &QToolButton::clicked, this,
 		[]() { lm::StarPrompt::instance()->finish(); });
