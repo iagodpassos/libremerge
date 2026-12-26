@@ -25650,10 +25650,19 @@ int main(int argc, char *argv[])
 					&& merged.pixelColor(44, 32) == QColor(Qt::green),
 				"images: -am -o writes the merged image");
 			const QString report = dir.filePath(QStringLiteral("report.html"));
+			// the text only: a word difference parts "e2" into spans, and the
+			// style sheet's colors, which follow the scheme, may hold "e2" too
+			const auto reportText = [&read](const QString &path) {
+				QString html = QString::fromUtf8(read(path));
+				html.remove(QRegularExpression(QStringLiteral("<style[^>]*>.*?</style>"),
+					QRegularExpression::DotMatchesEverythingOption));
+				html.remove(QRegularExpression(QStringLiteral("<[^>]*>")));
+				return html;
+			};
 			run(unattended + QStringList{ QStringLiteral("-or"), report, left, middle, right });
-			const int before = read(report).count("e2");
+			const int before = reportText(report).count(QStringLiteral("e2"));
 			run(unattended + QStringList{ QStringLiteral("-am"), QStringLiteral("-or"), report, left, middle, right });
-			const int after = read(report).count("e2");
+			const int after = reportText(report).count(QStringLiteral("e2"));
 			printf("  report: e2 %d times, then %d\n", before, after);
 			check(before > 0 && after > before, "-or after -am: the report shows the merged middle");
 		}
