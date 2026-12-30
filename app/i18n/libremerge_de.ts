@@ -3931,6 +3931,27 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
         <translation>Verstec&amp;kte Objekte anzeigen</translation>
     </message>
     <message>
+        <source>E&amp;xpand Subfolders</source>
+        <translation>Unterordner aufkla&amp;ppen</translation>
+    </message>
+    <message>
+        <source>&amp;All Subfolders</source>
+        <translation>&amp;Alle Unterordner</translation>
+    </message>
+    <message>
+        <source>&amp;Different Subfolders</source>
+        <translation>&amp;Unterschiedliche Unterordner</translation>
+    </message>
+    <message>
+        <source>&amp;Identical Subfolders</source>
+        <translation>&amp;Identische Unterordner</translation>
+    </message>
+    <message>
+        <source>&amp;Collapse All Subfolders</source>
+        <translatorcomment>After WinMerge&apos;s &quot;&amp;Collapse All Subfolders&quot; (&quot;Alle Unterordner &amp;einklappen&quot; there), with the T: the E is &quot;Z&amp;eilenunterschiede anzeigen&quot;&apos;s.</translatorcomment>
+        <translation>Alle Un&amp;terordner einklappen</translation>
+    </message>
+    <message>
         <source>Zoom &amp;In</source>
         <translatorcomment>After WinMerge&apos;s &quot;Zoom &amp;In&quot;.</translatorcomment>
         <translation>&amp;Hereinzoomen</translation>
@@ -5218,6 +5239,71 @@ löschen?</translation>
         <translation>System</translation>
     </message>
     <message>
+        <source>&amp;Compare method:</source>
+        <translation>Vergleichs&amp;methode:</translation>
+    </message>
+    <message>
+        <source>S&amp;top after first difference</source>
+        <translation>&amp;Nach dem ersten Unterschied stoppen</translation>
+    </message>
+    <message>
+        <source>Ign&amp;ore time differences less than 3 seconds</source>
+        <translation>&amp;Zeitunterschiede kleiner als 3 Sekunden ignorieren</translation>
+    </message>
+    <message>
+        <source>&amp;Include Subfolders</source>
+        <translation>&amp;Unterordner einbeziehen</translation>
+    </message>
+    <message>
+        <source>Do not expand</source>
+        <translation>Nicht aufklappen</translation>
+    </message>
+    <message>
+        <source>Expand all subfolders</source>
+        <translation>Alle Unterordner aufklappen</translation>
+    </message>
+    <message>
+        <source>Expand different subfolders</source>
+        <translation>Unterschiedliche Unterordner aufklappen</translation>
+    </message>
+    <message>
+        <source>Expand identical subfolders</source>
+        <translation>Identische Unterordner aufklappen</translation>
+    </message>
+    <message>
+        <source>Expand subfolders &amp;after comparison:</source>
+        <translation>Unterordner nach dem Vergleich &amp;automatisch aufklappen:</translation>
+    </message>
+    <message>
+        <source>Include &amp;unique subfolders contents</source>
+        <translation>&amp;Eindeutige Unterordner-Inhalte einbeziehen</translation>
+    </message>
+    <message>
+        <source>Ignore &amp;symbolic links</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Ignore &amp;reparse points&quot;.</translatorcomment>
+        <translation>S&amp;ymbolische Links ignorieren</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;quick compare when size exceeds (MB):</source>
+        <translation>Schwellenwert für den Wechsel zum &amp;Schnellvergleich (MB):</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;binary compare when size exceeds (MB):</source>
+        <translation>Schwellenwert für den Wechsel zum &amp;Binärvergleich (MB):</translation>
+    </message>
+    <message>
+        <source>C&amp;PU cores to use:</source>
+        <translation>Anzahl der zu verwendenden &amp;CPU-Kerne:</translation>
+    </message>
+    <message>
+        <source>e.g. %1</source>
+        <translation>z. B. %1</translation>
+    </message>
+    <message>
+        <source>Additional comparison condi&amp;tions:</source>
+        <translation>Zusätzliche Vergleichsbedingungen:</translation>
+    </message>
+    <message>
         <source>Background</source>
         <translation>Hintergrund</translation>
     </message>
@@ -5382,11 +5468,6 @@ löschen?</translation>
         <translation>Diff-Algorithmus:</translation>
     </message>
     <message>
-        <source>Compare method:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Compare method:&quot;.</translatorcomment>
-        <translation>Vergleichsmethode:</translation>
-    </message>
-    <message>
         <source>Open comparisons pick the new options up on Recompare (F5) or when reopened.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Geöffnete Vergleiche übernehmen die neuen Einstellungen beim Neuvergleichen (F5) oder beim erneuten Öffnen.</translation>
@@ -5395,6 +5476,30 @@ löschen?</translation>
         <source>The status bar of a folder comparison shows the method in use; click it to switch and recompare.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Die Statusleiste eines Ordnervergleichs zeigt die verwendete Methode; klicken Sie darauf, um sie zu wechseln und neu zu vergleichen.</translation>
+    </message>
+    <message>
+        <source>&amp;Clear conditions</source>
+        <translation>Bedingungen &amp;löschen</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Size</source>
+        <translation>&amp;Größe vergleichen</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Date</source>
+        <translation>&amp;Datum vergleichen</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Attributes</source>
+        <translation>&amp;Attribute vergleichen</translation>
+    </message>
+    <message>
+        <source>Compare C&amp;ontents</source>
+        <translation>&amp;Inhalt vergleichen</translation>
+    </message>
+    <message>
+        <source>Additional &amp;Properties...</source>
+        <translation>Zusätzliche &amp;Eigenschaften...</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -6018,6 +6123,10 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
     <message>
         <source>Identical</source>
         <translation>Identisch</translation>
+    </message>
+    <message>
+        <source>Files are different (expr: %1)</source>
+        <translation>Dateien sind unterschiedlich (Ausdruck: %1)</translation>
     </message>
     <message>
         <source>Text files are different</source>

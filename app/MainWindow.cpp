@@ -667,6 +667,36 @@ MainWindow::MainWindow(QWidget *parent)
 			}
 		});
 	viewMenu->addSeparator();
+	// CDirView's Expand Subfolders and Collapse All Subfolders, for the
+	// tree of a comparison with its subfolders (WinMerge's Tree Mode, over
+	// them, is the folder window's Tree View button here)
+	QMenu *expandMenu = viewMenu->addMenu(tr("E&xpand Subfolders"));
+	expandMenu->menuAction()->setObjectName(QStringLiteral("viewExpandSubfolders"));
+	const auto addExpandAction = [this, folderView](QMenu *menu, const QString &text,
+			const char *name, void (FolderCompareView::*command)()) {
+		QAction *action = menu->addAction(text);
+		action->setObjectName(QLatin1String(name));
+		connect(action, &QAction::triggered, this, [folderView, command]() {
+			if (auto *folder = folderView())
+				(folder->*command)();
+		});
+		return action;
+	};
+	addExpandAction(expandMenu, tr("&All Subfolders"), "viewExpandAllSubfolders",
+		&FolderCompareView::expandAllSubfolders);
+	addExpandAction(expandMenu, tr("&Different Subfolders"), "viewExpandDifferentSubfolders",
+		&FolderCompareView::expandDifferentSubfolders);
+	addExpandAction(expandMenu, tr("&Identical Subfolders"), "viewExpandIdenticalSubfolders",
+		&FolderCompareView::expandIdenticalSubfolders);
+	QAction *collapseAction = addExpandAction(viewMenu, tr("&Collapse All Subfolders"),
+		"viewCollapseAllSubfolders", &FolderCompareView::collapseAllSubfolders);
+	connect(viewMenu, &QMenu::aboutToShow, this, [folderView, expandMenu, collapseAction]() {
+		const FolderCompareView *folder = folderView();
+		const bool tree = folder != nullptr && folder->canExpandSubfolders();
+		expandMenu->menuAction()->setEnabled(tree);
+		collapseAction->setEnabled(tree);
+	});
+	viewMenu->addSeparator();
 	// WinMerge's display filter bar, of the folder window and of the file
 	// window, its table too (see displayFilterBarCommand for the two
 	// things the item does)
@@ -2550,6 +2580,8 @@ void MainWindow::showOptions()
 			}
 			else if (auto *table = qobject_cast<TableCompareView *>(m_tabs->widget(i)))
 				table->refreshDiffOptions();
+			else if (auto *folder = qobject_cast<FolderCompareView *>(m_tabs->widget(i)))
+				folder->refreshOptions();
 		applyDiffOptions();
 	}
 }

@@ -4,6 +4,8 @@
 #include "FolderCompareView.h"
 #include "DiffContext.h"
 #include "DiffItem.h"
+#include "OptionsDef.h"
+#include "OptionsMgr.h"
 #include "paths.h"
 #include "DisplayFilterBar.h"
 #include "EngineOptions.h"
@@ -116,6 +118,8 @@ enum ItemRole
 	                ///  folder and the engine's own item are
 	RoleParentFolder, ///< the ".." row of a comparison without subfolders
 	RoleImage,      ///< the lm::DiffImage the row shows, for the report
+	RoleExprDiff,   ///< different by the additional comparison conditions;
+	                ///  kept across row updates, like the engine's flag
 };
 
 /** A row of the list. The ".." row (CDirView's special item) heads it
@@ -169,7 +173,8 @@ const QString kTreeSettingsKey = QStringLiteral("FolderCompare/TreeView");
     different files are named by what the content compare took them for;
     the date, size and existence methods leave the type unknown. */
 QString categoryText(lm::FolderCompareItem::Category category,
-	lm::FolderCompareItem::FileType type, bool isDir)
+	lm::FolderCompareItem::FileType type, bool isDir,
+	const QString &expression = QString())
 {
 	switch (category)
 	{
@@ -187,6 +192,9 @@ QString categoryText(lm::FolderCompareItem::Category category,
 		}
 		return QObject::tr("Identical");
 	case lm::FolderCompareItem::Different:
+		// (the conditions that made the item different come first)
+		if (!expression.isEmpty())
+			return QObject::tr("Files are different (expr: %1)").arg(expression);
 		switch (type)
 		{
 		case lm::FolderCompareItem::TextFiles:
@@ -340,7 +348,9 @@ void FolderCompareView::setRowCategory(QTreeWidgetItem *row,
 {
 	const auto type = static_cast<lm::FolderCompareItem::FileType>(
 		row->data(0, RoleFileType).toInt());
-	const QString text = categoryText(category, type, isDir)
+	const QString expression = row->data(0, RoleExprDiff).toBool()
+		? m_result.additionalCondition : QString();
+	const QString text = categoryText(category, type, isDir, expression)
 		+ threeWayText(threeWay);
 	// (nothing for a folder with no result, as a comparison without the
 	// subfolders leaves them)
@@ -375,6 +385,7 @@ void FolderCompareView::fillRow(QTreeWidgetItem *row,
 		row->setTextAlignment(colSize(i), Qt::AlignRight | Qt::AlignVCenter);
 	}
 	row->setData(0, RoleFileType, static_cast<int>(item.fileType));
+	row->setData(0, RoleExprDiff, item.exprDiff);
 	setRowCategory(row, item.category, item.threeWay, item.isDir);
 	row->setData(0, RoleLeftPath, item.path[0]);
 	if (m_sides == 3)
@@ -460,6 +471,23 @@ FolderCompareView::FolderCompareView(QWidget *parent)
 				applyListFont();
 		});
 	connect(m_tree, &QTreeWidget::itemActivated, this, &FolderCompareView::itemActivated);
+	// the folders the user opens and closes stay so as the list is shown
+	// again (the EXPANDED flag of WinMerge's items)
+	const auto folderToggled = [this](QTreeWidgetItem *row, bool expanded) {
+		if (m_applyingExpansion || row->data(0, RoleParentFolder).toBool())
+			return;
+		const QString folder = row->data(0, RoleFolder).toString();
+		const QString name = row->data(0, RoleName).toString();
+		const QString path = folder.isEmpty() ? name : folder + QLatin1Char('/') + name;
+		if (expanded)
+			m_expandedFolders.insert(path);
+		else
+			m_expandedFolders.remove(path);
+	};
+	connect(m_tree, &QTreeWidget::itemExpanded, this,
+		[folderToggled](QTreeWidgetItem *row) { folderToggled(row, true); });
+	connect(m_tree, &QTreeWidget::itemCollapsed, this,
+		[folderToggled](QTreeWidgetItem *row) { folderToggled(row, false); });
 	m_tree->installEventFilter(this);
 	connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &FolderCompareView::updateActions);
 	connect(m_tree, &QTreeWidget::customContextMenuRequested, this, [this](const QPoint &pos) {
@@ -659,6 +687,11 @@ void FolderCompareView::start(const QString &leftDir, const QString &rightDir)
 
 void FolderCompareView::start(const QStringList &dirs)
 {
+	// Options' "Include Subfolders" as Options closed with OK, for the
+	// comparison of this window that comes next (CDirDoc::RefreshOptions)
+	if (m_nextRecursive.has_value())
+		m_recursive = *m_nextRecursive;
+	m_nextRecursive.reset();
 	m_sides = dirs.size();
 	for (int i = 0; i < 3; ++i)
 		m_roots[i] = i < m_sides ? dirs.at(i) : QString();
@@ -719,7 +752,91 @@ void FolderCompareView::recompare()
 			return;
 		dirs.append(m_roots[i]);
 	}
+	// (CDirView::OnRefresh: the open folders saved)
+	m_keepTreeState = true;
 	start(dirs);
+}
+
+void FolderCompareView::refreshOptions()
+{
+	m_nextRecursive = lm::includeSubfolders();
+}
+
+bool FolderCompareView::canExpandSubfolders() const
+{
+	return m_actTreeMode->isChecked() && m_recursive;
+}
+
+void FolderCompareView::expandAllSubfolders()
+{
+	markExpandedFolders(SubfolderKind::All);
+	applyExpandedFolders();
+}
+
+void FolderCompareView::expandDifferentSubfolders()
+{
+	markExpandedFolders(SubfolderKind::Different);
+	applyExpandedFolders();
+}
+
+void FolderCompareView::expandIdenticalSubfolders()
+{
+	markExpandedFolders(SubfolderKind::Identical);
+	applyExpandedFolders();
+}
+
+void FolderCompareView::collapseAllSubfolders()
+{
+	m_expandedFolders.clear();
+	applyExpandedFolders();
+}
+
+/** ExpandAllSubdirs, ExpandDifferentSubdirs and ExpandIdenticalSubdirs:
+    the folders of the kind open, on top of the ones that are. */
+void FolderCompareView::markExpandedFolders(SubfolderKind kind)
+{
+	using Item = lm::FolderCompareItem;
+	for (const Item &item : std::as_const(m_result.items))
+	{
+		if (!item.isDir || item.removed)
+			continue;
+		bool open = kind == SubfolderKind::All;
+		if (item.engineItem != nullptr)
+		{
+			const DIFFCODE &code = item.engineItem->diffcode;
+			if (kind == SubfolderKind::Different)
+				open = code.isResultDiff() || !code.existAll();
+			else if (kind == SubfolderKind::Identical)
+				open = code.isResultSame();
+		}
+		else if (kind == SubfolderKind::Different)
+			open = item.category == Item::Different || item.category == Item::LeftOnly
+				|| item.category == Item::MiddleOnly || item.category == Item::RightOnly
+				|| item.category == Item::MissingLeft || item.category == Item::MissingMiddle
+				|| item.category == Item::MissingRight;
+		else if (kind == SubfolderKind::Identical)
+			open = item.category == Item::Identical;
+		if (open)
+			m_expandedFolders.insert(item.folder.isEmpty() ? item.name
+				: item.folder + QLatin1Char('/') + item.name);
+	}
+}
+
+/** The tree's folders opened and closed as they are marked. */
+void FolderCompareView::applyExpandedFolders()
+{
+	m_applyingExpansion = true;
+	for (QTreeWidgetItemIterator it(m_tree); *it != nullptr; ++it)
+	{
+		QTreeWidgetItem *row = *it;
+		if (row->childCount() == 0)
+			continue;
+		const QString folder = row->data(0, RoleFolder).toString();
+		const QString name = row->data(0, RoleName).toString();
+		row->setExpanded(m_expandedFolders.contains(
+			folder.isEmpty() ? name : folder + QLatin1Char('/') + name));
+	}
+	m_applyingExpansion = false;
 }
 
 void FolderCompareView::keyPressEvent(QKeyEvent *event)
@@ -808,6 +925,8 @@ void FolderCompareView::compareFinished()
 
 void FolderCompareView::populate(const lm::FolderCompareResult &result)
 {
+	const bool keepTreeState = m_keepTreeState;
+	m_keepTreeState = false;
 	if (!result.ok)
 	{
 		m_status->setText(tr("Comparison failed: %1").arg(result.error));
@@ -816,6 +935,19 @@ void FolderCompareView::populate(const lm::FolderCompareResult &result)
 
 	m_result = result;
 	m_rowsRemoved = 0;
+	// OnUpdateUIMessage: the subfolders of a new comparison open as
+	// Options > Compare > Folder says, a refreshed one's as they were
+	if (!keepTreeState)
+	{
+		m_expandedFolders.clear();
+		switch (GetOptionsMgr()->GetInt(OPT_DIRVIEW_EXPAND_SUBDIRS))
+		{
+		case 1: markExpandedFolders(SubfolderKind::All); break;
+		case 2: markExpandedFolders(SubfolderKind::Different); break;
+		case 3: markExpandedFolders(SubfolderKind::Identical); break;
+		default: break; // "Do not expand"
+		}
+	}
 	rebuildRows();
 	// results are in: move focus to the list (also keeps macOS from
 	// painting its native focus treatment over the themed filter field)
@@ -1621,7 +1753,7 @@ void FolderCompareView::rebuildRows()
 	m_tree->setSortingEnabled(true);
 	m_tree->sortByColumn(treeMode ? ColName : ColFolder, Qt::AscendingOrder);
 	if (treeMode)
-		m_tree->expandAll();
+		applyExpandedFolders();
 	applyShowFilters();
 	for (int col = 0; col < colCount(); ++col)
 		m_tree->resizeColumnToContents(col);

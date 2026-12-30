@@ -366,6 +366,9 @@ void NewComparisonView::refreshOptions()
 	m_ignoreMissingTrailingEol = mgr->GetBool(OPT_CMP_IGNORE_MISSING_TRAILING_EOL);
 	m_ignoreLineBreaks = mgr->GetBool(OPT_CMP_IGNORE_LINE_BREAKS);
 	m_compareMethod = mgr->GetInt(OPT_CMP_METHOD);
+	// COpenDoc::RefreshOptions: Options > Compare > Folder's "Include
+	// Subfolders" too
+	m_includeSubfolders->setChecked(mgr->GetBool(OPT_CMP_INCLUDE_SUBDIRS));
 }
 
 void NewComparisonView::saveCompareOptions() const
