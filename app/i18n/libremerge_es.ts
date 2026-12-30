@@ -4199,6 +4199,10 @@ Haga clic en Permitir para darlo, o elija una carpeta que la contenga.</translat
         <translation>LibreMerge en &amp;GitHub</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>&amp;Notas de la versión (online)</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>&amp;Informar de un problema</translation>

@@ -4186,6 +4186,10 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>LibreMerge 的 GitHub 主页(&amp;G)</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>发行说明(&amp;E)</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>报告问题(&amp;R)</translation>

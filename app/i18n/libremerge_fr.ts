@@ -4198,6 +4198,10 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
         <translation>LibreMerge sur &amp;GitHub</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>Not&amp;es de version</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>&amp;Signaler un problème</translation>

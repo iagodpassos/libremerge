@@ -14,6 +14,8 @@ namespace lm
 
 /** The repository, where the project is read about and starred. */
 QUrl projectPage();
+/** Release notes, newest release first. */
+QUrl projectReleasesPage();
 /** Where a problem is reported. */
 QUrl projectIssuesPage();
 /** Where native speakers are asked to review the translations. */
