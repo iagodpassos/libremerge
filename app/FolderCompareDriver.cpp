@@ -23,11 +23,13 @@
 #include "DiffWrapper.h"
 #include "DirScan.h"
 #include "FileFilterHelper.h"
+#include "FilterEngine/FilterExpression.h"
 #include "OptionsDef.h"
 #include "OptionsMgr.h"
 #include "IAbortable.h"
 #include "PathContext.h"
 #include "paths.h"
+#include "unicoder.h"
 
 namespace lm
 {
@@ -176,13 +178,18 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 	// InitDiffContext ignores the result as well
 	ctxt.CreateCompareOptions(method, currentDiffOptions());
 
-	// WinMerge's InitDiffContext with the OptionsInit defaults. Full
-	// Contents diffs files up to 4 MB as text, compares up to 64 MB with
-	// Quick Contents and only larger files byte by byte; left at 0, every
-	// file went byte by byte, ignoring the whitespace/case/EOL options
-	// and the line filters
-	ctxt.m_nQuickCompareLimit = 4 * 1024 * 1024;
-	ctxt.m_nBinaryCompareLimit = 64 * 1024 * 1024;
+	// WinMerge's InitDiffContext, with Options > Compare > Folder: Full
+	// Contents diffs files up to the quick limit (4 MB by default) as
+	// text, compares up to the binary one (64 MB) with Quick Contents and only larger
+	// files byte by byte; left at 0, every file went byte by byte,
+	// ignoring the whitespace/case/EOL options and the line filters
+	COptionsMgr *mgr = GetOptionsMgr();
+	ctxt.m_bIgnoreSmallTimeDiff = mgr->GetBool(OPT_IGNORE_SMALL_FILETIME);
+	ctxt.m_bStopAfterFirstDiff = mgr->GetBool(OPT_CMP_STOP_AFTER_FIRST);
+	ctxt.m_nQuickCompareLimit = mgr->GetInt(OPT_CMP_QUICK_LIMIT);
+	ctxt.m_nBinaryCompareLimit = mgr->GetInt(OPT_CMP_BINARY_LIMIT);
+	ctxt.m_bWalkUniques = mgr->GetBool(OPT_CMP_WALK_UNIQUE_DIRS);
+	ctxt.m_bIgnoreReparsePoints = mgr->GetBool(OPT_CMP_IGNORE_REPARSE_POINTS);
 	// how the files' encodings are guessed (Options > Codepage)
 	ctxt.m_iGuessEncodingType = codepageDetection();
 	// off, the same text in another encoding is a difference
@@ -200,6 +207,19 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 	}
 	ctxt.m_piFilterGlobal = filter.get();
 	ctxt.m_piFilterGlobal->SetDiffContext(&ctxt);
+
+	// the additional comparison conditions: items found identical are
+	// different when the expression does not hold for them
+	const String additionalCompareCondition = mgr->GetString(OPT_CMP_ADDITIONAL_CONDITION);
+	if (!additionalCompareCondition.empty())
+	{
+		ctxt.m_pAdditionalCompareExpression = std::make_unique<FilterExpression>(
+			ucr::toUTF8(additionalCompareCondition));
+		ctxt.m_pAdditionalCompareExpression->SetDiffContext(&ctxt);
+		const FilterExpression &expression = *ctxt.m_pAdditionalCompareExpression;
+		result.additionalCondition = QString::fromStdString(
+			expression.name.empty() ? expression.expression : expression.name);
+	}
 
 	// image compare in folder compare (WinMerge option, off by default):
 	// matching pairs compare by pixels through the registered hook, with
@@ -222,14 +242,16 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 	DiffFuncStruct myStruct;
 	myStruct.context = &ctxt;
 	myStruct.pSemaphore = &semaphore;
-	myStruct.nThreadCount = 1;
+	// CDiffThread::SetThreadCount: the content compares share the CPU
+	// cores the options give them (DirScan_CompareItems counts them)
+	myStruct.nThreadCount = mgr->GetInt(OPT_CMP_COMPARE_THREADS);
 	// DirScan_GetItems only releases the per-item semaphore when a collect
 	// callback is installed (it is always set in upstream's CDiffThread)
 	myStruct.m_fncCollect = [](DiffFuncStruct *) {};
 
 	const String subdirs[3] = {};
 	DirScan_GetItems(paths, subdirs, &myStruct, false /*casesensitive*/,
-		recursive ? -1 : 0, nullptr, true /*bUniques*/);
+		recursive ? -1 : 0, nullptr, ctxt.m_bWalkUniques);
 	// upstream's collect thread releases the semaphore once more to signal
 	// that the collect phase is complete (see DiffThreadCollect)
 	semaphore.set();
@@ -261,6 +283,7 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 			item.fileType = FolderCompareItem::BinaryFiles;
 		else if (di.diffcode.isImage())
 			item.fileType = FolderCompareItem::ImageFiles;
+		item.exprDiff = di.diffcode.isExprDiff();
 		if (sides > 2 && (item.category == FolderCompareItem::Different
 			|| item.category == FolderCompareItem::MissingLeft
 			|| item.category == FolderCompareItem::MissingMiddle

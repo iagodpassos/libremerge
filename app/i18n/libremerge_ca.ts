@@ -4242,6 +4242,26 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
         <translation>Mostra els elements amaga&amp;ts</translation>
     </message>
     <message>
+        <source>E&amp;xpand Subfolders</source>
+        <translation>E&amp;xpandeix les subcarpetes</translation>
+    </message>
+    <message>
+        <source>&amp;All Subfolders</source>
+        <translation>&amp;Totes les subcarpetes</translation>
+    </message>
+    <message>
+        <source>&amp;Different Subfolders</source>
+        <translation>Subcarpetes &amp;diferents</translation>
+    </message>
+    <message>
+        <source>&amp;Identical Subfolders</source>
+        <translation>Subcarpetes &amp;idèntiques</translation>
+    </message>
+    <message>
+        <source>&amp;Collapse All Subfolders</source>
+        <translation>&amp;Contrau les subcarpetes</translation>
+    </message>
+    <message>
         <source>Zoom &amp;In</source>
         <translation>A&amp;propa</translation>
     </message>
@@ -5546,6 +5566,73 @@ Useu valors entre 1 i %1.</translation>
         <translation>Sistema</translation>
     </message>
     <message>
+        <source>&amp;Compare method:</source>
+        <translation>Mètode de &amp;comparació:</translation>
+    </message>
+    <message>
+        <source>S&amp;top after first difference</source>
+        <translation>&amp;Atura després de la primera diferència</translation>
+    </message>
+    <message>
+        <source>Ign&amp;ore time differences less than 3 seconds</source>
+        <translation>Ignora diferències en l&apos;&amp;hora inferiors a 3 segons</translation>
+    </message>
+    <message>
+        <source>&amp;Include Subfolders</source>
+        <translation>&amp;Inclou-hi les subcarpetes</translation>
+    </message>
+    <message>
+        <source>Do not expand</source>
+        <translation>No expandeixis</translation>
+    </message>
+    <message>
+        <source>Expand all subfolders</source>
+        <translation>Expandeix totes les subcarpetes</translation>
+    </message>
+    <message>
+        <source>Expand different subfolders</source>
+        <translation>Expandeix les subcarpetes diferents</translation>
+    </message>
+    <message>
+        <source>Expand identical subfolders</source>
+        <translation>Expandeix les subcarpetes idèntiques</translation>
+    </message>
+    <message>
+        <source>Expand subfolders &amp;after comparison:</source>
+        <translation>&amp;Amplia automàticament les subcarpetes després de la comparació:</translation>
+    </message>
+    <message>
+        <source>Include &amp;unique subfolders contents</source>
+        <translation>Inclou el contingut de les carpetes que no estan als dos costats</translation>
+    </message>
+    <message>
+        <source>Ignore &amp;symbolic links</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Ignore &amp;reparse points&quot;.</translatorcomment>
+        <translation>Ignora els enllaços &amp;simbòlics</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;quick compare when size exceeds (MB):</source>
+        <translation>Llindar per realitzar una comparació ràpida (MB):</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;binary compare when size exceeds (MB):</source>
+        <translation>Llindar per realitzar una comparació binària (MB):</translation>
+    </message>
+    <message>
+        <source>C&amp;PU cores to use:</source>
+        <translation>&amp;Nombre de nuclis CPU a utilitzar:</translation>
+    </message>
+    <message>
+        <source>e.g. %1</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>p. ex. %1</translation>
+    </message>
+    <message>
+        <source>Additional comparison condi&amp;tions:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Con&amp;dicions de comparació addicionals:</translation>
+    </message>
+    <message>
         <source>Background</source>
         <translation>Fons</translation>
     </message>
@@ -5709,11 +5796,6 @@ Useu valors entre 1 i %1.</translation>
         <translation>Algoritme de diferenciació:</translation>
     </message>
     <message>
-        <source>Compare method:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Compare method:&quot;.</translatorcomment>
-        <translation>Mètode de comparació:</translation>
-    </message>
-    <message>
         <source>Open comparisons pick the new options up on Recompare (F5) or when reopened.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>Les comparacions obertes apliquen les opcions noves en tornar a comparar (F5) o en reobrir-les.</translation>
@@ -5722,6 +5804,36 @@ Useu valors entre 1 i %1.</translation>
         <source>The status bar of a folder comparison shows the method in use; click it to switch and recompare.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>La barra d&apos;estat d&apos;una comparació de carpetes mostra el mètode en ús; feu-hi clic per a canviar-lo i tornar a comparar.</translation>
+    </message>
+    <message>
+        <source>&amp;Clear conditions</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Esborra les &amp;condicions</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Size</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara la &amp;mida</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Date</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara la &amp;data</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Attributes</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara els &amp;atributs</translation>
+    </message>
+    <message>
+        <source>Compare C&amp;ontents</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara el c&amp;ontingut</translation>
+    </message>
+    <message>
+        <source>Additional &amp;Properties...</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Propietats addicionals...</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -6361,6 +6473,11 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
     <message>
         <source>Identical</source>
         <translation>Idèntics</translation>
+    </message>
+    <message>
+        <source>Files are different (expr: %1)</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Els fitxers són diferents (expr: %1)</translation>
     </message>
     <message>
         <source>Text files are different</source>

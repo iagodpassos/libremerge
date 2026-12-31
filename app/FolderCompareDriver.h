@@ -67,6 +67,9 @@ struct FolderCompareItem
 	ThreeWayInfo threeWay = NoInfo;
 	FileType fileType = UnknownType;
 	bool isDir = false;
+	/** Found identical, then different by the additional comparison
+	    conditions of Options > Compare > Folder (DIFFCODE::EXPRDIFF). */
+	bool exprDiff = false;
 	/** The folder item this one is in: its place in the result's list,
 	    -1 at the top of the compared folders. */
 	int parent = -1;
@@ -86,6 +89,9 @@ struct FolderCompareResult
 	bool aborted = false;
 	bool ok = false;
 	QString error;
+	/** The additional comparison conditions the comparison went by, by
+	    their name if they have one (ColStatusGet's text for them). */
+	QString additionalCondition;
 	/** The engine's comparison, kept for what asks about its items once it
 	    has run: the display filter (CDirDoc keeps its CDiffContext for the
 	    life of the folder window the same way). */

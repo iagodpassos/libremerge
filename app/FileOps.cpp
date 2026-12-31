@@ -252,9 +252,17 @@ FileChange fileChangedOnDisk(const QString &path, const FileStamp &stamp)
 	const QFileInfo info(path);
 	if (path.isEmpty() || !info.exists())
 		return FileChange::Removed;
-	// any time difference counts: WinMerge's two-second tolerance comes
-	// with OPT_IGNORE_SMALL_FILETIME, off by default and not offered here
-	if (info.lastModified() != stamp.modified || info.size() != stamp.size)
+	// any time difference counts, but one of up to two seconds with
+	// Options > Compare > Folder's "Ignore time differences less than 3
+	// seconds" (OPT_IGNORE_SMALL_FILETIME, SmallTimeDiff), as each of
+	// WinMerge's windows checks its files
+	COptionsMgr *mgr = GetOptionsMgr();
+	const qint64 tolerance = mgr != nullptr && mgr->GetBool(OPT_IGNORE_SMALL_FILETIME) ? 2000 : 0;
+	const QDateTime modified = info.lastModified();
+	const bool timeChanged = tolerance == 0 || !stamp.modified.isValid()
+		? modified != stamp.modified
+		: qAbs(modified.msecsTo(stamp.modified)) > tolerance;
+	if (timeChanged || info.size() != stamp.size)
 		return FileChange::Changed;
 	return FileChange::NoChange;
 }

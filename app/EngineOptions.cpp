@@ -19,6 +19,7 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QVariant>
+#include <Poco/Environment.h>
 #include <cerrno>
 #include <signal.h>
 
@@ -357,6 +358,19 @@ void installEngineOptions()
 	options.InitOption(OPT_CMP_MOVED_BLOCKS, false);    // upstream default
 	options.InitOption(OPT_CMP_METHOD, static_cast<int>(CMP_CONTENT));
 	options.InitOption(OPT_CMP_INCLUDE_SUBDIRS, true);
+	// the rest of WinMerge's Compare > Folder page, with OptionsInit's
+	// defaults and ranges: the limits are in bytes, and the CPU cores
+	// count from the processor count when not above zero
+	options.InitOption(OPT_DIRVIEW_EXPAND_SUBDIRS, 0, 0, 3);
+	options.InitOption(OPT_IGNORE_SMALL_FILETIME, false);
+	options.InitOption(OPT_CMP_STOP_AFTER_FIRST, false);
+	options.InitOption(OPT_CMP_QUICK_LIMIT, 4 * 1024 * 1024);
+	options.InitOption(OPT_CMP_BINARY_LIMIT, 64 * 1024 * 1024);
+	const int defaultCompareThreads = Poco::Environment::processorCount() < 5 ? -1 : 4;
+	options.InitOption(OPT_CMP_COMPARE_THREADS, defaultCompareThreads, -128, 128);
+	options.InitOption(OPT_CMP_WALK_UNIQUE_DIRS, true);
+	options.InitOption(OPT_CMP_IGNORE_REPARSE_POINTS, false);
+	options.InitOption(OPT_CMP_ADDITIONAL_CONDITION, String());
 	// WinMerge's Codepage page: how the files that are not Unicode read,
 	// in the system's codepage (UTF-8 here) by default, and how a file's
 	// encoding is guessed

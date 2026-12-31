@@ -3946,6 +3946,26 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>显示隐藏的项(&amp;U)</translation>
     </message>
     <message>
+        <source>E&amp;xpand Subfolders</source>
+        <translation>展开子文件夹(&amp;X)</translation>
+    </message>
+    <message>
+        <source>&amp;All Subfolders</source>
+        <translation>所有子文件夹(&amp;A)</translation>
+    </message>
+    <message>
+        <source>&amp;Different Subfolders</source>
+        <translation>不同的子文件夹(&amp;D)</translation>
+    </message>
+    <message>
+        <source>&amp;Identical Subfolders</source>
+        <translation>相同的子文件夹(&amp;I)</translation>
+    </message>
+    <message>
+        <source>&amp;Collapse All Subfolders</source>
+        <translation>折叠所有子目录(&amp;C)</translation>
+    </message>
+    <message>
         <source>Zoom &amp;In</source>
         <translatorcomment>After WinMerge&apos;s &quot;Zoom &amp;In&quot;.</translatorcomment>
         <translation>放大(&amp;Z)</translation>
@@ -5215,6 +5235,71 @@ Checking binary identity...</source>
         <translation>系统</translation>
     </message>
     <message>
+        <source>&amp;Compare method:</source>
+        <translation>比较方法(&amp;C)：</translation>
+    </message>
+    <message>
+        <source>S&amp;top after first difference</source>
+        <translation>遇到第一个差异后停止(&amp;T)</translation>
+    </message>
+    <message>
+        <source>Ign&amp;ore time differences less than 3 seconds</source>
+        <translation>忽略小于3秒的时间差异(&amp;O)</translation>
+    </message>
+    <message>
+        <source>&amp;Include Subfolders</source>
+        <translation>包含子目录(&amp;I)</translation>
+    </message>
+    <message>
+        <source>Do not expand</source>
+        <translation>不展开</translation>
+    </message>
+    <message>
+        <source>Expand all subfolders</source>
+        <translation>展开所有子文件夹</translation>
+    </message>
+    <message>
+        <source>Expand different subfolders</source>
+        <translation>展开不同的子文件夹</translation>
+    </message>
+    <message>
+        <source>Expand identical subfolders</source>
+        <translation>展开相同的子文件夹</translation>
+    </message>
+    <message>
+        <source>Expand subfolders &amp;after comparison:</source>
+        <translation>在比较后自动展开子文件夹(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Include &amp;unique subfolders contents</source>
+        <translation>包含仅在单侧的子文件夹内容(&amp;U)</translation>
+    </message>
+    <message>
+        <source>Ignore &amp;symbolic links</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Ignore &amp;reparse points&quot;.</translatorcomment>
+        <translation>忽略符号链接(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;quick compare when size exceeds (MB):</source>
+        <translation>切换到快速比较的最小值(&amp;Q) (MB)：</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;binary compare when size exceeds (MB):</source>
+        <translation>切换到二进制比较的最小值(&amp;B) (MB)：</translation>
+    </message>
+    <message>
+        <source>C&amp;PU cores to use:</source>
+        <translation>可以使用的处理器核心数(&amp;N)：</translation>
+    </message>
+    <message>
+        <source>e.g. %1</source>
+        <translation>例：%1</translation>
+    </message>
+    <message>
+        <source>Additional comparison condi&amp;tions:</source>
+        <translation>附加的比较条件(&amp;T)：</translation>
+    </message>
+    <message>
         <source>Background</source>
         <translation>背景</translation>
     </message>
@@ -5377,11 +5462,6 @@ Checking binary identity...</source>
         <translation>比较算法：</translation>
     </message>
     <message>
-        <source>Compare method:</source>
-        <translatorcomment>After WinMerge&apos;s &quot;&amp;Compare method:&quot;.</translatorcomment>
-        <translation>比较方法：</translation>
-    </message>
-    <message>
         <source>Open comparisons pick the new options up on Recompare (F5) or when reopened.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>重新比较 (F5) 或重新打开比较时，将应用新选项。</translation>
@@ -5390,6 +5470,31 @@ Checking binary identity...</source>
         <source>The status bar of a folder comparison shows the method in use; click it to switch and recompare.</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>文件夹比较的状态栏会显示当前比较方法。单击可切换方法并重新比较。</translation>
+    </message>
+    <message>
+        <source>&amp;Clear conditions</source>
+        <translation>清除条件(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Size</source>
+        <translation>比较大小(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Date</source>
+        <translation>比较日期(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Attributes</source>
+        <translation>比较属性(&amp;A)</translation>
+    </message>
+    <message>
+        <source>Compare C&amp;ontents</source>
+        <translation>比较内容(&amp;O)</translation>
+    </message>
+    <message>
+        <source>Additional &amp;Properties...</source>
+        <translatorcomment>WinMerge&apos;s is &quot;附加属性(&amp;)...&quot;, with an empty access key: the P added.</translatorcomment>
+        <translation>附加属性(&amp;P)...</translation>
     </message>
     <message>
         <source>CSV</source>
@@ -6010,6 +6115,10 @@ Click Allow to give it, or pick a folder above it.</source>
     <message>
         <source>Identical</source>
         <translation>完全相同</translation>
+    </message>
+    <message>
+        <source>Files are different (expr: %1)</source>
+        <translation>文件不同（表达式：%1）</translation>
     </message>
     <message>
         <source>Text files are different</source>

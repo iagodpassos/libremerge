@@ -2,6 +2,7 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <memory>
 #include <string>
 #include <QDialog>
@@ -11,10 +12,13 @@
 #include <QSet>
 #include <QString>
 
+class FileFilterCombo;
+class QAction;
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPushButton;
 class QRadioButton;
 class QStackedWidget;
@@ -157,6 +161,9 @@ public:
 	bool cancelEnabledForTest() const;
 	/** The Editor > Syntax list (for tests). */
 	lm::SubeditList *syntaxListForTest() const { return m_syntaxList; }
+	/** Who picks from the "=" menu of Compare > Folder's additional
+	    conditions instead of the user, or the user again (tests). */
+	static void setConditionMenuAnswerForTest(std::function<QAction *(QMenu *)> answer);
 
 protected:
 	bool eventFilter(QObject *watched, QEvent *event) override;
@@ -263,6 +270,20 @@ private:
 	QCheckBox *m_chkBlankOutIgnored;
 	// Compare > Folder
 	QComboBox *m_cmbCompareMethod;
+	QCheckBox *m_chkStopAfterFirst = nullptr;
+	QCheckBox *m_chkIgnoreSmallTimeDiff = nullptr;
+	QCheckBox *m_chkIncludeSubdirs = nullptr;
+	QComboBox *m_cmbExpandSubdirs = nullptr;
+	QCheckBox *m_chkWalkUniqueDirs = nullptr;
+	QCheckBox *m_chkIgnoreSymlinks = nullptr;
+	QLineEdit *m_editQuickLimit = nullptr;
+	QLineEdit *m_editBinaryLimit = nullptr;
+	QLineEdit *m_editCompareThreads = nullptr;
+	FileFilterCombo *m_cmbAdditionalCondition = nullptr;
+	/** OPT_CMP_COMPARE_THREADS as read (m_nCompareThreadsPrev). */
+	int m_compareThreadsRead = -1;
+	void updateFolderControls();
+	void showAdditionalConditionMenu(QWidget *button);
 	// Editor > General
 	QCheckBox *m_chkHiliteSyntax = nullptr;
 	QComboBox *m_cmbHiliteSyntaxMode = nullptr;

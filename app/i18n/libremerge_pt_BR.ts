@@ -3558,7 +3558,8 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
     </message>
     <message>
         <source>Show Midd&amp;le Unique Items</source>
-        <translation>Mostrar It&amp;ens Únicos no Meio</translation>
+        <translatorcomment>After WinMerge&apos;s &quot;Show Midd&amp;le Unique Items&quot; (&quot;Mostrar It&amp;ens Únicos no Meio&quot; there), with the M: the E is &quot;&amp;Expandir Subpastas&quot;&apos;s.</translatorcomment>
+        <translation>Mostrar Itens Únicos no &amp;Meio</translation>
     </message>
     <message>
         <source>Show Ri&amp;ght Unique Items</source>
@@ -3606,12 +3607,34 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
         <translation>Mostrar Itens Oc&amp;ultados</translation>
     </message>
     <message>
+        <source>E&amp;xpand Subfolders</source>
+        <translatorcomment>After WinMerge&apos;s &quot;E&amp;xpand Subfolders&quot; (&quot;E&amp;xpandir Subpastas&quot; there), with the E: the X is &quot;E&amp;xibir Barra de Filtros&quot;&apos;s.</translatorcomment>
+        <translation>&amp;Expandir Subpastas</translation>
+    </message>
+    <message>
+        <source>&amp;All Subfolders</source>
+        <translation>Tod&amp;as as Subpastas</translation>
+    </message>
+    <message>
+        <source>&amp;Different Subfolders</source>
+        <translation>Subpastas &amp;Diferentes</translation>
+    </message>
+    <message>
+        <source>&amp;Identical Subfolders</source>
+        <translation>Subpastas &amp;Idênticas</translation>
+    </message>
+    <message>
+        <source>&amp;Collapse All Subfolders</source>
+        <translation>&amp;Retrair Todas as Subpastas</translation>
+    </message>
+    <message>
         <source>Zoom &amp;In</source>
         <translation>&amp;Aumentar Zoom</translation>
     </message>
     <message>
         <source>Zoom &amp;Out</source>
-        <translation>&amp;Reduzir Zoom</translation>
+        <translatorcomment>After WinMerge&apos;s &quot;Zoom &amp;Out&quot; (&quot;&amp;Reduzir&quot; there), with Zoom and the Z: the R is &quot;&amp;Retrair Todas as Subpastas&quot;&apos;s.</translatorcomment>
+        <translation>Reduzir &amp;Zoom</translation>
     </message>
     <message>
         <source>&amp;Actual Size</source>
@@ -4829,6 +4852,95 @@ Checando identidade binária...</translation>
         <translation>Projeto</translation>
     </message>
     <message>
+        <source>&amp;Compare method:</source>
+        <translation>&amp;Método de comparação:</translation>
+    </message>
+    <message>
+        <source>S&amp;top after first difference</source>
+        <translation>P&amp;arar após a primeira diferença</translation>
+    </message>
+    <message>
+        <source>Ign&amp;ore time differences less than 3 seconds</source>
+        <translation>Ign&amp;orar as diferenças de tempo menores do que 3 segundos</translation>
+    </message>
+    <message>
+        <source>&amp;Include Subfolders</source>
+        <translation>&amp;Incluir Subpastas</translation>
+    </message>
+    <message>
+        <source>Do not expand</source>
+        <translation>Não expandir</translation>
+    </message>
+    <message>
+        <source>Expand all subfolders</source>
+        <translation>Expandir todas as subpastas</translation>
+    </message>
+    <message>
+        <source>Expand different subfolders</source>
+        <translation>Expandir subpastas diferentes</translation>
+    </message>
+    <message>
+        <source>Expand identical subfolders</source>
+        <translation>Expandir subpastas idênticas</translation>
+    </message>
+    <message>
+        <source>Expand subfolders &amp;after comparison:</source>
+        <translation>Expandir &amp;subpastas após a comparação:</translation>
+    </message>
+    <message>
+        <source>Include &amp;unique subfolders contents</source>
+        <translation>Incluir o &amp;conteúdo de subpastas únicas</translation>
+    </message>
+    <message>
+        <source>Ignore &amp;symbolic links</source>
+        <translatorcomment>After WinMerge&apos;s &quot;Ignore &amp;reparse points&quot;.</translatorcomment>
+        <translation>Ignorar &amp;links simbólicos</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;quick compare when size exceeds (MB):</source>
+        <translation>Trocar para comparação &amp;rápida quando o tamanho exceder (MB):</translation>
+    </message>
+    <message>
+        <source>Switch to &amp;binary compare when size exceeds (MB):</source>
+        <translation>Trocar para comparação &amp;binária quando o tamanho exceder (MB):</translation>
+    </message>
+    <message>
+        <source>C&amp;PU cores to use:</source>
+        <translation>&amp;Núcleos da CPU a usar:</translation>
+    </message>
+    <message>
+        <source>e.g. %1</source>
+        <translation>p.ex. %1</translation>
+    </message>
+    <message>
+        <source>Additional comparison condi&amp;tions:</source>
+        <translation>Con&amp;dições de comparação adicionais:</translation>
+    </message>
+    <message>
+        <source>&amp;Clear conditions</source>
+        <translation>Limpar &amp;condições</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Size</source>
+        <translation>Comparar &amp;Tamanho</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Date</source>
+        <translation>Comparar &amp;Data</translation>
+    </message>
+    <message>
+        <source>Compare &amp;Attributes</source>
+        <translation>Comparar &amp;Atributos</translation>
+    </message>
+    <message>
+        <source>Compare C&amp;ontents</source>
+        <translation>Comparar C&amp;onteúdo</translation>
+    </message>
+    <message>
+        <source>Additional &amp;Properties...</source>
+        <translation>&amp;Propriedades Adicionais...</translation>
+    </message>
+    <message>
         <source>CSV</source>
         <translation>CSV</translation>
     </message>
@@ -5342,10 +5454,6 @@ $linenum: Número da linha atual do cursor</translation>
         <translation>Comparações abertas aplicam as novas opções ao Recomparar (F5) ou ao serem reabertas.</translation>
     </message>
     <message>
-        <source>Compare method:</source>
-        <translation>Método de comparação:</translation>
-    </message>
-    <message>
         <source>The status bar of a folder comparison shows the method in use; click it to switch and recompare.</source>
         <translation>A barra de status de uma comparação de pastas mostra o método em uso; clique nele para trocar e recomparar.</translation>
     </message>
@@ -5552,6 +5660,10 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
     <message>
         <source>Identical</source>
         <translation>Idêntico</translation>
+    </message>
+    <message>
+        <source>Files are different (expr: %1)</source>
+        <translation>Os arquivos são diferentes (expr: %1)</translation>
     </message>
     <message>
         <source>Text files are different</source>

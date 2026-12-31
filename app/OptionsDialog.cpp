@@ -20,6 +20,8 @@
 #include "TableFiles.h"
 #include "Theme.h"
 #include "WildcardDropList.h"
+#include "FileFilterCombo.h"
+#include "FileFilters.h"
 
 #include <algorithm>
 #include <QCheckBox>
@@ -38,6 +40,8 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QToolButton>
 #include <QListWidget>
 #include <QPushButton>
 #include <QRadioButton>
@@ -54,6 +58,9 @@
 #include "ExConverter.h"
 #include "OptionsMgr.h"
 #include "OptionsDef.h"
+#include "FilterEngine/FilterExpression.h"
+#include <Poco/Environment.h>
+#include <functional>
 #include "OptionsEditorSyntax.h"
 #include "OptionsProject.h"
 #include "OptionsSyntaxColors.h"
@@ -174,7 +181,29 @@ QLabel *noteLabel(const QString &text, QWidget *page)
 	note->setWordWrap(true);
 	return note;
 }
+
+/** The limits of Compare > Folder, in bytes, show in MB. */
+constexpr int kMega = 1024 * 1024;
+
+/** OPT_CMP_COMPARE_THREADS as its field shows it: a value not above zero
+    counts from the processor count, and reading the options keeps it
+    between one and that count (PropCompareFolder::ReadOptions). */
+int shownCompareThreads(int threads, bool clamp)
+{
+	const int processors = static_cast<int>(Poco::Environment::processorCount());
+	if (threads <= 0)
+		threads += processors;
+	return clamp ? std::clamp(threads, 1, processors) : threads;
+}
+
+/** Who picks from the "=" menu of the additional conditions (tests). */
+std::function<QAction *(QMenu *)> s_conditionMenuAnswer;
 } // namespace
+
+void OptionsDialog::setConditionMenuAnswerForTest(std::function<QAction *(QMenu *)> answer)
+{
+	s_conditionMenuAnswer = std::move(answer);
+}
 
 bool OptionsDialog::scrollToFirstDiff()
 {
@@ -509,15 +538,102 @@ QWidget *OptionsDialog::buildComparePage()
 }
 
 /** WinMerge's Compare > Folder page (PropCompareFolder). */
+/** WinMerge's Compare > Folder page (PropCompareFolder), in its order and
+    with its texts. "Ignore reparse points" is "Ignore symbolic links":
+    the links are what macOS and Linux have for Windows' reparse points.
+    The rename and move detection rows, at its end, are not offered yet. */
 QWidget *OptionsDialog::buildFolderPage()
 {
 	auto *page = new QWidget(this);
 	auto *box = new QVBoxLayout(page);
 
 	m_cmbCompareMethod = new QComboBox(page);
+	m_cmbCompareMethod->setObjectName(QStringLiteral("compareMethod"));
 	for (int method = 0; method < lm::kCompareMethodCount; ++method)
 		m_cmbCompareMethod->addItem(lm::compareMethodName(method));
-	addLabeled(box, tr("Compare method:"), m_cmbCompareMethod);
+	addLabeled(box, tr("&Compare method:"), m_cmbCompareMethod);
+	m_chkStopAfterFirst = new QCheckBox(tr("S&top after first difference"), page);
+	m_chkStopAfterFirst->setObjectName(QStringLiteral("stopAfterFirstDiff"));
+	box->addWidget(m_chkStopAfterFirst);
+	m_chkIgnoreSmallTimeDiff = new QCheckBox(
+		tr("Ign&ore time differences less than 3 seconds"), page);
+	m_chkIgnoreSmallTimeDiff->setObjectName(QStringLiteral("ignoreSmallTimeDiff"));
+	box->addWidget(m_chkIgnoreSmallTimeDiff);
+	m_chkIncludeSubdirs = new QCheckBox(tr("&Include Subfolders"), page);
+	m_chkIncludeSubdirs->setObjectName(QStringLiteral("includeSubfolders"));
+	box->addWidget(m_chkIncludeSubdirs);
+	m_cmbExpandSubdirs = new QComboBox(page);
+	m_cmbExpandSubdirs->setObjectName(QStringLiteral("expandSubfolders"));
+	m_cmbExpandSubdirs->addItems({ tr("Do not expand"), tr("Expand all subfolders"),
+		tr("Expand different subfolders"), tr("Expand identical subfolders") });
+	addLabeled(box, tr("Expand subfolders &after comparison:"), m_cmbExpandSubdirs);
+	m_chkWalkUniqueDirs = new QCheckBox(tr("Include &unique subfolders contents"), page);
+	m_chkWalkUniqueDirs->setObjectName(QStringLiteral("walkUniqueDirs"));
+	box->addWidget(m_chkWalkUniqueDirs);
+	m_chkIgnoreSymlinks = new QCheckBox(tr("Ignore &symbolic links"), page);
+	m_chkIgnoreSymlinks->setObjectName(QStringLiteral("ignoreReparsePoints"));
+	box->addWidget(m_chkIgnoreSymlinks);
+
+	// the numbers, each after its label (LTEXT and EDITTEXT on a line)
+	const auto numberRow = [page, box](const QString &label, const char *name) {
+		auto *field = new QLineEdit(page);
+		field->setObjectName(QLatin1String(name));
+		field->setAlignment(Qt::AlignRight);
+		field->setMaxLength(4);
+		field->setFixedWidth(field->fontMetrics().horizontalAdvance(QLatin1Char('0')) * 7);
+		field->setValidator(new QRegularExpressionValidator(
+			QRegularExpression(QStringLiteral("[0-9]*")), field));
+		auto *text = new QLabel(label, page);
+		text->setBuddy(field);
+		auto *row = new QHBoxLayout;
+		row->addWidget(text, 1);
+		row->addWidget(field);
+		box->addLayout(row);
+		return field;
+	};
+	m_editQuickLimit = numberRow(
+		tr("Switch to &quick compare when size exceeds (MB):"), "quickCompareLimit");
+	m_editBinaryLimit = numberRow(
+		tr("Switch to &binary compare when size exceeds (MB):"), "binaryCompareLimit");
+	m_editCompareThreads = numberRow(tr("C&PU cores to use:"), "compareThreads");
+
+	// the additional comparison conditions: an expression of the file
+	// filters' kind, checked as it is typed, over the ones used before
+	// (CSuperComboBox "Files\AdditionalCompareCondition"), and the "="
+	// button's ready-made ones
+	m_cmbAdditionalCondition = new FileFilterCombo(page);
+	m_cmbAdditionalCondition->setObjectName(QStringLiteral("additionalCompareCondition"));
+	m_cmbAdditionalCondition->setHistoryKey(QStringLiteral("Files/AdditionalCompareCondition"));
+	m_cmbAdditionalCondition->setChecker([](const QString &text) {
+		QStringList errors;
+		if (text.isEmpty())
+			return errors;
+		FilterExpression expression;
+		if (!expression.Parse(text.toStdString()))
+			errors.append(lm::formatFilterError(expression));
+		return errors;
+	});
+	m_cmbAdditionalCondition->lineEdit()->setPlaceholderText(
+		tr("e.g. %1").arg(QStringLiteral("allequal(Date)")));
+	auto *conditionButton = new QToolButton(page);
+	conditionButton->setObjectName(QStringLiteral("additionalCompareConditionMenu"));
+	conditionButton->setText(QStringLiteral("="));
+	connect(conditionButton, &QToolButton::clicked, this, [this, conditionButton]() {
+		showAdditionalConditionMenu(conditionButton);
+	});
+	auto *conditionLabel = new QLabel(tr("Additional comparison condi&tions:"), page);
+	conditionLabel->setBuddy(m_cmbAdditionalCondition);
+	box->addWidget(conditionLabel);
+	auto *conditionRow = new QHBoxLayout;
+	conditionRow->addWidget(m_cmbAdditionalCondition, 1);
+	conditionRow->addWidget(conditionButton);
+	box->addLayout(conditionRow);
+
+	// UpdateControls, as the method or "Include Subfolders" change
+	connect(m_cmbCompareMethod, qOverload<int>(&QComboBox::currentIndexChanged), this,
+		&OptionsDialog::updateFolderControls);
+	connect(m_chkIncludeSubdirs, &QCheckBox::toggled, this,
+		&OptionsDialog::updateFolderControls);
 
 	box->addSpacing(8);
 	box->addWidget(noteLabel(tr("Open comparisons pick the new options up on "
@@ -527,6 +643,58 @@ QWidget *OptionsDialog::buildFolderPage()
 
 	box->addStretch(1);
 	return page;
+}
+
+/** PropCompareFolder::UpdateControls: "Stop after first difference" for
+    Quick Contents, the small time differences for the two date methods,
+    the CPU cores and the binary limit for the content methods, the quick
+    limit for Full Contents, and the subfolder rows with the subfolders. */
+void OptionsDialog::updateFolderControls()
+{
+	const int method = m_cmbCompareMethod->currentIndex();
+	const bool subfolders = m_chkIncludeSubdirs->isChecked();
+	m_chkStopAfterFirst->setEnabled(method == 1);
+	m_chkIgnoreSmallTimeDiff->setEnabled(method == 3 || method == 4);
+	m_chkWalkUniqueDirs->setEnabled(subfolders);
+	m_cmbExpandSubdirs->setEnabled(subfolders);
+	m_editCompareThreads->setEnabled(method <= 1);
+	m_editQuickLimit->setEnabled(method == 0);
+	m_editBinaryLimit->setEnabled(method <= 1);
+}
+
+/** CPropCompareFolderMenu (IDR_POPUP_ADDCMPMENU): the conditions cleared,
+    or one more joined to them with "and". "Additional Properties..." is
+    grayed out, as in WinMerge's 32-bit build: the properties come from
+    Windows' property system. */
+void OptionsDialog::showAdditionalConditionMenu(QWidget *button)
+{
+	QMenu menu(this);
+	QAction *clear = menu.addAction(tr("&Clear conditions"));
+	menu.addSeparator();
+	const std::pair<QString, QString> conditions[] = {
+		{ tr("Compare &Size"), QStringLiteral("allequal(Size)") },
+		{ tr("Compare &Date"), QStringLiteral("allequal(Date)") },
+		{ tr("Compare &Attributes"), QStringLiteral("allequal(Attributes)") },
+		{ tr("Compare C&ontents"), QStringLiteral("allequal(Content)") },
+	};
+	for (const auto &condition : conditions)
+		menu.addAction(condition.first)->setData(condition.second);
+	menu.addAction(tr("Additional &Properties..."))->setEnabled(false);
+	QAction *chosen = s_conditionMenuAnswer
+		? s_conditionMenuAnswer(&menu)
+		: menu.exec(button->mapToGlobal(QPoint(0, button->height())));
+	if (chosen == nullptr)
+		return;
+	const QString expression = m_cmbAdditionalCondition->currentText();
+	QString changed;
+	if (chosen != clear)
+	{
+		const QString condition = chosen->data().toString();
+		changed = expression.isEmpty() ? condition
+			: expression + QStringLiteral(" and ") + condition;
+	}
+	m_cmbAdditionalCondition->setEditText(changed);
+	m_cmbAdditionalCondition->checkNow();
 }
 
 /** WinMerge's Compare > Table page (PropCompareTable): the patterns that
@@ -2237,6 +2405,29 @@ void OptionsDialog::load()
 		showAutodetectType(static_cast<int>(static_cast<unsigned>(detect) >> 16));
 	}
 	m_cmbCompareMethod->setCurrentIndex(lm::currentCompareMethod());
+	// the rest of Compare > Folder (PropCompareFolder::ReadOptions and
+	// OnInitDialog: the conditions' history, then the option's text)
+	if (COptionsMgr *mgr = GetOptionsMgr())
+	{
+		m_chkStopAfterFirst->setChecked(mgr->GetBool(OPT_CMP_STOP_AFTER_FIRST));
+		m_chkIgnoreSmallTimeDiff->setChecked(mgr->GetBool(OPT_IGNORE_SMALL_FILETIME));
+		m_chkWalkUniqueDirs->setChecked(mgr->GetBool(OPT_CMP_WALK_UNIQUE_DIRS));
+		m_chkIncludeSubdirs->setChecked(mgr->GetBool(OPT_CMP_INCLUDE_SUBDIRS));
+		m_cmbExpandSubdirs->setCurrentIndex(mgr->GetInt(OPT_DIRVIEW_EXPAND_SUBDIRS));
+		m_chkIgnoreSymlinks->setChecked(mgr->GetBool(OPT_CMP_IGNORE_REPARSE_POINTS));
+		m_editQuickLimit->setText(QString::number(
+			static_cast<unsigned>(mgr->GetInt(OPT_CMP_QUICK_LIMIT)) / kMega));
+		m_editBinaryLimit->setText(QString::number(
+			static_cast<unsigned>(mgr->GetInt(OPT_CMP_BINARY_LIMIT)) / kMega));
+		m_compareThreadsRead = mgr->GetInt(OPT_CMP_COMPARE_THREADS);
+		m_editCompareThreads->setText(QString::number(
+			shownCompareThreads(m_compareThreadsRead, true)));
+		m_cmbAdditionalCondition->loadHistory();
+		m_cmbAdditionalCondition->setEditText(QString::fromStdString(
+			mgr->GetString(OPT_CMP_ADDITIONAL_CONDITION)));
+		m_cmbAdditionalCondition->checkNow();
+	}
+	updateFolderControls();
 	showTableSettings(lm::TableSettings::load());
 	m_cmbBinaryPatterns->setPatterns(lm::binaryFilePatterns());
 	m_cmbImagePatterns->setPatterns(lm::imageFilePatterns());
@@ -2396,6 +2587,29 @@ void OptionsDialog::save()
 		mgr->FlushOptions();
 	}
 	lm::saveCompareMethod(m_cmbCompareMethod->currentIndex());
+	// the rest of Compare > Folder (PropCompareFolder::WriteOptions): the
+	// limits from 1 to 2000 MB, the CPU cores only when the field shows
+	// another count than the one read, and the conditions' history
+	if (COptionsMgr *mgr = GetOptionsMgr())
+	{
+		mgr->SaveOption(OPT_CMP_STOP_AFTER_FIRST, m_chkStopAfterFirst->isChecked());
+		mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, m_chkIgnoreSmallTimeDiff->isChecked());
+		mgr->SaveOption(OPT_CMP_WALK_UNIQUE_DIRS, m_chkWalkUniqueDirs->isChecked());
+		mgr->SaveOption(OPT_CMP_INCLUDE_SUBDIRS, m_chkIncludeSubdirs->isChecked());
+		mgr->SaveOption(OPT_DIRVIEW_EXPAND_SUBDIRS, m_cmbExpandSubdirs->currentIndex());
+		mgr->SaveOption(OPT_CMP_IGNORE_REPARSE_POINTS, m_chkIgnoreSymlinks->isChecked());
+		mgr->SaveOption(OPT_CMP_QUICK_LIMIT,
+			std::clamp(m_editQuickLimit->text().toInt(), 1, 2000) * kMega);
+		mgr->SaveOption(OPT_CMP_BINARY_LIMIT,
+			std::clamp(m_editBinaryLimit->text().toInt(), 1, 2000) * kMega);
+		const int threads = m_editCompareThreads->text().toInt();
+		if (threads != shownCompareThreads(m_compareThreadsRead, false))
+			mgr->SaveOption(OPT_CMP_COMPARE_THREADS, threads);
+		mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION,
+			m_cmbAdditionalCondition->currentText().toStdString());
+		m_cmbAdditionalCondition->saveHistory();
+		mgr->FlushOptions();
+	}
 	// the pattern lists without the patterns another of theirs takes in,
 	// as WinMerge saves them
 	lm::TableSettings table;
@@ -2543,7 +2757,26 @@ void OptionsDialog::restoreDefaults(int page)
 		m_chkBlankOutIgnored->setChecked(false);
 		break;
 	case FolderPage:
-		m_cmbCompareMethod->setCurrentIndex(0); // Full Contents
+		// (OnDefaults: the CPU cores as the field shows them)
+		if (COptionsMgr *mgr = GetOptionsMgr())
+		{
+			m_cmbCompareMethod->setCurrentIndex(mgr->GetDefault<int>(OPT_CMP_METHOD));
+			m_chkStopAfterFirst->setChecked(mgr->GetDefault<bool>(OPT_CMP_STOP_AFTER_FIRST));
+			m_chkIgnoreSmallTimeDiff->setChecked(mgr->GetDefault<bool>(OPT_IGNORE_SMALL_FILETIME));
+			m_chkIncludeSubdirs->setChecked(mgr->GetDefault<bool>(OPT_CMP_INCLUDE_SUBDIRS));
+			m_cmbExpandSubdirs->setCurrentIndex(mgr->GetDefault<int>(OPT_DIRVIEW_EXPAND_SUBDIRS));
+			m_chkWalkUniqueDirs->setChecked(mgr->GetDefault<bool>(OPT_CMP_WALK_UNIQUE_DIRS));
+			m_chkIgnoreSymlinks->setChecked(mgr->GetDefault<bool>(OPT_CMP_IGNORE_REPARSE_POINTS));
+			m_editQuickLimit->setText(QString::number(
+				mgr->GetDefault<int>(OPT_CMP_QUICK_LIMIT) / kMega));
+			m_editBinaryLimit->setText(QString::number(
+				mgr->GetDefault<int>(OPT_CMP_BINARY_LIMIT) / kMega));
+			m_editCompareThreads->setText(QString::number(
+				shownCompareThreads(mgr->GetDefault<int>(OPT_CMP_COMPARE_THREADS), false)));
+			m_cmbAdditionalCondition->setEditText(QString::fromStdString(
+				mgr->GetDefault<String>(OPT_CMP_ADDITIONAL_CONDITION)));
+			m_cmbAdditionalCondition->checkNow();
+		}
 		break;
 	case TablePage:
 		showTableSettings(lm::TableSettings());

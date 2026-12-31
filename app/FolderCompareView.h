@@ -2,6 +2,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 #include <QFutureWatcher>
 #include <QHash>
@@ -74,6 +75,7 @@ public:
 	QTreeWidget *treeForTest() const { return m_tree; }
 	void setCurrentRowForTest(const QString &name);
 	bool rowExpandedForTest(const QString &name) const;
+	QTreeWidgetItem *rowForTest(const QString &name) const { return findRowByName(name); }
 	/** The category role of a row by file name, -1 if absent (for
 	    tests). */
 	int rowCategoryForTest(const QString &name) const;
@@ -113,6 +115,21 @@ public:
 	};
 	bool showFilter(ShowFilter filter) const { return m_show[filter]; }
 	void setShowFilter(ShowFilter filter, bool on);
+
+	/** CDirDoc::RefreshOptions, as Options closes with OK: the next
+	    comparison of this window (a recompare, or a subfolder opened in
+	    it) takes Options > Compare > Folder's "Include Subfolders" as it
+	    is now; upstream's takes it at once, over the list shown. */
+	void refreshOptions();
+	/** View > Expand Subfolders (All, Different, Identical) and Collapse
+	    All Subfolders: for the tree of a comparison with its subfolders
+	    (OnUpdateViewExpandSubdirs). Expanding opens the folders of the
+	    kind on top of the ones open (ExpandDifferentSubdirs...). */
+	bool canExpandSubfolders() const;
+	void expandAllSubfolders();
+	void expandDifferentSubfolders();
+	void expandIdenticalSubfolders();
+	void collapseAllSubfolders();
 	static bool savedShowFilter(ShowFilter filter);
 	int sideCount() const { return m_sides; }
 	/** Apply a filter without saving it (for tests). */
@@ -370,6 +387,20 @@ private:
 	QString m_lastCopyFolder;
 	int m_sides = 2;
 	bool m_recursive = true;
+	/** Options' "Include Subfolders" once Options closed with OK, for the
+	    next comparison (refreshOptions). */
+	std::optional<bool> m_nextRecursive;
+	/** The tree's open folders, by their path inside the compared ones
+	    (WinMerge's ViewCustomFlags::EXPANDED on their items). */
+	QSet<QString> m_expandedFolders;
+	/** A recompare opens the folders that were open (OnRefresh's
+	    SaveTreeState); a new comparison as the options say. */
+	bool m_keepTreeState = false;
+	/** The folders are opened or closed by the code, not by the user. */
+	bool m_applyingExpansion = false;
+	enum class SubfolderKind { All, Different, Identical };
+	void markExpandedFolders(SubfolderKind kind);
+	void applyExpandedFolders();
 	int m_rowsRemoved = 0; // rows dropped since the scan (delete ops)
 	bool m_show[ShowFilterCount] = {};
 	int m_hiddenRows = 0; // result items the View filters leave out

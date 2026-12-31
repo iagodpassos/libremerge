@@ -119,6 +119,7 @@
 #include "FilepathEdit.h"
 #include "FileOps.h"
 #include "FolderCompareDriver.h"
+#include "DiffContext.h"
 #include "FolderCompareView.h"
 #include "PatchDialog.h"
 #include "FolderReport.h"
@@ -181,6 +182,7 @@
 #include "ImgMergeBuffer.hpp"
 // engine (option names and the file filter, for the selftests)
 #include "OptionsDef.h"
+#include <Poco/Environment.h>
 #include "unicoder.h"
 #include "FileFilterHelper.h"
 
@@ -888,6 +890,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestFolderEnterOpt(QStringLiteral("selftest-folder-enter"),
 		QStringLiteral("Press Enter on the folder comparison's items: folders expand and collapse, files open (for testing)"));
 	parser.addOption(selftestFolderEnterOpt);
+	QCommandLineOption selftestFolderOptionsOpt(QStringLiteral("selftest-folder-options"),
+		QStringLiteral("Exercise Options > Compare > Folder: its page, and what its options do to a folder comparison (for testing)"));
+	parser.addOption(selftestFolderOptionsOpt);
 	QCommandLineOption selftestImageMultipageOpt(QStringLiteral("selftest-image-multipage"),
 		QStringLiteral("Write, compare, edit and save back an animated GIF and a multi-page TIFF (for testing)"));
 	parser.addOption(selftestImageMultipageOpt);
@@ -17284,6 +17289,478 @@ int main(int argc, char *argv[])
 		return ok ? 0 : 1;
 	}
 
+	if (parser.isSet(selftestFolderOptionsOpt))
+	{
+		// WinMerge's Compare > Folder page (PropCompareFolder): its
+		// defaults (OptionsInit), what it enables (UpdateControls), reads
+		// and writes, its "=" menu, and what each option does to a folder
+		// comparison (CDirDoc::InitDiffContext, CDirView's tree)
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%s: %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [](const QString &path, const QByteArray &bytes)
+		{
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+		};
+		const auto waitFor = [](FolderCompareView &view)
+		{
+			for (int i = 0; i < 400 && view.isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+		};
+		COptionsMgr *mgr = GetOptionsMgr();
+		if (mgr == nullptr)
+			return 2;
+		constexpr int mega = 1024 * 1024;
+		const int processors = static_cast<int>(Poco::Environment::processorCount());
+		const int defaultThreads = processors < 5 ? -1 : 4;
+
+		check(mgr->GetDefault<int>(OPT_CMP_METHOD) == 0
+				&& !mgr->GetDefault<bool>(OPT_CMP_STOP_AFTER_FIRST)
+				&& !mgr->GetDefault<bool>(OPT_IGNORE_SMALL_FILETIME)
+				&& mgr->GetDefault<bool>(OPT_CMP_INCLUDE_SUBDIRS)
+				&& mgr->GetDefault<int>(OPT_DIRVIEW_EXPAND_SUBDIRS) == 0
+				&& mgr->GetDefault<bool>(OPT_CMP_WALK_UNIQUE_DIRS)
+				&& !mgr->GetDefault<bool>(OPT_CMP_IGNORE_REPARSE_POINTS)
+				&& mgr->GetDefault<int>(OPT_CMP_QUICK_LIMIT) == 4 * mega
+				&& mgr->GetDefault<int>(OPT_CMP_BINARY_LIMIT) == 64 * mega
+				&& mgr->GetDefault<int>(OPT_CMP_COMPARE_THREADS) == defaultThreads
+				&& mgr->GetDefault<String>(OPT_CMP_ADDITIONAL_CONDITION).empty(),
+			"the defaults are OptionsInit's (Do not expand, the cores by the processors)");
+
+		// --- the page ---
+		{
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::FolderPage);
+			auto *method = page->findChild<QComboBox *>(QStringLiteral("compareMethod"));
+			auto *stopFirst = page->findChild<QCheckBox *>(QStringLiteral("stopAfterFirstDiff"));
+			auto *smallTime = page->findChild<QCheckBox *>(QStringLiteral("ignoreSmallTimeDiff"));
+			auto *subfolders = page->findChild<QCheckBox *>(QStringLiteral("includeSubfolders"));
+			auto *expand = page->findChild<QComboBox *>(QStringLiteral("expandSubfolders"));
+			auto *uniques = page->findChild<QCheckBox *>(QStringLiteral("walkUniqueDirs"));
+			auto *links = page->findChild<QCheckBox *>(QStringLiteral("ignoreReparsePoints"));
+			auto *quick = page->findChild<QLineEdit *>(QStringLiteral("quickCompareLimit"));
+			auto *binary = page->findChild<QLineEdit *>(QStringLiteral("binaryCompareLimit"));
+			auto *threads = page->findChild<QLineEdit *>(QStringLiteral("compareThreads"));
+			auto *condition = page->findChild<FileFilterCombo *>(
+				QStringLiteral("additionalCompareCondition"));
+			auto *conditionMenu = page->findChild<QToolButton *>(
+				QStringLiteral("additionalCompareConditionMenu"));
+			if (method == nullptr || stopFirst == nullptr || smallTime == nullptr
+				|| subfolders == nullptr || expand == nullptr || uniques == nullptr
+				|| links == nullptr || quick == nullptr || binary == nullptr
+				|| threads == nullptr || condition == nullptr || conditionMenu == nullptr)
+				return 2;
+			const int shownThreads = std::clamp(
+				defaultThreads <= 0 ? processors + defaultThreads : defaultThreads, 1, processors);
+			check(method->currentIndex() == 0 && !stopFirst->isChecked() && !smallTime->isChecked()
+					&& subfolders->isChecked() && expand->currentIndex() == 0 && expand->count() == 4
+					&& uniques->isChecked() && !links->isChecked() && quick->text() == QStringLiteral("4")
+					&& binary->text() == QStringLiteral("64")
+					&& threads->text() == QString::number(shownThreads)
+					&& condition->currentText().isEmpty(),
+				"the page shows the options: the limits in MB, the cores counted");
+
+			// UpdateControls: stop-first, small time, cores, quick and
+			// binary limits, unique subfolders, expand
+			const auto enabled = [&]() {
+				QString state;
+				for (QWidget *w : std::initializer_list<QWidget *>{ stopFirst, smallTime, threads,
+						quick, binary, uniques, expand })
+					state += w->isEnabled() ? QLatin1Char('1') : QLatin1Char('0');
+				return state;
+			};
+			QStringList states;
+			for (int m : { 0, 1, 2, 3, 4, 5 })
+			{
+				method->setCurrentIndex(m);
+				states.append(enabled());
+			}
+			method->setCurrentIndex(0);
+			subfolders->setChecked(false);
+			states.append(enabled());
+			subfolders->setChecked(true);
+			printf("  %s\n", qPrintable(states.join(QLatin1Char(' '))));
+			check(states == QStringList{ QStringLiteral("0011111"), QStringLiteral("1010111"),
+					QStringLiteral("0000011"), QStringLiteral("0100011"), QStringLiteral("0100011"),
+					QStringLiteral("0000011"), QStringLiteral("0011100") },
+				"what each method enables, and the subfolder rows with the subfolders");
+
+			// the "=" menu
+			bool propertiesGrayed = false;
+			const auto pick = [&](const QString &text) {
+				OptionsDialog::setConditionMenuAnswerForTest([&propertiesGrayed, text](QMenu *menu) {
+					QAction *chosen = nullptr;
+					for (QAction *action : menu->actions())
+					{
+						if (action->text() == OptionsDialog::tr("Additional &Properties..."))
+							propertiesGrayed = !action->isEnabled();
+						if (action->text() == text)
+							chosen = action;
+					}
+					return chosen;
+				});
+				conditionMenu->click();
+			};
+			pick(OptionsDialog::tr("Compare &Size"));
+			const QString one = condition->currentText();
+			pick(OptionsDialog::tr("Compare C&ontents"));
+			const QString two = condition->currentText();
+			pick(OptionsDialog::tr("&Clear conditions"));
+			check(one == QStringLiteral("allequal(Size)")
+					&& two == QStringLiteral("allequal(Size) and allequal(Content)")
+					&& condition->currentText().isEmpty() && propertiesGrayed,
+				"the = menu: a condition, another joined with and, cleared; no properties");
+			OptionsDialog::setConditionMenuAnswerForTest({});
+			condition->setEditText(QStringLiteral("allequal(Size"));
+			condition->checkNow();
+			const bool wrong = !condition->errors().isEmpty();
+			condition->setEditText(QStringLiteral("allequal(Date)"));
+			condition->checkNow();
+			check(wrong && condition->errors().isEmpty(), "the conditions are checked as typed");
+
+			// WriteOptions: the limits kept between 1 and 2000 MB, the cores
+			// saved only when changed
+			method->setCurrentIndex(1);
+			stopFirst->setChecked(true);
+			smallTime->setChecked(true);
+			uniques->setChecked(false);
+			expand->setCurrentIndex(2);
+			links->setChecked(true);
+			quick->setText(QStringLiteral("0"));
+			binary->setText(QStringLiteral("5000"));
+			dialog.saveForTest();
+			check(mgr->GetInt(OPT_CMP_METHOD) == 1 && mgr->GetBool(OPT_CMP_STOP_AFTER_FIRST)
+					&& mgr->GetBool(OPT_IGNORE_SMALL_FILETIME) && !mgr->GetBool(OPT_CMP_WALK_UNIQUE_DIRS)
+					&& mgr->GetBool(OPT_CMP_INCLUDE_SUBDIRS)
+					&& mgr->GetInt(OPT_DIRVIEW_EXPAND_SUBDIRS) == 2
+					&& mgr->GetBool(OPT_CMP_IGNORE_REPARSE_POINTS)
+					&& mgr->GetInt(OPT_CMP_QUICK_LIMIT) == mega
+					&& mgr->GetInt(OPT_CMP_BINARY_LIMIT) == 2000 * mega
+					&& mgr->GetInt(OPT_CMP_COMPARE_THREADS) == defaultThreads
+					&& mgr->GetString(OPT_CMP_ADDITIONAL_CONDITION) == "allequal(Date)"
+					&& QSettings().value(QStringLiteral("Files/AdditionalCompareCondition"))
+						.toStringList().value(0) == QStringLiteral("allequal(Date)"),
+				"saved: the limits kept from 1 to 2000 MB, the cores untouched, the history");
+			const int otherThreads = shownThreads > 1 ? 1 : 2;
+			threads->setText(QString::number(otherThreads));
+			dialog.saveForTest();
+			check(mgr->GetInt(OPT_CMP_COMPARE_THREADS) == otherThreads, "the cores saved as changed");
+		}
+		{
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::FolderPage);
+			auto *quick = page->findChild<QLineEdit *>(QStringLiteral("quickCompareLimit"));
+			auto *binary = page->findChild<QLineEdit *>(QStringLiteral("binaryCompareLimit"));
+			auto *threads = page->findChild<QLineEdit *>(QStringLiteral("compareThreads"));
+			auto *condition = page->findChild<FileFilterCombo *>(
+				QStringLiteral("additionalCompareCondition"));
+			auto *expand = page->findChild<QComboBox *>(QStringLiteral("expandSubfolders"));
+			const bool read = quick->text() == QStringLiteral("1")
+				&& binary->text() == QStringLiteral("2000") && expand->currentIndex() == 2
+				&& condition->currentText() == QStringLiteral("allequal(Date)");
+			const QList<OptionsDialog::CategoryInfo> categories = dialog.categoriesForTest();
+			for (int i = 0; i < categories.size(); ++i)
+				if (categories.at(i).page == OptionsDialog::FolderPage)
+					dialog.selectCategoryForTest(i);
+			dialog.restoreDefaultsForTest();
+			const int defaultShown = defaultThreads <= 0 ? processors + defaultThreads : defaultThreads;
+			check(read && quick->text() == QStringLiteral("4") && binary->text() == QStringLiteral("64")
+					&& threads->text() == QString::number(defaultShown) && expand->currentIndex() == 0
+					&& condition->currentText().isEmpty(),
+				"read back as saved; Defaults shows OptionsInit's");
+		}
+		// the options as they were, for the comparisons below
+		mgr->SaveOption(OPT_CMP_METHOD, 0);
+		mgr->SaveOption(OPT_CMP_STOP_AFTER_FIRST, false);
+		mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, false);
+		mgr->SaveOption(OPT_CMP_WALK_UNIQUE_DIRS, true);
+		mgr->SaveOption(OPT_DIRVIEW_EXPAND_SUBDIRS, 0);
+		mgr->SaveOption(OPT_CMP_IGNORE_REPARSE_POINTS, false);
+		mgr->SaveOption(OPT_CMP_QUICK_LIMIT, 4 * mega);
+		mgr->SaveOption(OPT_CMP_BINARY_LIMIT, 64 * mega);
+		mgr->SaveOption(OPT_CMP_COMPARE_THREADS, 2);
+		mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String());
+
+		// --- what they do to a comparison ---
+		const auto itemOf = [](const lm::FolderCompareResult &result, const QString &name)
+			-> const lm::FolderCompareItem * {
+			for (const lm::FolderCompareItem &item : result.items)
+				if (item.name == name)
+					return &item;
+			return nullptr;
+		};
+		const auto categoryOf = [&itemOf](const lm::FolderCompareResult &result, const QString &name) {
+			const lm::FolderCompareItem *item = itemOf(result, name);
+			return item != nullptr ? static_cast<int>(item->category) : -1;
+		};
+		using Item = lm::FolderCompareItem;
+		{
+			// Include unique subfolders contents (DirScan_GetItems' bUniques)
+			const QString left = dir.filePath(QStringLiteral("u/left"));
+			const QString right = dir.filePath(QStringLiteral("u/right"));
+			write(left + QStringLiteral("/same.txt"), "s\n");
+			write(right + QStringLiteral("/same.txt"), "s\n");
+			write(left + QStringLiteral("/only/inner.txt"), "i\n");
+			const lm::FolderCompareResult walked = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_WALK_UNIQUE_DIRS, false);
+			const lm::FolderCompareResult notWalked = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_WALK_UNIQUE_DIRS, true);
+			check(itemOf(walked, QStringLiteral("inner.txt")) != nullptr
+					&& itemOf(notWalked, QStringLiteral("inner.txt")) == nullptr
+					&& categoryOf(notWalked, QStringLiteral("only")) == Item::LeftOnly
+					&& categoryOf(walked, QStringLiteral("same.txt")) == Item::Identical,
+				"Include unique subfolders contents: a folder on one side walked or not");
+		}
+		{
+			// Ignore symbolic links (Ignore reparse points): the links skipped
+			const QString left = dir.filePath(QStringLiteral("l/left"));
+			const QString right = dir.filePath(QStringLiteral("l/right"));
+			write(left + QStringLiteral("/target.txt"), "t\n");
+			write(right + QStringLiteral("/target.txt"), "t\n");
+			QFile::link(left + QStringLiteral("/target.txt"), left + QStringLiteral("/link.txt"));
+			QFile::link(right + QStringLiteral("/target.txt"), right + QStringLiteral("/link.txt"));
+			const lm::FolderCompareResult followed = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_IGNORE_REPARSE_POINTS, true);
+			const lm::FolderCompareResult skipped = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_IGNORE_REPARSE_POINTS, false);
+			check(categoryOf(followed, QStringLiteral("link.txt")) == Item::Identical
+					&& categoryOf(skipped, QStringLiteral("link.txt")) == Item::Skipped
+					&& categoryOf(skipped, QStringLiteral("target.txt")) == Item::Identical,
+				"Ignore symbolic links: a link followed, or skipped");
+		}
+		{
+			// Ignore time differences less than 3 seconds, by Modified Date
+			const QString left = dir.filePath(QStringLiteral("t/left"));
+			const QString right = dir.filePath(QStringLiteral("t/right"));
+			write(left + QStringLiteral("/a.txt"), "a\n");
+			write(right + QStringLiteral("/a.txt"), "a\n");
+			const QDateTime time = QFileInfo(left + QStringLiteral("/a.txt")).lastModified();
+			lm::restoreFileTime(right + QStringLiteral("/a.txt"), time.addSecs(1));
+			const int dateMethod = 3;
+			const lm::FolderCompareResult exact = lm::compareFolders(QStringList{ left, right }, true,
+				{}, QStringLiteral("*.*"), dateMethod);
+			mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, true);
+			const lm::FolderCompareResult tolerant = lm::compareFolders(QStringList{ left, right }, true,
+				{}, QStringLiteral("*.*"), dateMethod);
+			mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, false);
+			check(categoryOf(exact, QStringLiteral("a.txt")) == Item::Different
+					&& categoryOf(tolerant, QStringLiteral("a.txt")) == Item::Identical,
+				"Ignore time differences less than 3 seconds: a second apart is the same date");
+		}
+		{
+			// the limits: Full Contents turns Quick (no count of
+			// differences) above the quick one and Binary above the binary
+			// one, which ignores the case
+			const QString left = dir.filePath(QStringLiteral("m/left"));
+			const QString right = dir.filePath(QStringLiteral("m/right"));
+			QByteArray upper, lower, other;
+			for (int i = 0; i < 700 * 1024; ++i)
+			{
+				upper += "A\n";
+				lower += "a\n";
+			}
+			other = upper;
+			other[10] = 'B';
+			write(left + QStringLiteral("/case.txt"), upper);
+			write(right + QStringLiteral("/case.txt"), lower);
+			write(left + QStringLiteral("/diff.txt"), upper);
+			write(right + QStringLiteral("/diff.txt"), other);
+			const bool ignoreCase = mgr->GetBool(OPT_CMP_IGNORE_CASE);
+			mgr->SaveOption(OPT_CMP_IGNORE_CASE, true);
+			const auto diffsOf = [&itemOf](const lm::FolderCompareResult &result) {
+				const lm::FolderCompareItem *item = itemOf(result, QStringLiteral("diff.txt"));
+				return item != nullptr && item->engineItem != nullptr ? item->engineItem->nsdiffs : -100;
+			};
+			const lm::FolderCompareResult full = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_QUICK_LIMIT, mega);
+			const lm::FolderCompareResult quickly = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_QUICK_LIMIT, 4 * mega);
+			mgr->SaveOption(OPT_CMP_BINARY_LIMIT, mega);
+			const lm::FolderCompareResult binarily = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_BINARY_LIMIT, 64 * mega);
+			mgr->SaveOption(OPT_CMP_IGNORE_CASE, ignoreCase);
+			printf("  differences: full %d, quick %d\n", diffsOf(full), diffsOf(quickly));
+			check(diffsOf(full) == 1 && diffsOf(quickly) == CDiffContext::DIFFS_UNKNOWN_QUICKCOMPARE
+					&& categoryOf(full, QStringLiteral("case.txt")) == Item::Identical
+					&& categoryOf(binarily, QStringLiteral("case.txt")) == Item::Different,
+				"the quick and binary limits switch the method by the size");
+		}
+		{
+			// Additional comparison conditions: the same contents with
+			// another date, different by the expression
+			const QString left = dir.filePath(QStringLiteral("e/left"));
+			const QString right = dir.filePath(QStringLiteral("e/right"));
+			write(left + QStringLiteral("/e.txt"), "e\n");
+			write(right + QStringLiteral("/e.txt"), "e\n");
+			lm::restoreFileTime(right + QStringLiteral("/e.txt"),
+				QFileInfo(left + QStringLiteral("/e.txt")).lastModified().addSecs(-100));
+			mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String("allequal(Size)"));
+			const lm::FolderCompareResult bySize = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String("allequal(Date)"));
+			const lm::FolderCompareResult byDate = lm::compareFolders(QStringList{ left, right }, true);
+			mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String());
+			const lm::FolderCompareItem *dated = itemOf(byDate, QStringLiteral("e.txt"));
+			FolderCompareView view;
+			view.populateForTest(byDate);
+			printf("  %s\n", qPrintable(view.rowResultForTest(QStringLiteral("e.txt"))));
+			check(categoryOf(bySize, QStringLiteral("e.txt")) == Item::Identical
+					&& dated != nullptr && dated->category == Item::Different && dated->exprDiff
+					&& view.rowResultForTest(QStringLiteral("e.txt"))
+						== QObject::tr("Files are different (expr: %1)").arg(QStringLiteral("allequal(Date)")),
+				"Additional comparison conditions: different by one, shown with it");
+		}
+
+		// --- the tree: Expand subfolders after comparison, View's
+		// Expand and Collapse, and the open folders kept by a recompare ---
+		const QString left = dir.filePath(QStringLiteral("x/left"));
+		const QString right = dir.filePath(QStringLiteral("x/right"));
+		write(left + QStringLiteral("/same/s.txt"), "s\n");
+		write(right + QStringLiteral("/same/s.txt"), "s\n");
+		write(left + QStringLiteral("/diff/d.txt"), "1\n");
+		write(right + QStringLiteral("/diff/d.txt"), "2\n");
+		write(left + QStringLiteral("/only/o.txt"), "o\n");
+		QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+		const auto openState = [](const FolderCompareView &view) {
+			QString state;
+			for (const char *name : { "same", "diff", "only" })
+				state += view.rowExpandedForTest(QLatin1String(name)) ? QLatin1Char('1') : QLatin1Char('0');
+			return state;
+		};
+		QStringList byOption;
+		for (int mode = 0; mode < 4; ++mode)
+		{
+			mgr->SaveOption(OPT_DIRVIEW_EXPAND_SUBDIRS, mode);
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			byOption.append(openState(view));
+		}
+		printf("  %s\n", qPrintable(byOption.join(QLatin1Char(' '))));
+		check(byOption == QStringList{ QStringLiteral("000"), QStringLiteral("111"),
+				QStringLiteral("011"), QStringLiteral("100") },
+			"Expand subfolders after comparison: none, all, different, identical");
+		{
+			mgr->SaveOption(OPT_DIRVIEW_EXPAND_SUBDIRS, 2);
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			const bool can = view.canExpandSubfolders();
+			view.collapseAllSubfolders();
+			const QString collapsed = openState(view);
+			view.expandIdenticalSubfolders();
+			const QString identical = openState(view);
+			view.expandDifferentSubfolders();
+			const QString both = openState(view);
+			view.collapseAllSubfolders();
+			view.expandAllSubfolders();
+			const QString all = openState(view);
+			check(can && collapsed == QStringLiteral("000") && identical == QStringLiteral("100")
+					&& both == QStringLiteral("111") && all == QStringLiteral("111"),
+				"View: Collapse All, then Identical, Different on top of them, All");
+			// the user closes one, opens another: a recompare keeps them
+			view.collapseAllSubfolders();
+			if (QTreeWidgetItem *row = view.rowForTest(QStringLiteral("only")))
+				row->setExpanded(true);
+			view.recompare();
+			waitFor(view);
+			check(openState(view) == QStringLiteral("001"),
+				"a recompare keeps the folders open as they were, not as the option says");
+			// Options' Include Subfolders, for the next recompare
+			mgr->SaveOption(OPT_CMP_INCLUDE_SUBDIRS, false);
+			view.refreshOptions();
+			const bool stillRecursive = view.isRecursive();
+			view.recompare();
+			waitFor(view);
+			const bool flat = !view.isRecursive() && !view.canExpandSubfolders();
+			mgr->SaveOption(OPT_CMP_INCLUDE_SUBDIRS, true);
+			check(stillRecursive && flat, "Options' Include Subfolders, taken on the next recompare");
+		}
+		{
+			QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), false);
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			check(!view.canExpandSubfolders(), "no Expand nor Collapse but for the tree");
+			QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+		}
+		{
+			// the View menu's items, for a folder window's tree
+			mgr->SaveOption(OPT_DIRVIEW_EXPAND_SUBDIRS, 0);
+			MainWindow window;
+			auto *expandAll = window.findChild<QAction *>(QStringLiteral("viewExpandAllSubfolders"));
+			auto *collapse = window.findChild<QAction *>(QStringLiteral("viewCollapseAllSubfolders"));
+			auto *submenu = window.findChild<QAction *>(QStringLiteral("viewExpandSubfolders"));
+			auto *viewMenu = collapse != nullptr ? qobject_cast<QMenu *>(collapse->parent()) : nullptr;
+			if (expandAll == nullptr || submenu == nullptr || viewMenu == nullptr)
+				return 2;
+			emit viewMenu->aboutToShow();
+			const bool offAlone = !submenu->isEnabled() && !collapse->isEnabled();
+			window.openFolderComparison(left, right);
+			auto *view = window.findChild<FolderCompareView *>();
+			if (view == nullptr)
+				return 2;
+			waitFor(*view);
+			emit viewMenu->aboutToShow();
+			const bool on = submenu->isEnabled() && collapse->isEnabled();
+			const QString before = openState(*view);
+			expandAll->trigger();
+			const QString after = openState(*view);
+			collapse->trigger();
+			check(offAlone && on && before == QStringLiteral("000") && after == QStringLiteral("111")
+					&& openState(*view) == QStringLiteral("000"),
+				"View > Expand Subfolders and Collapse All Subfolders, for the folder window");
+			// the comparison screen takes Include Subfolders from Options too
+			window.openSelector({});
+			auto *selector = window.findChild<NewComparisonView *>();
+			auto *box = selector != nullptr
+				? selector->findChild<QCheckBox *>(QStringLiteral("includeSubfolders")) : nullptr;
+			if (box == nullptr)
+				return 2;
+			const bool wasOn = box->isChecked();
+			mgr->SaveOption(OPT_CMP_INCLUDE_SUBDIRS, false);
+			window.applyDiffOptions();
+			const bool nowOff = !box->isChecked();
+			mgr->SaveOption(OPT_CMP_INCLUDE_SUBDIRS, true);
+			window.applyDiffOptions();
+			check(wasOn && nowOff && box->isChecked(), "the comparison screen's Include subfolders follows Options");
+		}
+
+		// --- the file windows' check for changes on disk (IsFileChangedOnDisk) ---
+		{
+			const QString path = dir.filePath(QStringLiteral("disk.txt"));
+			write(path, "x\n");
+			const lm::FileStamp stamp = lm::fileStamp(path);
+			lm::restoreFileTime(path, stamp.modified.addSecs(1));
+			const bool strict = lm::fileChangedOnDisk(path, stamp) == lm::FileChange::Changed;
+			mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, true);
+			const bool tolerated = lm::fileChangedOnDisk(path, stamp) == lm::FileChange::NoChange;
+			lm::restoreFileTime(path, stamp.modified.addSecs(3));
+			const bool tooFar = lm::fileChangedOnDisk(path, stamp) == lm::FileChange::Changed;
+			lm::restoreFileTime(path, stamp.modified);
+			write(path, "xy\n");
+			lm::restoreFileTime(path, stamp.modified);
+			const bool resized = lm::fileChangedOnDisk(path, stamp) == lm::FileChange::Changed;
+			mgr->SaveOption(OPT_IGNORE_SMALL_FILETIME, false);
+			check(strict && tolerated && tooFar && resized,
+				"changed on disk: up to two seconds apart the same with the option, a new size not");
+		}
+		printf("ok: %d\n", ok);
+		return ok ? 0 : 1;
+	}
+
 	if (parser.isSet(selftestFolderEnterOpt))
 	{
 		// CDirView::OnChar: Enter on the item with the keyboard focus, a
@@ -17347,13 +17824,16 @@ int main(int argc, char *argv[])
 				[&opened](const QString &l, const QString &r) { opened.append({ l, r }); });
 			view.start({ left, right });
 			waitFor(view);
+			// (closed as the comparison ends: "Do not expand", by default)
+			const bool closedAtFirst = !view.rowExpandedForTest(QStringLiteral("sub"));
+			view.expandAllSubfolders();
 			view.setCurrentRowForTest(QStringLiteral("sub"));
 			const bool expandedAtFirst = view.rowExpandedForTest(QStringLiteral("sub"));
 			press(view, Qt::Key_Return);
 			const bool collapsed = !view.rowExpandedForTest(QStringLiteral("sub"));
 			press(view, Qt::Key_Enter, Qt::KeypadModifier);
-			check(expandedAtFirst && collapsed && view.rowExpandedForTest(QStringLiteral("sub"))
-					&& opened.isEmpty(),
+			check(closedAtFirst && expandedAtFirst && collapsed
+					&& view.rowExpandedForTest(QStringLiteral("sub")) && opened.isEmpty(),
 				"tree: Enter on a folder collapses it, again expands it, nothing opens");
 			view.setCurrentRowForTest(QStringLiteral("x.txt"));
 			press(view, Qt::Key_Return);
@@ -22940,6 +23420,8 @@ int main(int argc, char *argv[])
 				QThread::msleep(25);
 				QCoreApplication::processEvents();
 			}
+			// (the report lists what the list shows: the subfolder open)
+			view.expandAllSubfolders();
 			lm::ReportSettings settings;
 			settings.type = lm::ReportType::SimpleHtml;
 			settings.includeFileReport = true;
@@ -23107,6 +23589,8 @@ int main(int argc, char *argv[])
 			FolderCompareView view;
 			view.start(QStringList{ left, right });
 			waitFor(&view);
+			// (WinMerge's report lists the rows shown: the subfolders open)
+			view.expandAllSubfolders();
 			lm::FolderReportData report = view.reportData();
 			QTreeWidget *tree = view.treeForTest();
 			QStringList shownTitles;

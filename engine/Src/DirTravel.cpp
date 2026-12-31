@@ -92,6 +92,14 @@ void LoadFiles(const String& sDir, DirItemArray* dirs, DirItemArray* files, cons
 				attrs |= FILE_ATTRIBUTE_READONLY;
 			if (de->d_name[0] == '.')
 				attrs |= FILE_ATTRIBUTE_HIDDEN;
+			// a symbolic link stands for Windows' reparse points: followed
+			// as they are, and flagged for "Ignore reparse points"
+			bool isLink = de->d_type == DT_LNK;
+			struct stat lst;
+			if (de->d_type == DT_UNKNOWN)
+				isLink = lstat(fullpath.c_str(), &lst) == 0 && S_ISLNK(lst.st_mode);
+			if (isLink)
+				attrs |= FILE_ATTRIBUTE_REPARSE_POINT;
 			if (attrs == 0)
 				attrs = FILE_ATTRIBUTE_NORMAL;
 			ent.flags.attributes = attrs;
