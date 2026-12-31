@@ -12,6 +12,7 @@
 #include "ImageFormats.h"
 
 #include <climits>
+#include <set>
 #include <QHash>
 #include <QSettings>
 #include <Poco/Semaphore.h>
@@ -28,6 +29,7 @@
 #include "OptionsMgr.h"
 #include "IAbortable.h"
 #include "PathContext.h"
+#include "PropertySystem.h"
 #include "paths.h"
 #include "unicoder.h"
 
@@ -220,6 +222,17 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 		result.additionalCondition = QString::fromStdString(
 			expression.name.empty() ? expression.expression : expression.name);
 	}
+
+	// the properties the expressions read with prop() (the hash ones):
+	// DirScan reads them for every file it does not filter out
+	std::set<String> nameSet;
+	for (const auto &name : filter->GetPropertyNames())
+		nameSet.insert(name);
+	if (ctxt.m_pAdditionalCompareExpression)
+		for (const auto &name : ctxt.m_pAdditionalCompareExpression->GetPropertyNames())
+			nameSet.insert(ucr::toTString(name));
+	const std::vector<String> names(nameSet.begin(), nameSet.end());
+	ctxt.m_pPropertySystem.reset(new PropertySystem(names));
 
 	// image compare in folder compare (WinMerge option, off by default):
 	// matching pairs compare by pixels through the registered hook, with

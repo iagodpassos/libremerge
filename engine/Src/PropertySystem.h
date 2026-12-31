@@ -6,12 +6,21 @@
 #pragma once
 
 #include "UnicodeString.h"
+#include <cstdint>
 #include <vector>
 #include <memory>
 #if __has_include(<PropIdl.h>)
 #include <PropIdl.h>
 #else
-typedef int PROPVARIANT;
+// LibreMerge: no Windows Property System on POSIX. Its properties are the
+// hash ones (ports/property_system_posix.cpp): a value is a hash's bytes
+// (a VT_VECTOR | VT_UI1 PROPVARIANT upstream) or none (VT_EMPTY), and a
+// key is the property's place among them.
+struct PROPVARIANT
+{
+	bool isHash = false;
+	std::vector<uint8_t> hash;
+};
 typedef int PROPERTYKEY;
 #endif
 

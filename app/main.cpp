@@ -17611,6 +17611,35 @@ int main(int argc, char *argv[])
 						== QObject::tr("Files are different (expr: %1)").arg(QStringLiteral("allequal(Date)")),
 				"Additional comparison conditions: different by one, shown with it");
 		}
+		{
+			// the hash properties: by Size, two files of the same size are
+			// the same; prop("Hash.MD5") reads their contents. And a file
+			// filter on a hash keeps only the file that has it.
+			const QString left = dir.filePath(QStringLiteral("h/left"));
+			const QString right = dir.filePath(QStringLiteral("h/right"));
+			write(left + QStringLiteral("/h.txt"), "abc");
+			write(right + QStringLiteral("/h.txt"), "abd");
+			write(left + QStringLiteral("/k.txt"), "abc");
+			write(right + QStringLiteral("/k.txt"), "abc");
+			const int sizeMethod = 5;
+			mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String("allequal(prop(\"Hash.MD5\"))"));
+			const lm::FolderCompareResult hashed = lm::compareFolders(QStringList{ left, right }, true,
+				{}, QStringLiteral("*.*"), sizeMethod);
+			mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION, String());
+			const lm::FolderCompareResult sized = lm::compareFolders(QStringList{ left, right }, true,
+				{}, QStringLiteral("*.*"), sizeMethod);
+			const lm::FolderCompareResult filtered = lm::compareFolders(QStringList{ left, right }, true,
+				{}, QStringLiteral("fe:RightProp(\"Hash.MD5\") == \"900150983cd24fb0d6963f7d28e17f72\""),
+				sizeMethod);
+			const lm::FolderCompareItem *hashedItem = itemOf(hashed, QStringLiteral("h.txt"));
+			check(categoryOf(sized, QStringLiteral("h.txt")) == Item::Identical
+					&& hashedItem != nullptr && hashedItem->category == Item::Different
+					&& hashedItem->exprDiff
+					&& categoryOf(hashed, QStringLiteral("k.txt")) == Item::Identical
+					&& categoryOf(filtered, QStringLiteral("k.txt")) == Item::Identical
+					&& categoryOf(filtered, QStringLiteral("h.txt")) == Item::Skipped,
+				"prop(\"Hash.MD5\"): the contents' hash in a condition and in a file filter");
+		}
 
 		// --- the tree: Expand subfolders after comparison, View's
 		// Expand and Collapse, and the open folders kept by a recompare ---
