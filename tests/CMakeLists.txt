@@ -20,6 +20,7 @@ set(TEST_SOURCES
   OptionsMgr/VariantValue_test.cpp
   Parsers/fsharp_test.cpp
   Plugins/FileTransformPosix_test.cpp
+  PropertySystem/PropertySystemPosix_test.cpp
   TreeSitter/TreeSitterParser_test.cpp
   StringDiffs/stringdiffs_test.cpp
   StringDiffs/stringdiffs_test_adds.cpp

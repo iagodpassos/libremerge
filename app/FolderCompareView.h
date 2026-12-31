@@ -366,6 +366,8 @@ private:
 	QTreeWidgetItem *folderNode(const QString &folder,
 		QHash<QString, QTreeWidgetItem *> &nodes);
 	void updateRowFromDisk(QTreeWidgetItem *row);
+	void refreshRenameMoveRows();
+	void compareWithRenamedMoved();
 	void applyShowFilters();
 	bool rowShowable(QTreeWidgetItem *row, bool treeMode,
 		bool insideShown) const;

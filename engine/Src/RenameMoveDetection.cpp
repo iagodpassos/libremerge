@@ -561,13 +561,18 @@ void RenameMoveDetection::CheckMovedOrRenamed(const CDiffContext& ctxt, const DI
  */
 void RenameMoveDetection::RemoveItemFromGroup(DIFFITEM* pdi)
 {
-	m_renameMoveItemGroups[pdi->renameMoveGroupId].erase(pdi);
-	if (m_renameMoveItemGroups[pdi->renameMoveGroupId].size() == 1)
+	// LibreMerge: a child in no group (-1) has none to leave; upstream
+	// indexes the groups with it
+	if (pdi->renameMoveGroupId >= 0 && pdi->renameMoveGroupId < static_cast<int>(m_renameMoveItemGroups.size()))
 	{
-		// If only one item left in group, clear its group ID
-		DIFFITEM* remainingItem = *m_renameMoveItemGroups[pdi->renameMoveGroupId].begin();
-		remainingItem->renameMoveGroupId = -1;
-		m_renameMoveItemGroups[pdi->renameMoveGroupId].clear();
+		m_renameMoveItemGroups[pdi->renameMoveGroupId].erase(pdi);
+		if (m_renameMoveItemGroups[pdi->renameMoveGroupId].size() == 1)
+		{
+			// If only one item left in group, clear its group ID
+			DIFFITEM* remainingItem = *m_renameMoveItemGroups[pdi->renameMoveGroupId].begin();
+			remainingItem->renameMoveGroupId = -1;
+			m_renameMoveItemGroups[pdi->renameMoveGroupId].clear();
+		}
 	}
 	for (DIFFITEM* pdic = pdi->GetFirstChild(); pdic; pdic = pdic->GetFwdSiblingLink())
 		RemoveItemFromGroup(pdic);

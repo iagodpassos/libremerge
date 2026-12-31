@@ -21,6 +21,7 @@
 #include "Theme.h"
 #include "WildcardDropList.h"
 #include "FileFilterCombo.h"
+#include "ReplaceLists.h"
 #include "FileFilters.h"
 
 #include <algorithm>
@@ -61,6 +62,7 @@
 #include "FilterEngine/FilterExpression.h"
 #include <Poco/Environment.h>
 #include <functional>
+#include <optional>
 #include "OptionsEditorSyntax.h"
 #include "OptionsProject.h"
 #include "OptionsSyntaxColors.h"
@@ -196,7 +198,7 @@ int shownCompareThreads(int threads, bool clamp)
 	return clamp ? std::clamp(threads, 1, processors) : threads;
 }
 
-/** Who picks from the "=" menu of the additional conditions (tests). */
+/** Who picks from the "=" menus of Compare > Folder (tests). */
 std::function<QAction *(QMenu *)> s_conditionMenuAnswer;
 } // namespace
 
@@ -537,11 +539,9 @@ QWidget *OptionsDialog::buildComparePage()
 	return page;
 }
 
-/** WinMerge's Compare > Folder page (PropCompareFolder). */
 /** WinMerge's Compare > Folder page (PropCompareFolder), in its order and
     with its texts. "Ignore reparse points" is "Ignore symbolic links":
-    the links are what macOS and Linux have for Windows' reparse points.
-    The rename and move detection rows, at its end, are not offered yet. */
+    the links are what macOS and Linux have for Windows' reparse points. */
 QWidget *OptionsDialog::buildFolderPage()
 {
 	auto *page = new QWidget(this);
@@ -629,10 +629,54 @@ QWidget *OptionsDialog::buildFolderPage()
 	conditionRow->addWidget(conditionButton);
 	box->addLayout(conditionRow);
 
-	// UpdateControls, as the method or "Include Subfolders" change
+	// the renamed and moved items: whether they are looked for, the keys
+	// that match them (an expression giving each item a text), with their
+	// own history and "=" menu, and whether matched rows become one
+	m_cmbRenameMoveDetection = new QComboBox(page);
+	m_cmbRenameMoveDetection->setObjectName(QStringLiteral("renameMoveDetection"));
+	m_cmbRenameMoveDetection->addItems({ tr("Disabled", "Options dialog|Compare|Folder|Detect renames and moves"),
+		tr("Detect renames"), tr("Detect renames and moves") });
+	addLabeled(box, tr("&Rename/move detection:"), m_cmbRenameMoveDetection);
+	m_cmbRenameMoveKey = new FileFilterCombo(page);
+	m_cmbRenameMoveKey->setObjectName(QStringLiteral("renameMoveKey"));
+	m_cmbRenameMoveKey->setHistoryKey(QStringLiteral("Files/RenameMoveKey"));
+	m_cmbRenameMoveKey->setChecker([](const QString &text) {
+		QStringList errors;
+		if (text.isEmpty())
+			return errors;
+		FilterExpression expression;
+		if (!expression.Parse(text.toStdString()))
+			errors.append(lm::formatFilterError(expression));
+		return errors;
+	});
+	m_cmbRenameMoveKey->lineEdit()->setPlaceholderText(
+		tr("e.g. %1").arg(QStringLiteral("BaseName + \"|\" + Size")));
+	m_btnRenameMoveKeyMenu = new QToolButton(page);
+	m_btnRenameMoveKeyMenu->setObjectName(QStringLiteral("renameMoveKeyMenu"));
+	m_btnRenameMoveKeyMenu->setText(QStringLiteral("="));
+	connect(m_btnRenameMoveKeyMenu, &QToolButton::clicked, this, [this]() {
+		showRenameMoveKeyMenu(m_btnRenameMoveKeyMenu);
+	});
+	auto *keyLabel = new QLabel(tr("Rename/move detection &keys:"), page);
+	keyLabel->setBuddy(m_cmbRenameMoveKey);
+	box->addWidget(keyLabel);
+	auto *keyRow = new QHBoxLayout;
+	keyRow->addWidget(m_cmbRenameMoveKey, 1);
+	keyRow->addWidget(m_btnRenameMoveKeyMenu);
+	box->addLayout(keyRow);
+	m_cmbRenameMoveMergeMode = new QComboBox(page);
+	m_cmbRenameMoveMergeMode->setObjectName(QStringLiteral("renameMoveMergeMode"));
+	m_cmbRenameMoveMergeMode->addItems({ tr("Disabled", "Options dialog|Compare|Folder|Detect renames and moves"),
+		tr("Merge renames"), tr("Merge renames and moves") });
+	addLabeled(box, tr("M&erge renames and moves:"), m_cmbRenameMoveMergeMode);
+
+	// UpdateControls, as the method, "Include Subfolders" or the
+	// detection change
 	connect(m_cmbCompareMethod, qOverload<int>(&QComboBox::currentIndexChanged), this,
 		&OptionsDialog::updateFolderControls);
 	connect(m_chkIncludeSubdirs, &QCheckBox::toggled, this,
+		&OptionsDialog::updateFolderControls);
+	connect(m_cmbRenameMoveDetection, qOverload<int>(&QComboBox::currentIndexChanged), this,
 		&OptionsDialog::updateFolderControls);
 
 	box->addSpacing(8);
@@ -648,11 +692,13 @@ QWidget *OptionsDialog::buildFolderPage()
 /** PropCompareFolder::UpdateControls: "Stop after first difference" for
     Quick Contents, the small time differences for the two date methods,
     the CPU cores and the binary limit for the content methods, the quick
-    limit for Full Contents, and the subfolder rows with the subfolders. */
+    limit for Full Contents, the subfolder rows with the subfolders, and the
+    keys and the merging with a detection. */
 void OptionsDialog::updateFolderControls()
 {
 	const int method = m_cmbCompareMethod->currentIndex();
 	const bool subfolders = m_chkIncludeSubdirs->isChecked();
+	const bool detection = m_cmbRenameMoveDetection->currentIndex() >= 1;
 	m_chkStopAfterFirst->setEnabled(method == 1);
 	m_chkIgnoreSmallTimeDiff->setEnabled(method == 3 || method == 4);
 	m_chkWalkUniqueDirs->setEnabled(subfolders);
@@ -660,6 +706,177 @@ void OptionsDialog::updateFolderControls()
 	m_editCompareThreads->setEnabled(method <= 1);
 	m_editQuickLimit->setEnabled(method == 0);
 	m_editBinaryLimit->setEnabled(method <= 1);
+	m_cmbRenameMoveKey->setEnabled(detection);
+	m_btnRenameMoveKeyMenu->setEnabled(detection);
+	m_cmbRenameMoveMergeMode->setEnabled(detection);
+}
+
+namespace
+{
+
+/** TransformExpressionPreservingDirectives: an expression's directives
+    stay at its start while the rest goes through a function. "Name" is
+    what an empty one transforms. */
+QString transformKeyExpression(const QString &expression,
+	const std::function<QString(const QString &)> &transform)
+{
+	const String base = expression.isEmpty() ? String("Name") : expression.toStdString();
+	const String directives = FilterExpression::ExtractDirectives(base);
+	const String withoutDirective = FilterExpression::RemoveAllDirectives(base);
+	QString changed = transform(QString::fromStdString(withoutDirective));
+	if (!directives.empty())
+		changed = QString::fromStdString(directives) + QLatin1Char(' ') + changed;
+	return changed;
+}
+
+/** A replace list's items (PopulateReplaceLists): its files, or "<None>". */
+void fillKeyReplaceLists(QMenu *menu, bool regex)
+{
+	const QStringList lists = lm::replaceLists(regex);
+	if (lists.isEmpty())
+	{
+		menu->addAction(OptionsDialog::tr("<None>"))->setEnabled(false);
+		return;
+	}
+	for (int i = 0; i < lists.size() && i < lm::kMaxReplaceLists; ++i)
+		menu->addAction(QFileInfo(lists.at(i)).fileName())->setData(lists.at(i));
+}
+
+} // namespace
+
+/** CPropCompareFolderMenu with IDR_POPUP_RENAMEMOVE_MENU: the keys
+    cleared, one more joined to them with + "|" +, a function or a replace
+    list put around them (their directives kept in front), the lists'
+    folders opened, and "Match case" ticked by the directive and turning
+    it on or off. "Additional Properties..." is grayed out, as in the
+    additional conditions' menu: the properties come from Windows'
+    property system. */
+void OptionsDialog::showRenameMoveKeyMenu(QWidget *button)
+{
+	enum Command
+	{
+		Clear = 1, Key, Function, CreateList, CreateRegexList, StringList, RegexList,
+		StringListsFolder, RegexListsFolder, MatchCase,
+	};
+	QMenu menu(this);
+	const auto add = [](QMenu *into, const QString &text, int command, const QString &value = {}) {
+		QAction *action = into->addAction(text);
+		action->setData(QVariantList{ command, value });
+		return action;
+	};
+	add(&menu, tr("&Clear Keys"), Clear);
+	menu.addSeparator();
+	const std::pair<QString, QString> keys[] = {
+		{ tr("&Name"), QStringLiteral("Name") },
+		{ tr("&Base name (without extension)"), QStringLiteral("BaseName") },
+		{ tr("Normalized &Unicode Name"), QStringLiteral("normalizeUnicode(Name, \"NFC\")") },
+		{ tr("&Relative Path"), QStringLiteral("RelPath") },
+		{ tr("&Size"), QStringLiteral("Size") },
+		{ tr("&Date"), QStringLiteral("Date") },
+		{ tr("&Hash (MD5)"), QStringLiteral("if(IsFolder, Name, prop(\"Hash.MD5\"))") },
+	};
+	for (const auto &key : keys)
+		add(&menu, key.first, Key, key.second);
+	menu.addAction(tr("Additional &Properties..."))->setEnabled(false);
+	menu.addSeparator();
+	add(&menu, tr("Insert &replace() Function"), Function,
+		QStringLiteral("replace(%1, \"from\", \"to\")"));
+	add(&menu, tr("Insert rege&xReplace() Function"), Function,
+		QStringLiteral("regexReplace(%1, \"pattern\", \"replacement\")"));
+	QMenu *lists = menu.addMenu(tr("Replace &Lists"));
+	add(lists, tr("&Create String Replace List and Insert..."), CreateList);
+	add(lists, tr("Create &Regex Replace List and Insert..."), CreateRegexList);
+	lists->addSeparator();
+	QMenu *stringLists = lists->addMenu(tr("&String Replace Lists"));
+	fillKeyReplaceLists(stringLists, false);
+	QMenu *regexLists = lists->addMenu(tr("Re&gex Replace Lists"));
+	fillKeyReplaceLists(regexLists, true);
+	for (QAction *action : stringLists->actions())
+		if (action->data().isValid())
+			action->setData(QVariantList{ int(StringList), action->data().toString() });
+	for (QAction *action : regexLists->actions())
+		if (action->data().isValid())
+			action->setData(QVariantList{ int(RegexList), action->data().toString() });
+	lists->addSeparator();
+	add(lists, tr("Open String Replace Lists Folder..."), StringListsFolder);
+	add(lists, tr("Open Regex Replace Lists Folder..."), RegexListsFolder);
+	const QString expression = m_cmbRenameMoveKey->currentText();
+	QAction *matchCase = add(&menu, tr("Match &case"), MatchCase);
+	matchCase->setCheckable(true);
+	matchCase->setChecked(FilterExpression::HasCaseSensitiveDirective(expression.toStdString()));
+	menu.addSeparator();
+	QMenu *normalization = menu.addMenu(tr("Text &Normalization"));
+	add(normalization, tr("&Lowercase"), Function, QStringLiteral("toLower(%1)"));
+	add(normalization, tr("&Uppercase"), Function, QStringLiteral("toUpper(%1)"));
+	add(normalization, tr("&Half-width"), Function, QStringLiteral("toHalfWidth(%1)"));
+	add(normalization, tr("&Full-width"), Function, QStringLiteral("toFullWidth(%1)"));
+	QMenu *chinese = normalization->addMenu(tr("&Chinese Conversion"));
+	add(chinese, tr("&Simplified Chinese"), Function, QStringLiteral("toSimplifiedChinese(%1)"));
+	add(chinese, tr("&Traditional Chinese"), Function, QStringLiteral("toTraditionalChinese(%1)"));
+	QMenu *japanese = normalization->addMenu(tr("&Japanese Conversion"));
+	add(japanese, tr("&Hiragana"), Function, QStringLiteral("toHiragana(%1)"));
+	add(japanese, tr("&Katakana"), Function, QStringLiteral("toKatakana(%1)"));
+	add(normalization, tr("Normalize &Unicode"), Function, QStringLiteral("normalizeUnicode(%1, \"NFC\")"));
+
+	QAction *chosen = s_conditionMenuAnswer
+		? s_conditionMenuAnswer(&menu)
+		: menu.exec(button->mapToGlobal(QPoint(0, button->height())));
+	if (chosen == nullptr || !chosen->data().isValid())
+		return;
+	const QVariantList data = chosen->data().toList();
+	const int command = data.value(0).toInt();
+	const QString value = data.value(1).toString();
+	const auto withList = [&expression](const char *function, const QString &path) {
+		const QString listPath = lm::replaceListPathForExpression(path);
+		return transformKeyExpression(expression, [function, &listPath](const QString &e) {
+			return QLatin1String(function) + QLatin1Char('(') + e + QStringLiteral(", \"")
+				+ listPath + QStringLiteral("\")");
+		});
+	};
+	std::optional<QString> changed;
+	switch (command)
+	{
+	case Clear:
+		changed = QString();
+		break;
+	case Key:
+		changed = expression.isEmpty() ? value
+			: expression + QStringLiteral(" + \"|\" + ") + value;
+		break;
+	case Function:
+		changed = transformKeyExpression(expression,
+			[&value](const QString &e) { return value.arg(e); });
+		break;
+	case CreateList:
+	case CreateRegexList:
+		if (const std::optional<QString> path = lm::createAndSelectReplaceList(this, command == CreateRegexList))
+			changed = withList(command == CreateRegexList ? "regexReplaceWithList" : "replaceWithList", *path);
+		break;
+	case StringList:
+		changed = withList("replaceWithList", value);
+		break;
+	case RegexList:
+		changed = withList("regexReplaceWithList", value);
+		break;
+	case StringListsFolder:
+	case RegexListsFolder:
+		lm::openReplaceListFolder(command == RegexListsFolder);
+		break;
+	case MatchCase:
+	{
+		const String text = expression.toStdString();
+		changed = QString::fromStdString(FilterExpression::HasCaseSensitiveDirective(text)
+			? FilterExpression::RemoveCaseSensitiveDirective(text)
+			: FilterExpression::AddCaseSensitiveDirective(text));
+		break;
+	}
+	default:
+		break;
+	}
+	if (!changed.has_value())
+		return;
+	m_cmbRenameMoveKey->setEditText(*changed);
+	m_cmbRenameMoveKey->checkNow();
 }
 
 /** CPropCompareFolderMenu (IDR_POPUP_ADDCMPMENU): the conditions cleared,
@@ -2426,6 +2643,12 @@ void OptionsDialog::load()
 		m_cmbAdditionalCondition->setEditText(QString::fromStdString(
 			mgr->GetString(OPT_CMP_ADDITIONAL_CONDITION)));
 		m_cmbAdditionalCondition->checkNow();
+		m_cmbRenameMoveDetection->setCurrentIndex(mgr->GetInt(OPT_CMP_RENAME_MOVE_DETECTION));
+		m_cmbRenameMoveKey->loadHistory();
+		m_cmbRenameMoveKey->setEditText(QString::fromStdString(
+			mgr->GetString(OPT_CMP_RENAME_MOVE_KEY)));
+		m_cmbRenameMoveKey->checkNow();
+		m_cmbRenameMoveMergeMode->setCurrentIndex(mgr->GetInt(OPT_CMP_RENAME_MOVE_MERGE_MODE));
 	}
 	updateFolderControls();
 	showTableSettings(lm::TableSettings::load());
@@ -2608,6 +2831,10 @@ void OptionsDialog::save()
 		mgr->SaveOption(OPT_CMP_ADDITIONAL_CONDITION,
 			m_cmbAdditionalCondition->currentText().toStdString());
 		m_cmbAdditionalCondition->saveHistory();
+		mgr->SaveOption(OPT_CMP_RENAME_MOVE_DETECTION, m_cmbRenameMoveDetection->currentIndex());
+		mgr->SaveOption(OPT_CMP_RENAME_MOVE_KEY, m_cmbRenameMoveKey->currentText().toStdString());
+		m_cmbRenameMoveKey->saveHistory();
+		mgr->SaveOption(OPT_CMP_RENAME_MOVE_MERGE_MODE, m_cmbRenameMoveMergeMode->currentIndex());
 		mgr->FlushOptions();
 	}
 	// the pattern lists without the patterns another of theirs takes in,
@@ -2776,6 +3003,13 @@ void OptionsDialog::restoreDefaults(int page)
 			m_cmbAdditionalCondition->setEditText(QString::fromStdString(
 				mgr->GetDefault<String>(OPT_CMP_ADDITIONAL_CONDITION)));
 			m_cmbAdditionalCondition->checkNow();
+			m_cmbRenameMoveDetection->setCurrentIndex(
+				mgr->GetDefault<int>(OPT_CMP_RENAME_MOVE_DETECTION));
+			m_cmbRenameMoveKey->setEditText(QString::fromStdString(
+				mgr->GetDefault<String>(OPT_CMP_RENAME_MOVE_KEY)));
+			m_cmbRenameMoveKey->checkNow();
+			m_cmbRenameMoveMergeMode->setCurrentIndex(
+				mgr->GetDefault<int>(OPT_CMP_RENAME_MOVE_MERGE_MODE));
 		}
 		break;
 	case TablePage:

@@ -1910,6 +1910,10 @@ Le fichier est peut-être en lecture seule.</translation>
         <translation>Comp&amp;arer</translation>
     </message>
     <message>
+        <source>Compar&amp;e with Renamed/Moved Items</source>
+        <translation>Compa&amp;rer avec les éléments renommés/déplacés</translation>
+    </message>
+    <message>
         <source>Compare Non-hor&amp;izontally</source>
         <translation>Comparer non-hor&amp;izontalement</translation>
     </message>
@@ -2115,6 +2119,10 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
         <translation>Droite vers... (%1 de %2)</translation>
     </message>
     <message>
+        <source> (paths differ)</source>
+        <translation> (diff. chemins)</translation>
+    </message>
+    <message>
         <source>&amp;Copy</source>
         <translation>Co&amp;pier</translation>
     </message>
@@ -2153,6 +2161,30 @@ Cliquez sur Autoriser pour la donner, ou choisissez un dossier qui le contient.<
             <numerusform>%n élément n&apos;a pas pu être mis à la Corbeille.</numerusform>
             <numerusform>%n éléments n&apos;ont pas pu être mis à la Corbeille.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;Aucun&gt;</translation>
+    </message>
+    <message>
+        <source>Renamed</source>
+        <translation>Renommé</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translation>Déplacé</translation>
+    </message>
+    <message>
+        <source>Renamed/Moved</source>
+        <translation>Renommé/Déplacé</translation>
+    </message>
+    <message>
+        <source>(%1 items)</source>
+        <translation>(%1 éléments)</translation>
+    </message>
+    <message>
+        <source>%1 (set %2): </source>
+        <translation>%1 (ensemble %2) : </translation>
     </message>
 </context>
 <context>
@@ -4432,6 +4464,14 @@ Sélectionnez &quot;Non&quot; pour actualiser ultérieurement.</translation>
         <translation>Copier toutes les différences dans un autre fichier ?</translation>
     </message>
     <message>
+        <source>Some moved items have been merged.
+In Tree Mode, these items may appear in positions that do not reflect the actual folder structure, which can be confusing.
+Switch to Flat Mode?</source>
+        <translation>Certains éléments déplacés ont été fusionnés.
+En mode Arborescence, ces éléments peuvent apparaître à des emplacements ne correspondant pas à la structure réelle des dossiers, ce qui peut prêter à confusion.
+Passer en mode plat ?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?
@@ -4901,6 +4941,34 @@ Vérification de l&apos;identité binaire...</translation>
         <translation>En&amp;codage...</translation>
     </message>
     <message>
+        <source>&amp;Name</source>
+        <translation>&amp;Nom</translation>
+    </message>
+    <message>
+        <source>&amp;Size</source>
+        <translation>&amp;Taille</translation>
+    </message>
+    <message>
+        <source>Match &amp;case</source>
+        <translation>Respecter la &amp;casse</translation>
+    </message>
+    <message>
+        <source>&amp;Lowercase</source>
+        <translation>Minuscu&amp;le</translation>
+    </message>
+    <message>
+        <source>&amp;Clear Keys</source>
+        <translation>&amp;Effacer les clés</translation>
+    </message>
+    <message>
+        <source>Insert &amp;replace() Function</source>
+        <translation>Insérer la fonction &amp;replace()</translation>
+    </message>
+    <message>
+        <source>&amp;Hash (MD5)</source>
+        <translation>&amp;Hachage (MD5)</translation>
+    </message>
+    <message>
         <source>File Filters</source>
         <translation>Filtres de fichier</translation>
     </message>
@@ -5300,6 +5368,135 @@ Vérification de l&apos;identité binaire...</translation>
     <message>
         <source>Additional comparison condi&amp;tions:</source>
         <translation>Conditions de comparaison supplémen&amp;taires :</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <comment>Options dialog|Compare|Folder|Detect renames and moves</comment>
+        <translation>Désactivée</translation>
+    </message>
+    <message>
+        <source>Detect renames</source>
+        <translation>Détecter les renommages</translation>
+    </message>
+    <message>
+        <source>Detect renames and moves</source>
+        <translation>Détecter les renommages et les déplacements</translation>
+    </message>
+    <message>
+        <source>&amp;Rename/move detection:</source>
+        <translation>Détection du renommage/déplacement :</translation>
+    </message>
+    <message>
+        <source>Rename/move detection &amp;keys:</source>
+        <translation>Clés de détection du renommage/déplacement :</translation>
+    </message>
+    <message>
+        <source>Merge renames</source>
+        <translation>Fusionner les renommages</translation>
+    </message>
+    <message>
+        <source>Merge renames and moves</source>
+        <translation>Fusionner les renommages et les déplacements</translation>
+    </message>
+    <message>
+        <source>M&amp;erge renames and moves:</source>
+        <translation>Fusionn&amp;er les renommages et les déplacements :</translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;Aucun&gt;</translation>
+    </message>
+    <message>
+        <source>&amp;Base name (without extension)</source>
+        <translation>Nom de &amp;base (sans extension)</translation>
+    </message>
+    <message>
+        <source>Normalized &amp;Unicode Name</source>
+        <translation>Nom &amp;Unicode normalisé</translation>
+    </message>
+    <message>
+        <source>&amp;Relative Path</source>
+        <translation>Chemin &amp;relatif</translation>
+    </message>
+    <message>
+        <source>&amp;Date</source>
+        <translation>&amp;Date</translation>
+    </message>
+    <message>
+        <source>Insert rege&amp;xReplace() Function</source>
+        <translation>Insérer la fonction rege&amp;xReplace()</translation>
+    </message>
+    <message>
+        <source>Replace &amp;Lists</source>
+        <translation>&amp;Listes de remplacement</translation>
+    </message>
+    <message>
+        <source>&amp;Create String Replace List and Insert...</source>
+        <translation>&amp;Créer une liste de remplacement de chaînes et insérer...</translation>
+    </message>
+    <message>
+        <source>Create &amp;Regex Replace List and Insert...</source>
+        <translation>Créer une liste de remplacement &amp;regex et insérer...</translation>
+    </message>
+    <message>
+        <source>&amp;String Replace Lists</source>
+        <translation>Li&amp;stes de remplacement de chaînes</translation>
+    </message>
+    <message>
+        <source>Re&amp;gex Replace Lists</source>
+        <translation>Listes de remplacement re&amp;gex</translation>
+    </message>
+    <message>
+        <source>Open String Replace Lists Folder...</source>
+        <translation>Ouvrir le dossier des listes de remplacement de chaînes...</translation>
+    </message>
+    <message>
+        <source>Open Regex Replace Lists Folder...</source>
+        <translation>Ouvrir le dossier des listes de remplacement regex...</translation>
+    </message>
+    <message>
+        <source>Text &amp;Normalization</source>
+        <translation>&amp;Normalisation du texte</translation>
+    </message>
+    <message>
+        <source>&amp;Uppercase</source>
+        <translation>Maj&amp;uscule</translation>
+    </message>
+    <message>
+        <source>&amp;Half-width</source>
+        <translation>&amp;Demi-largeur</translation>
+    </message>
+    <message>
+        <source>&amp;Full-width</source>
+        <translation>&amp;Pleine largeur</translation>
+    </message>
+    <message>
+        <source>&amp;Chinese Conversion</source>
+        <translation>Conversion &amp;chinoise</translation>
+    </message>
+    <message>
+        <source>&amp;Simplified Chinese</source>
+        <translation>Chinois &amp;simplifié</translation>
+    </message>
+    <message>
+        <source>&amp;Traditional Chinese</source>
+        <translation>Chinois &amp;traditionnel</translation>
+    </message>
+    <message>
+        <source>&amp;Japanese Conversion</source>
+        <translation>Conversion &amp;japonaise</translation>
+    </message>
+    <message>
+        <source>&amp;Hiragana</source>
+        <translation>&amp;Hiragana</translation>
+    </message>
+    <message>
+        <source>&amp;Katakana</source>
+        <translation>&amp;Katakana</translation>
+    </message>
+    <message>
+        <source>Normalize &amp;Unicode</source>
+        <translation>Normaliser l&apos;&amp;Unicode</translation>
     </message>
     <message>
         <source>Background</source>

@@ -371,6 +371,9 @@ void installEngineOptions()
 	options.InitOption(OPT_CMP_WALK_UNIQUE_DIRS, true);
 	options.InitOption(OPT_CMP_IGNORE_REPARSE_POINTS, false);
 	options.InitOption(OPT_CMP_ADDITIONAL_CONDITION, String());
+	options.InitOption(OPT_CMP_RENAME_MOVE_DETECTION, 0);
+	options.InitOption(OPT_CMP_RENAME_MOVE_KEY, String());
+	options.InitOption(OPT_CMP_RENAME_MOVE_MERGE_MODE, 0);
 	// WinMerge's Codepage page: how the files that are not Unicode read,
 	// in the system's codepage (UTF-8 here) by default, and how a file's
 	// encoding is guessed

@@ -1907,6 +1907,10 @@ File may be read-only.</source>
         <translation>比较(&amp;A)</translation>
     </message>
     <message>
+        <source>Compar&amp;e with Renamed/Moved Items</source>
+        <translation>与重命名/移动的条目比较(&amp;E)</translation>
+    </message>
+    <message>
         <source>Compare Non-hor&amp;izontally</source>
         <translation>非横向比较(&amp;I)</translation>
     </message>
@@ -2109,6 +2113,10 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>右侧到... (%1 / %2)</translation>
     </message>
     <message>
+        <source> (paths differ)</source>
+        <translation> （路径不同）</translation>
+    </message>
+    <message>
         <source>&amp;Copy</source>
         <translation>复制(&amp;C)</translation>
     </message>
@@ -2144,6 +2152,30 @@ Click Allow to give it, or pick a folder above it.</source>
         <translation>
             <numerusform>无法将 %n 项移到废纸篓。</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;无&gt;</translation>
+    </message>
+    <message>
+        <source>Renamed</source>
+        <translation>重命名的</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translation>移动的</translation>
+    </message>
+    <message>
+        <source>Renamed/Moved</source>
+        <translation>重命名的/移动的</translation>
+    </message>
+    <message>
+        <source>(%1 items)</source>
+        <translation>(%1 条目)</translation>
+    </message>
+    <message>
+        <source>%1 (set %2): </source>
+        <translation>%1 (集合 %2)：</translation>
     </message>
 </context>
 <context>
@@ -4420,6 +4452,14 @@ Select &apos;No&apos; to refresh later.</source>
         <translation>您确定要把所有的差异复制到另一个文件吗？</translation>
     </message>
     <message>
+        <source>Some moved items have been merged.
+In Tree Mode, these items may appear in positions that do not reflect the actual folder structure, which can be confusing.
+Switch to Flat Mode?</source>
+        <translation>一些被移动的条目已经合并。
+在树状模式下，这些条目可能出现在与实际文件夹结构不同的位置上并产生混淆。
+是否要切换到扁平模式？</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?
@@ -4900,6 +4940,34 @@ Checking binary identity...</source>
         <translation>字符集(&amp;C)...</translation>
     </message>
     <message>
+        <source>&amp;Name</source>
+        <translation>名称(&amp;N)</translation>
+    </message>
+    <message>
+        <source>&amp;Size</source>
+        <translation>大小(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Match &amp;case</source>
+        <translation>区分大小写(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Lowercase</source>
+        <translation>小写(&amp;L)</translation>
+    </message>
+    <message>
+        <source>&amp;Clear Keys</source>
+        <translation>清除键(&amp;C)</translation>
+    </message>
+    <message>
+        <source>Insert &amp;replace() Function</source>
+        <translation>插入 replace() 函数(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;Hash (MD5)</source>
+        <translation>MD5 哈希值(&amp;H)</translation>
+    </message>
+    <message>
         <source>File Filters</source>
         <translation>文件过滤器</translation>
     </message>
@@ -5298,6 +5366,135 @@ Checking binary identity...</source>
     <message>
         <source>Additional comparison condi&amp;tions:</source>
         <translation>附加的比较条件(&amp;T)：</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <comment>Options dialog|Compare|Folder|Detect renames and moves</comment>
+        <translation>已禁用</translation>
+    </message>
+    <message>
+        <source>Detect renames</source>
+        <translation>检测重命名</translation>
+    </message>
+    <message>
+        <source>Detect renames and moves</source>
+        <translation>检测重命名和移动</translation>
+    </message>
+    <message>
+        <source>&amp;Rename/move detection:</source>
+        <translation>重命名/移动检测(&amp;R)：</translation>
+    </message>
+    <message>
+        <source>Rename/move detection &amp;keys:</source>
+        <translation>重命名/移动检测键(&amp;K)：</translation>
+    </message>
+    <message>
+        <source>Merge renames</source>
+        <translation>合并重命名的文件</translation>
+    </message>
+    <message>
+        <source>Merge renames and moves</source>
+        <translation>合并重命名和被移动的文件</translation>
+    </message>
+    <message>
+        <source>M&amp;erge renames and moves:</source>
+        <translation>合并重命名和被移动的文件(&amp;E)：</translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;无&gt;</translation>
+    </message>
+    <message>
+        <source>&amp;Base name (without extension)</source>
+        <translation>基础名称（不含扩展名）(&amp;B)</translation>
+    </message>
+    <message>
+        <source>Normalized &amp;Unicode Name</source>
+        <translation>规范化 Unicode 名称(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Relative Path</source>
+        <translation>相对路径(&amp;R)</translation>
+    </message>
+    <message>
+        <source>&amp;Date</source>
+        <translation>日期(&amp;D)</translation>
+    </message>
+    <message>
+        <source>Insert rege&amp;xReplace() Function</source>
+        <translation>插入 regexReplace() 函数(&amp;X)</translation>
+    </message>
+    <message>
+        <source>Replace &amp;Lists</source>
+        <translation>替换列表(&amp;L)</translation>
+    </message>
+    <message>
+        <source>&amp;Create String Replace List and Insert...</source>
+        <translation>创建字符串替换列表并插入(&amp;C)...</translation>
+    </message>
+    <message>
+        <source>Create &amp;Regex Replace List and Insert...</source>
+        <translation>创建正则式替换列表并插入(&amp;R)...</translation>
+    </message>
+    <message>
+        <source>&amp;String Replace Lists</source>
+        <translation>字符串替换列表(&amp;S)</translation>
+    </message>
+    <message>
+        <source>Re&amp;gex Replace Lists</source>
+        <translation>正则式替换列表(&amp;G)</translation>
+    </message>
+    <message>
+        <source>Open String Replace Lists Folder...</source>
+        <translation>打开字符串替换列表文件夹...</translation>
+    </message>
+    <message>
+        <source>Open Regex Replace Lists Folder...</source>
+        <translation>打开正则式替换列表文件夹...</translation>
+    </message>
+    <message>
+        <source>Text &amp;Normalization</source>
+        <translation>文本规范化(&amp;N)</translation>
+    </message>
+    <message>
+        <source>&amp;Uppercase</source>
+        <translation>大写(&amp;U)</translation>
+    </message>
+    <message>
+        <source>&amp;Half-width</source>
+        <translation>半宽(&amp;H)</translation>
+    </message>
+    <message>
+        <source>&amp;Full-width</source>
+        <translation>全宽(&amp;F)</translation>
+    </message>
+    <message>
+        <source>&amp;Chinese Conversion</source>
+        <translation>中文转换(&amp;C)</translation>
+    </message>
+    <message>
+        <source>&amp;Simplified Chinese</source>
+        <translation>简体中文(&amp;S)</translation>
+    </message>
+    <message>
+        <source>&amp;Traditional Chinese</source>
+        <translation>繁体中文(&amp;T)</translation>
+    </message>
+    <message>
+        <source>&amp;Japanese Conversion</source>
+        <translation>日文转换(&amp;J)</translation>
+    </message>
+    <message>
+        <source>&amp;Hiragana</source>
+        <translation>平假名(&amp;H)</translation>
+    </message>
+    <message>
+        <source>&amp;Katakana</source>
+        <translation>片假名(&amp;K)</translation>
+    </message>
+    <message>
+        <source>Normalize &amp;Unicode</source>
+        <translation>规范化 Unicode(&amp;U)</translation>
     </message>
     <message>
         <source>Background</source>

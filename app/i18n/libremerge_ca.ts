@@ -2115,6 +2115,11 @@ Potser el fitxer és només de lectura?</translation>
         <translation>Compa&amp;ra</translation>
     </message>
     <message>
+        <source>Compar&amp;e with Renamed/Moved Items</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Compara amb &amp;elements reanomenats o moguts</translation>
+    </message>
+    <message>
         <source>Compare Non-hor&amp;izontally</source>
         <translation>Compara no-hor&amp;itzontalment</translation>
     </message>
@@ -2322,6 +2327,11 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
         <translation>Dreta a... (%1 de %2)</translation>
     </message>
     <message>
+        <source> (paths differ)</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation> (els camins són diferents)</translation>
+    </message>
+    <message>
         <source>&amp;Copy</source>
         <translation>&amp;Copia</translation>
     </message>
@@ -2360,6 +2370,35 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
             <numerusform>No s&apos;ha pogut moure %n element a la Paperera.</numerusform>
             <numerusform>No s&apos;han pogut moure %n elements a la Paperera.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;Cap&gt;</translation>
+    </message>
+    <message>
+        <source>Renamed</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Reanomenat</translation>
+    </message>
+    <message>
+        <source>Moved</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Mogut</translation>
+    </message>
+    <message>
+        <source>Renamed/Moved</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Reanomenat/Mogut</translation>
+    </message>
+    <message>
+        <source>(%1 items)</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>(%1 elements)</translation>
+    </message>
+    <message>
+        <source>%1 (set %2): </source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>%1 (conjunt %2): </translation>
     </message>
 </context>
 <context>
@@ -4733,6 +4772,15 @@ Si no voleu tornar-los a analitzar ara, podeu seleccionar &apos;No&apos; i fer-h
         <translation>S&apos;ha(n) substituït %1 cadena(es).</translation>
     </message>
     <message>
+        <source>Some moved items have been merged.
+In Tree Mode, these items may appear in positions that do not reflect the actual folder structure, which can be confusing.
+Switch to Flat Mode?</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Alguns elements moguts s&apos;han fusionat.
+En el mode d&apos;arbre, aquests elements poden aparèixer en posicions que no reflecteixen l&apos;estructura real de les carpetes, cosa que pot resultar confusa.
+Voleu canviar al mode pla?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?
@@ -5220,6 +5268,39 @@ S&apos;està comprovant la identitat binària...</translation>
         <translation>Taula de &amp;codificació de caràcters...</translation>
     </message>
     <message>
+        <source>&amp;Name</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Nom</translation>
+    </message>
+    <message>
+        <source>&amp;Size</source>
+        <translation>&amp;Mida</translation>
+    </message>
+    <message>
+        <source>Match &amp;case</source>
+        <translation>&amp;Distingeix entre majúscules i minúscules</translation>
+    </message>
+    <message>
+        <source>&amp;Lowercase</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Minúscules</translation>
+    </message>
+    <message>
+        <source>&amp;Clear Keys</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Esborra les claus</translation>
+    </message>
+    <message>
+        <source>Insert &amp;replace() Function</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Insereix la funció &amp;replace()</translation>
+    </message>
+    <message>
+        <source>&amp;Hash (MD5)</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Hash (MD5)</translation>
+    </message>
+    <message>
         <source>File Filters</source>
         <translation>Filtres de fitxer</translation>
     </message>
@@ -5631,6 +5712,166 @@ Useu valors entre 1 i %1.</translation>
         <source>Additional comparison condi&amp;tions:</source>
         <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
         <translation>Con&amp;dicions de comparació addicionals:</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <comment>Options dialog|Compare|Folder|Detect renames and moves</comment>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Desactivada</translation>
+    </message>
+    <message>
+        <source>Detect renames</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Detecta els canvis de nom</translation>
+    </message>
+    <message>
+        <source>Detect renames and moves</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Detecta els canvis de nom i els desplaçaments</translation>
+    </message>
+    <message>
+        <source>&amp;Rename/move detection:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Detecció de canvis de nom i d&amp;esplaçaments:</translation>
+    </message>
+    <message>
+        <source>Rename/move detection &amp;keys:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>C&amp;laus de detecció de canvis de nom i desplaçaments:</translation>
+    </message>
+    <message>
+        <source>Merge renames</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Fusiona els canvis de nom</translation>
+    </message>
+    <message>
+        <source>Merge renames and moves</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Fusiona els canvis de nom i els desplaçaments</translation>
+    </message>
+    <message>
+        <source>M&amp;erge renames and moves:</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Fusiona els canvis de nom i els desplaçaments:</translation>
+    </message>
+    <message>
+        <source>&lt;None&gt;</source>
+        <translation>&lt;Cap&gt;</translation>
+    </message>
+    <message>
+        <source>&amp;Base name (without extension)</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Nom &amp;base (sense extensió)</translation>
+    </message>
+    <message>
+        <source>Normalized &amp;Unicode Name</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Nom &amp;Unicode normalitzat</translation>
+    </message>
+    <message>
+        <source>&amp;Relative Path</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Camí relat&amp;iu</translation>
+    </message>
+    <message>
+        <source>&amp;Date</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Da&amp;ta</translation>
+    </message>
+    <message>
+        <source>Insert rege&amp;xReplace() Function</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Insereix la funció rege&amp;xReplace()</translation>
+    </message>
+    <message>
+        <source>Replace &amp;Lists</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Llistes de substitució</translation>
+    </message>
+    <message>
+        <source>&amp;Create String Replace List and Insert...</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Crea una llista de substitució de cadenes i insereix-la...</translation>
+    </message>
+    <message>
+        <source>Create &amp;Regex Replace List and Insert...</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Crea una llista de substitució d&apos;expressions &amp;regulars i insereix-la...</translation>
+    </message>
+    <message>
+        <source>&amp;String Replace Lists</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Llistes de &amp;substitució de cadenes</translation>
+    </message>
+    <message>
+        <source>Re&amp;gex Replace Lists</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Llistes de substitució d&apos;expressions re&amp;gulars</translation>
+    </message>
+    <message>
+        <source>Open String Replace Lists Folder...</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Obre la carpeta de llistes de substitució de cadenes...</translation>
+    </message>
+    <message>
+        <source>Open Regex Replace Lists Folder...</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Obre la carpeta de llistes de substitució d&apos;expressions regulars...</translation>
+    </message>
+    <message>
+        <source>Text &amp;Normalization</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>N&amp;ormalització del text</translation>
+    </message>
+    <message>
+        <source>&amp;Uppercase</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>M&amp;ajúscules</translation>
+    </message>
+    <message>
+        <source>&amp;Half-width</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Amplada m&amp;itjana</translation>
+    </message>
+    <message>
+        <source>&amp;Full-width</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Amplada &amp;completa</translation>
+    </message>
+    <message>
+        <source>&amp;Chinese Conversion</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Conversió al xi&amp;nès</translation>
+    </message>
+    <message>
+        <source>&amp;Simplified Chinese</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Xinès &amp;simplificat</translation>
+    </message>
+    <message>
+        <source>&amp;Traditional Chinese</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Xinès &amp;tradicional</translation>
+    </message>
+    <message>
+        <source>&amp;Japanese Conversion</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Conversió al &amp;japonès</translation>
+    </message>
+    <message>
+        <source>&amp;Hiragana</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Hiragana</translation>
+    </message>
+    <message>
+        <source>&amp;Katakana</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>&amp;Katakana</translation>
+    </message>
+    <message>
+        <source>Normalize &amp;Unicode</source>
+        <translatorcomment>WinMerge&apos;s catalog leaves this text in English: translated for LibreMerge.</translatorcomment>
+        <translation>Normalitza l&apos;&amp;Unicode</translation>
     </message>
     <message>
         <source>Background</source>
