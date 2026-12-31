@@ -13,6 +13,7 @@
 
 #include <climits>
 #include <set>
+#include <QCoreApplication>
 #include <QHash>
 #include <QSettings>
 #include <Poco/Semaphore.h>
@@ -30,6 +31,8 @@
 #include "IAbortable.h"
 #include "PathContext.h"
 #include "PropertySystem.h"
+#include "RenameMoveDetection.h"
+#include "Logger.h"
 #include "paths.h"
 #include "unicoder.h"
 
@@ -223,6 +226,21 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 			expression.name.empty() ? expression.expression : expression.name);
 	}
 
+	// the renamed and moved items: looked for by the keys' expression once
+	// the items are collected
+	const int renameMoveDetection = mgr->GetInt(OPT_CMP_RENAME_MOVE_DETECTION);
+	if (renameMoveDetection > 0)
+	{
+		const String renameMoveKeyExpression = mgr->GetString(OPT_CMP_RENAME_MOVE_KEY);
+		if (!renameMoveKeyExpression.empty())
+		{
+			ctxt.m_pRenameMoveDetection = std::make_unique<RenameMoveDetection>();
+			FilterExpression renameMoveKeyExpressionObj(ucr::toUTF8(renameMoveKeyExpression));
+			renameMoveKeyExpressionObj.SetDiffContext(&ctxt);
+			ctxt.m_pRenameMoveDetection->SetRenameMoveKeyExpression(&renameMoveKeyExpressionObj);
+		}
+	}
+
 	// the properties the expressions read with prop() (the hash ones):
 	// DirScan reads them for every file it does not filter out
 	std::set<String> nameSet;
@@ -231,8 +249,29 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 	if (ctxt.m_pAdditionalCompareExpression)
 		for (const auto &name : ctxt.m_pAdditionalCompareExpression->GetPropertyNames())
 			nameSet.insert(ucr::toTString(name));
+	if (ctxt.m_pRenameMoveDetection)
+		for (const auto &name : ctxt.m_pRenameMoveDetection->GetRenameMoveKeyExpression()->GetPropertyNames())
+			nameSet.insert(ucr::toTString(name));
 	const std::vector<String> names(nameSet.begin(), nameSet.end());
 	ctxt.m_pPropertySystem.reset(new PropertySystem(names));
+
+	// CheckFilter: an expression that does not parse is left out, its
+	// error on the log
+	if (ctxt.m_pAdditionalCompareExpression && ctxt.m_pAdditionalCompareExpression->errorCode != 0)
+	{
+		RootLogger::Error(formatFilterError(*ctxt.m_pAdditionalCompareExpression).toStdString());
+		ctxt.m_pAdditionalCompareExpression.reset();
+		result.additionalCondition.clear();
+	}
+	if (ctxt.m_pRenameMoveDetection)
+	{
+		FilterExpression *key = ctxt.m_pRenameMoveDetection->GetRenameMoveKeyExpression();
+		if (key && key->errorCode != 0)
+		{
+			RootLogger::Error(formatFilterError(*key).toStdString());
+			ctxt.m_pRenameMoveDetection->SetRenameMoveKeyExpression(nullptr);
+		}
+	}
 
 	// image compare in folder compare (WinMerge option, off by default):
 	// matching pairs compare by pixels through the registered hook, with
@@ -265,6 +304,17 @@ FolderCompareResult compareFolders(const QStringList &dirs,
 	const String subdirs[3] = {};
 	DirScan_GetItems(paths, subdirs, &myStruct, false /*casesensitive*/,
 		recursive ? -1 : 0, nullptr, ctxt.m_bWalkUniques);
+	// the collect function's end: the renamed (and moved) items matched,
+	// then merged into one row each as Options say; the contents are
+	// compared after, the merged items as one
+	if (ctxt.m_pRenameMoveDetection)
+	{
+		ctxt.m_pRenameMoveDetection->Detect(ctxt, renameMoveDetection > 1);
+		const int nRenameMoveMergeMode = mgr->GetInt(OPT_CMP_RENAME_MOVE_MERGE_MODE);
+		if (nRenameMoveMergeMode > 0)
+			ctxt.m_pRenameMoveDetection->Merge(ctxt, nRenameMoveMergeMode > 1);
+		result.mergedMovedItems = ctxt.m_pRenameMoveDetection->HasMergedMovedItems();
+	}
 	// upstream's collect thread releases the semaphore once more to signal
 	// that the collect phase is complete (see DiffThreadCollect)
 	semaphore.set();
@@ -432,6 +482,139 @@ void updateEngineItem(const FolderCompareResult &result,
 		di->nsdiffs = CDiffContext::DIFFS_UNKNOWN_QUICKCOMPARE;
 		di->nidiffs = CDiffContext::DIFFS_UNKNOWN_QUICKCOMPARE;
 	}
+}
+
+QString itemNameText(const FolderCompareResult &result, const FolderCompareItem &item)
+{
+	const DIFFITEM *di = item.engineItem;
+	const CDiffContext *ctxt = result.context.get();
+	if (di == nullptr || ctxt == nullptr)
+		return item.name;
+	const int nDirs = ctxt->GetCompareDirs();
+	bool bExist[3] = {};
+	for (int i = 0; i < nDirs; i++)
+		bExist[i] = di->diffcode.exists(i) && !di->diffFileInfo[i].filename.get().empty();
+	bool bIsSameName = true;
+	int index = -1;
+	for (int i = 0; i < nDirs; i++)
+	{
+		if (bExist[i])
+		{
+			if (index == -1)
+				index = i;
+			else if (di->diffFileInfo[i].filename != di->diffFileInfo[index].filename)
+			{
+				bIsSameName = false;
+				break;
+			}
+		}
+	}
+	if (bIsSameName)
+		return item.name;
+	const auto name = [di](int i) { return sideString(di->diffFileInfo[i].filename.get()); };
+	if (nDirs < 3)
+		return name(0) + QLatin1Char('|') + name(1);
+	const QString none = QCoreApplication::translate("FolderCompareView", "<None>");
+	return (bExist[0] ? name(0) : none) + QLatin1Char('|')
+		+ (bExist[1] ? name(1) : none) + QLatin1Char('|')
+		+ (bExist[2] ? name(2) : none);
+}
+
+QString itemFolderText(const FolderCompareResult &result, const FolderCompareItem &item)
+{
+	const DIFFITEM *di = item.engineItem;
+	const CDiffContext *ctxt = result.context.get();
+	if (di == nullptr || ctxt == nullptr)
+		return item.folder;
+	const int nDirs = ctxt->GetCompareDirs();
+	QString paths[3];
+	bool same = true;
+	for (int i = 0; i < nDirs; ++i)
+	{
+		paths[i] = sideString(di->diffFileInfo[i].path.get());
+		// (compare_logical: without case)
+		same = same && paths[i].compare(paths[0], Qt::CaseInsensitive) == 0;
+	}
+	if (same)
+		return item.folder;
+	QStringList joined;
+	for (int i = 0; i < nDirs; ++i)
+		joined.append(paths[i].isEmpty() ? QStringLiteral("./") : paths[i]);
+	return joined.join(QLatin1Char('|'));
+}
+
+int renameMoveGroup(const FolderCompareItem &item)
+{
+	return item.engineItem != nullptr ? item.engineItem->renameMoveGroupId : -1;
+}
+
+QString renamedMovedText(const FolderCompareResult &result, const FolderCompareItem &item)
+{
+	const DIFFITEM *di = item.engineItem;
+	const CDiffContext *ctxt = result.context.get();
+	if (di == nullptr || ctxt == nullptr || !ctxt->m_pRenameMoveDetection
+		|| di->renameMoveGroupId == -1)
+		return {};
+	const RenameMoveDetection &detection = *ctxt->m_pRenameMoveDetection;
+	const int nDirs = ctxt->GetCompareDirs();
+	bool moved = false;
+	bool renamed = false;
+	detection.CheckMovedOrRenamed(*ctxt, *di, moved, renamed);
+	QString label;
+	if (renamed && !moved)
+		label = QCoreApplication::translate("FolderCompareView", "Renamed");
+	else if (moved && !renamed)
+		label = QCoreApplication::translate("FolderCompareView", "Moved");
+	else
+		label = QCoreApplication::translate("FolderCompareView", "Renamed/Moved");
+	QStringList files;
+	for (int side = 0; side < nDirs; ++side)
+	{
+		const std::vector<const DIFFITEM *> sideItems = detection.GetRenameMoveGroupItemsForSide(*di, side);
+		if (sideItems.empty() || sideItems.size() > 1)
+			files.append(QCoreApplication::translate("FolderCompareView", "(%1 items)")
+				.arg(sideItems.size()));
+		else
+			files.append(sideString(sideItems.front()->diffFileInfo[side].GetFile()));
+	}
+	return QCoreApplication::translate("FolderCompareView", "%1 (set %2): ")
+		.arg(label).arg(di->renameMoveGroupId + 1) + files.join(QStringLiteral(" | "));
+}
+
+bool itemPathsDiffer(const FolderCompareItem &item)
+{
+	return item.engineItem != nullptr
+		&& (item.engineItem->diffcode.diffcode & DIFFCODE::PATHMISMATCH) != 0;
+}
+
+QList<QStringList> renamedMovedSidePaths(const FolderCompareResult &result,
+	const FolderCompareItem &item)
+{
+	QList<QStringList> sides;
+	const DIFFITEM *di = item.engineItem;
+	const CDiffContext *ctxt = result.context.get();
+	if (di == nullptr || ctxt == nullptr || !ctxt->m_pRenameMoveDetection)
+		return sides;
+	for (int side = 0; side < ctxt->GetCompareDirs(); ++side)
+	{
+		QStringList paths;
+		for (const DIFFITEM *other : ctxt->m_pRenameMoveDetection->GetRenameMoveGroupItemsForSide(*di, side))
+		{
+			PathContext files;
+			ctxt->GetComparePaths(*other, files);
+			paths.append(sideString(files[side]));
+		}
+		sides.append(paths);
+	}
+	return sides;
+}
+
+void removeFromRenameMoveGroup(const FolderCompareResult &result, const FolderCompareItem &item)
+{
+	CDiffContext *ctxt = result.context.get();
+	if (item.engineItem != nullptr && ctxt != nullptr && ctxt->m_pRenameMoveDetection
+		&& item.engineItem->renameMoveGroupId != -1)
+		ctxt->m_pRenameMoveDetection->RemoveItemFromGroup(item.engineItem);
 }
 
 } // namespace lm

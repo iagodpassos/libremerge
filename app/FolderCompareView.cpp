@@ -120,6 +120,8 @@ enum ItemRole
 	RoleImage,      ///< the lm::DiffImage the row shows, for the report
 	RoleExprDiff,   ///< different by the additional comparison conditions;
 	                ///  kept across row updates, like the engine's flag
+	RoleRenameMoveGroup, ///< the set of renamed or moved items the row is
+	                ///  in, -1 for none: the Result column sorts by it
 };
 
 /** A row of the list. The ".." row (CDirView's special item) heads it
@@ -138,6 +140,18 @@ public:
 			const bool ascending = tree == nullptr
 				|| tree->header()->sortIndicatorOrder() == Qt::AscendingOrder;
 			return parent == ascending;
+		}
+		// ColStatusSort: by the set of renamed or moved items first, the
+		// items in none ahead
+		const QTreeWidget *tree = treeWidget();
+		if (tree != nullptr && tree->sortColumn() == ColResult)
+		{
+			const auto group = [](const QTreeWidgetItem &row) {
+				const QVariant value = row.data(0, RoleRenameMoveGroup);
+				return value.isValid() ? value.toInt() : -1;
+			};
+			if (group(*this) != group(other))
+				return group(*this) < group(other);
 		}
 		return QTreeWidgetItem::operator<(other);
 	}
@@ -350,8 +364,24 @@ void FolderCompareView::setRowCategory(QTreeWidgetItem *row,
 		row->data(0, RoleFileType).toInt());
 	const QString expression = row->data(0, RoleExprDiff).toBool()
 		? m_result.additionalCondition : QString();
-	const QString text = categoryText(category, type, isDir, expression)
+	QString text = categoryText(category, type, isDir, expression)
 		+ threeWayText(threeWay);
+	// ColStatusGet: after an error, an abort or a skip, an item the rename
+	// and move detection matched says so, with the item of each side; one
+	// a move was merged into says that its paths differ
+	const lm::FolderCompareItem *item = resultItem(row);
+	int group = -1;
+	if (item != nullptr)
+	{
+		group = lm::renameMoveGroup(*item);
+		if (group != -1 && category != lm::FolderCompareItem::Error
+			&& category != lm::FolderCompareItem::Aborted
+			&& category != lm::FolderCompareItem::Skipped)
+			text = lm::renamedMovedText(m_result, *item);
+		if (lm::itemPathsDiffer(*item))
+			text += tr(" (paths differ)");
+	}
+	row->setData(0, RoleRenameMoveGroup, group);
 	// (nothing for a folder with no result, as a comparison without the
 	// subfolders leaves them)
 	row->setText(ColResult, isDir && !text.isEmpty()
@@ -376,8 +406,8 @@ void FolderCompareView::setRowCategory(QTreeWidgetItem *row,
 void FolderCompareView::fillRow(QTreeWidgetItem *row,
 	const lm::FolderCompareItem &item)
 {
-	row->setText(ColName, item.name);
-	row->setText(ColFolder, item.folder);
+	row->setText(ColName, lm::itemNameText(m_result, item));
+	row->setText(ColFolder, lm::itemFolderText(m_result, item));
 	for (int i = 0; i < m_sides; ++i)
 	{
 		row->setText(colSize(i), sizeText(item.size[i]));
@@ -953,6 +983,11 @@ void FolderCompareView::populate(const lm::FolderCompareResult &result)
 	// painting its native focus treatment over the themed filter field)
 	m_tree->setFocus();
 	updateStatusLine();
+	// OnUpdateUIMessage: in the tree, a moved item merged into another's
+	// row sits in that one's folder; the list can go flat instead
+	if (m_recursive && m_actTreeMode->isChecked() && m_result.mergedMovedItems
+		&& lm::askSwitchFlatMode(this))
+		m_actTreeMode->setChecked(false);
 }
 
 void FolderCompareView::updateStatusLine()
@@ -1018,6 +1053,27 @@ void FolderCompareView::buildContextMenu(QMenu *menu)
 		compare->setObjectName(QStringLiteral("compareSelection"));
 		compare->setEnabled(itemsComparable(SelectionNormal) || itemsComparableIndividually());
 		connect(compare, &QAction::triggered, this, [this]() { compareSelection(); });
+	}
+	// then, when every selected item (up to the first folder, as upstream
+	// looks) is in a set of renamed or moved items, the comparisons with
+	// the items of its set
+	{
+		const QList<QTreeWidgetItem *> rows = selectedResultRows();
+		bool movedRenamed = !rows.isEmpty();
+		for (QTreeWidgetItem *row : rows)
+		{
+			const lm::FolderCompareItem *item = resultItem(row);
+			if (item == nullptr || lm::renameMoveGroup(*item) == -1)
+				movedRenamed = false;
+			if (!row->data(0, RoleIsFile).toBool())
+				break;
+		}
+		if (movedRenamed)
+		{
+			QAction *withMoved = menu->addAction(tr("Compar&e with Renamed/Moved Items"));
+			withMoved->setObjectName(QStringLiteral("compareWithRenamedMoved"));
+			connect(withMoved, &QAction::triggered, this, [this]() { compareWithRenamedMoved(); });
+		}
 	}
 	// and two items' sides of choice; three-way, upstream's "Right" of
 	// these items would be the middle folder, and they are left out
@@ -1696,6 +1752,10 @@ void FolderCompareView::rebuildRows()
 
 	m_tree->setSortingEnabled(false);
 	QHash<QString, QTreeWidgetItem *> folderNodes;
+	// the rows of the folder items, by their place: an item goes in its
+	// folder's row as the engine has it in that folder, which a merged
+	// rename or move gives a name or a place of one side only
+	QHash<int, QTreeWidgetItem *> folderRows;
 	for (int place = 0; place < m_result.items.size(); ++place)
 	{
 		// what a delete took from every side is gone, and what was in it
@@ -1718,19 +1778,24 @@ void FolderCompareView::rebuildRows()
 				row = folderNodes.value(relPath); // placeholder made earlier
 			if (row == nullptr)
 			{
-				QTreeWidgetItem *parent = folderNode(item.folder, folderNodes);
+				QTreeWidgetItem *parent = folderRows.value(item.parent);
+				if (parent == nullptr)
+					parent = folderNode(item.folder, folderNodes);
 				row = parent != nullptr
 					? new FolderRow(parent) : new FolderRow(m_tree);
 			}
 			if (item.isDir)
+			{
 				folderNodes.insert(relPath, row);
+				folderRows.insert(place, row);
+			}
 		}
 		else
 		{
 			row = new FolderRow(m_tree);
 		}
-		fillRow(row, item);
 		row->setData(0, RoleItemIndex, place);
+		fillRow(row, item);
 	}
 	// without the subfolders, ".." goes up to the parent folders, when
 	// they are there, and is there disabled at an archive's root
@@ -1894,6 +1959,8 @@ void FolderCompareView::updateRowFromDisk(QTreeWidgetItem *row)
 			item->removed = true;
 			lm::updateEngineItem(m_result, *item, exists,
 				lm::FolderCompareItem::NotCompared);
+			// (gone from the list: out of its set, as upstream's item)
+			lm::removeFromRenameMoveGroup(m_result, *item);
 		}
 		adjustCategoryCounters(oldCategory, lm::FolderCompareItem::NotCompared);
 		++m_rowsRemoved;
@@ -1928,12 +1995,15 @@ void FolderCompareView::updateRowFromDisk(QTreeWidgetItem *row)
 	{
 		category = lm::FolderCompareItem::NotCompared;
 	}
-	setRowCategory(row, category, lm::FolderCompareItem::NoInfo, isDir);
+	// (the engine's item first: the name and the set's text go by which
+	// sides it is on)
 	if (item != nullptr)
 	{
 		item->category = category;
 		lm::updateEngineItem(m_result, *item, exists, category);
+		row->setText(ColName, lm::itemNameText(m_result, *item));
 	}
+	setRowCategory(row, category, lm::FolderCompareItem::NoInfo, isDir);
 	adjustCategoryCounters(oldCategory, category);
 	updateStatusLine();
 }
@@ -2013,6 +2083,7 @@ void FolderCompareView::copyRows(const QList<QTreeWidgetItem *> &rows,
 	if (failures > 0)
 		lm::warning(this, tr("LibreMerge"),
 			tr("%n item(s) could not be copied.", nullptr, failures));
+	refreshRenameMoveRows();
 	updateActions();
 }
 
@@ -2102,6 +2173,7 @@ void FolderCompareView::copyRowsTo(const QList<QTreeWidgetItem *> &rows,
 	if (failures > 0)
 		lm::warning(this, tr("LibreMerge"),
 			tr("%n item(s) could not be copied.", nullptr, failures));
+	refreshRenameMoveRows();
 	updateActions();
 }
 
@@ -2154,6 +2226,7 @@ void FolderCompareView::deleteRows(const QList<QTreeWidgetItem *> &rows,
 		lm::warning(this, tr("LibreMerge"), trash
 			? tr("%n item(s) could not be moved to the Trash.", nullptr, failures)
 			: tr("%n item(s) could not be deleted.", nullptr, failures));
+	refreshRenameMoveRows();
 	updateActions();
 }
 
@@ -2447,6 +2520,75 @@ void FolderCompareView::openSelection(SelectionType type)
 	for (int side = 0; side < 3; ++side)
 		paths.append(intendedSidePath(bySide[side] != nullptr ? bySide[side] : rows[side], side));
 	emit openFileComparison3Requested(paths);
+}
+
+/** OnMergeCompareWithRenamedMoved: for each selected item, every pairing
+    of the items its set has on each side, each opened; a side with none
+    is an empty pane, and is left out for folders. */
+void FolderCompareView::compareWithRenamedMoved()
+{
+	QList<QStringList> openings;
+	QList<bool> folders;
+	for (QTreeWidgetItem *row : selectedResultRows())
+	{
+		const lm::FolderCompareItem *item = resultItem(row);
+		if (item == nullptr)
+			continue;
+		QList<QStringList> sides = lm::renamedMovedSidePaths(m_result, *item);
+		if (sides.size() != m_sides)
+			continue;
+		for (QStringList &paths : sides)
+			if (paths.isEmpty())
+				paths.append(QString()); // GetEmptyItem
+		const bool isDir = item->isDir;
+		const auto add = [&openings, &folders, isDir](QStringList chosen) {
+			if (isDir)
+				chosen.removeAll(QString());
+			openings.append(chosen);
+			folders.append(isDir);
+		};
+		for (const QString &first : sides.at(0))
+			for (const QString &second : sides.at(1))
+			{
+				if (m_sides == 2)
+					add({ first, second });
+				else
+					for (const QString &third : sides.at(2))
+						add({ first, second, third });
+			}
+	}
+	for (int i = 0; i < openings.size(); ++i)
+	{
+		const QStringList &paths = openings.at(i);
+		if (folders.at(i))
+			emit openFolderComparisonRequested(paths);
+		else if (paths.size() == 3)
+			emit openFileComparison3Requested(paths);
+		else
+			emit openFileComparisonRequested(paths.at(0), paths.at(1));
+	}
+}
+
+/** The rows of the sets of renamed and moved items say again what is in
+    their sets, as a copy or a delete changes them (upstream's list draws
+    them anew). */
+void FolderCompareView::refreshRenameMoveRows()
+{
+	if (!m_result.context || !m_result.context->m_pRenameMoveDetection)
+		return;
+	for (QTreeWidgetItemIterator it(m_tree); *it != nullptr; ++it)
+	{
+		QTreeWidgetItem *row = *it;
+		const lm::FolderCompareItem *item = resultItem(row);
+		const QVariant group = row->data(0, RoleRenameMoveGroup);
+		if (item == nullptr || ((!group.isValid() || group.toInt() == -1)
+				&& lm::renameMoveGroup(*item) == -1))
+			continue;
+		setRowCategory(row,
+			static_cast<lm::FolderCompareItem::Category>(row->data(0, RoleCategory).toInt()),
+			static_cast<lm::FolderCompareItem::ThreeWayInfo>(row->data(0, RoleThreeWay).toInt()),
+			!row->data(0, RoleIsFile).toBool());
+	}
 }
 
 void FolderCompareView::compareSelection()

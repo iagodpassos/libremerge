@@ -543,6 +543,14 @@ Tree-sitter hosts its queries are written for are corrected (marked
   canonicalized with `paths::ToWindowsPath` — `.flt` regexes use `\\` as
   the separator and existing filters keep working unchanged
 
+**Upstream slips corrected in vendored files** (marked `LibreMerge:` in
+the code):
+- `RenameMoveDetection::RemoveItemFromGroup`: of the items in a folder
+  taken out of its set of renamed or moved items, those in no set
+  (`renameMoveGroupId` -1) are passed over; upstream indexes the sets
+  with -1 for them, so removing a renamed folder that holds such items
+  read before the start of the list.
+
 **Test-suite adaptations** are listed in the commit history; the most
 notable is that upstream `paths_test.cpp` (Windows path semantics) is
 compiled only on Windows, with `paths_posix_test.cpp` covering the POSIX

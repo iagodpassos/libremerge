@@ -72,6 +72,10 @@ void showError(QWidget *parent, const QString &text);
     tests the question sink answers. */
 bool askWarning(QWidget *parent, const QString &text);
 
+/** CDirView's question as a folder comparison ends in the tree with
+    moved items merged (IDS_SWITCH_FLAT_MODE): show the list flat? "Don't
+    ask this question again" keeps the answer. */
+bool askSwitchFlatMode(QWidget *parent);
 /** CMergeDoc::CheckFileChanged's question: another application changed a
     compared file since it was loaded, reload it? "Don't ask this question
     again" keeps the answer, so Yes reloads silently from then on. */

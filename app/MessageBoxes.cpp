@@ -15,6 +15,7 @@ namespace
 
 const QString kGroup = QStringLiteral("MessageBoxes/");
 const QString kCreatePairFolder = QStringLiteral("CreatePairFolder"); // IDS_CREATE_PAIR_FOLDER
+const QString kSwitchFlatMode = QStringLiteral("SwitchFlatMode"); // IDS_SWITCH_FLAT_MODE
 const QString kFilesSame = QStringLiteral("FilesSame");         // IDS_FILESSAME
 const QString kFileToItself = QStringLiteral("FileToItself");   // IDS_FILE_TO_ITSELF
 const QString kNumReplaced = QStringLiteral("NumReplaced");     // IDS_NUM_REPLACED
@@ -97,6 +98,14 @@ QString createPairFolderText()
 {
 	return QCoreApplication::translate("MessageBoxes",
 		"Create matching folder:\n%1\non the other side and open?");
+}
+
+QString switchFlatModeText()
+{
+	return QCoreApplication::translate("MessageBoxes",
+		"Some moved items have been merged.\n"
+		"In Tree Mode, these items may appear in positions that do not reflect the actual folder structure, which can be confusing.\n"
+		"Switch to Flat Mode?");
 }
 
 QString fileChangedRescanText()
@@ -245,6 +254,7 @@ QList<HideableMessage> hideableMessages()
 	// WinMerge's order (PropMessageBoxes.cpp)
 	return {
 		{ kCreatePairFolder, createPairFolderText(), { AnswerYes, AnswerNo } },
+		{ kSwitchFlatMode, switchFlatModeText(), { AnswerYes, AnswerNo } },
 		{ kFilesSame, filesSameText(), { AnswerOk } },
 		{ kFileToItself, fileToItselfText(), { AnswerOk } },
 		{ kNumReplaced, numReplacedText(), { AnswerOk } },
@@ -392,6 +402,11 @@ void showError(QWidget *parent, const QString &text)
 bool askWarning(QWidget *parent, const QString &text)
 {
 	return askYesNo(parent, text);
+}
+
+bool askSwitchFlatMode(QWidget *parent)
+{
+	return askYesNo(parent, switchFlatModeText(), kSwitchFlatMode);
 }
 
 bool askReloadChangedFile(QWidget *parent, const QString &path)

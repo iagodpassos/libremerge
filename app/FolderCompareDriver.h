@@ -92,6 +92,10 @@ struct FolderCompareResult
 	/** The additional comparison conditions the comparison went by, by
 	    their name if they have one (ColStatusGet's text for them). */
 	QString additionalCondition;
+	/** Items moved to another folder were merged into one row each
+	    (RenameMoveDetection::HasMergedMovedItems): in the tree they sit
+	    in the folder of one side only. */
+	bool mergedMovedItems = false;
 	/** The engine's comparison, kept for what asks about its items once it
 	    has run: the display filter (CDirDoc keeps its CDiffContext for the
 	    life of the folder window the same way). */
@@ -122,6 +126,31 @@ private:
 	std::atomic<bool> m_abort{false};
 	std::unique_ptr<CompareStats> m_stats;
 };
+
+/** ColFileNameGet: the item's name, or the sides' names joined by "|"
+    when they are not the same (a rename merged into it, a name in another
+    case), "<None>" for a side a 3-way item is not on. */
+QString itemNameText(const FolderCompareResult &result, const FolderCompareItem &item);
+/** ColPathGet: the item's folder, or every side's joined by "|" when they
+    are not the same (a move merged into it), "./" for the top. */
+QString itemFolderText(const FolderCompareResult &result, const FolderCompareItem &item);
+/** The item's set of renamed or moved items (DIFFITEM's renameMoveGroupId),
+    -1 when it is in none. */
+int renameMoveGroup(const FolderCompareItem &item);
+/** ColStatusGetRenamedMoved: "Renamed (set 1): a.txt | b.txt", with the
+    item of each side, or how many a side has; empty for an item in no
+    set. */
+QString renamedMovedText(const FolderCompareResult &result, const FolderCompareItem &item);
+/** A move was merged into the item or into a folder it is in
+    (DIFFCODE::PATHMISMATCH): its paths differ from side to side. */
+bool itemPathsDiffer(const FolderCompareItem &item);
+/** The paths of each side's items of the item's set, for "Compare with
+    Renamed/Moved Items" (an empty one for a side with none). */
+QList<QStringList> renamedMovedSidePaths(const FolderCompareResult &result,
+	const FolderCompareItem &item);
+/** Take an item out of its set when it is gone from every side
+    (RemoveItemFromGroup): what is left of the set alone is in none. */
+void removeFromRenameMoveGroup(const FolderCompareResult &result, const FolderCompareItem &item);
 
 /** The category the engine's result code of an item gives it (WinMerge's
     ColStatusGet ladder), for tests. */

@@ -22,6 +22,7 @@ class QMenu;
 class QPushButton;
 class QRadioButton;
 class QStackedWidget;
+class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 class SyntaxColors;
@@ -161,8 +162,9 @@ public:
 	bool cancelEnabledForTest() const;
 	/** The Editor > Syntax list (for tests). */
 	lm::SubeditList *syntaxListForTest() const { return m_syntaxList; }
-	/** Who picks from the "=" menu of Compare > Folder's additional
-	    conditions instead of the user, or the user again (tests). */
+	/** Who picks from the "=" menus of Compare > Folder (the additional
+	    conditions' and the rename/move keys') instead of the user, or the
+	    user again (tests). */
 	static void setConditionMenuAnswerForTest(std::function<QAction *(QMenu *)> answer);
 
 protected:
@@ -280,10 +282,15 @@ private:
 	QLineEdit *m_editBinaryLimit = nullptr;
 	QLineEdit *m_editCompareThreads = nullptr;
 	FileFilterCombo *m_cmbAdditionalCondition = nullptr;
+	QComboBox *m_cmbRenameMoveDetection = nullptr;
+	FileFilterCombo *m_cmbRenameMoveKey = nullptr;
+	QToolButton *m_btnRenameMoveKeyMenu = nullptr;
+	QComboBox *m_cmbRenameMoveMergeMode = nullptr;
 	/** OPT_CMP_COMPARE_THREADS as read (m_nCompareThreadsPrev). */
 	int m_compareThreadsRead = -1;
 	void updateFolderControls();
 	void showAdditionalConditionMenu(QWidget *button);
+	void showRenameMoveKeyMenu(QWidget *button);
 	// Editor > General
 	QCheckBox *m_chkHiliteSyntax = nullptr;
 	QComboBox *m_cmbHiliteSyntaxMode = nullptr;

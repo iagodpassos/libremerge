@@ -892,6 +892,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestFolderOptionsOpt(QStringLiteral("selftest-folder-options"),
 		QStringLiteral("Exercise Options > Compare > Folder: its page, and what its options do to a folder comparison (for testing)"));
 	parser.addOption(selftestFolderOptionsOpt);
+	QCommandLineOption selftestFolderRenameMoveOpt(QStringLiteral("selftest-folder-rename-move"),
+		QStringLiteral("Find renamed and moved items in a folder comparison: Options, the list, the comparisons with them (for testing)"));
+	parser.addOption(selftestFolderRenameMoveOpt);
 	QCommandLineOption selftestImageMultipageOpt(QStringLiteral("selftest-image-multipage"),
 		QStringLiteral("Write, compare, edit and save back an animated GIF and a multi-page TIFF (for testing)"));
 	parser.addOption(selftestImageMultipageOpt);
@@ -3448,7 +3451,8 @@ int main(int argc, char *argv[])
 			shown.clear();
 			dialog.resetMessageBoxesForTest();
 			// WinMerge's order: the folder window's question about a folder
-			// on one side (IDS_CREATE_PAIR_FOLDER), the four answers kept
+			// on one side (IDS_CREATE_PAIR_FOLDER), its question about the
+			// merged moved items in the tree (IDS_SWITCH_FLAT_MODE), the four answers kept
 			// since 0.9.x, the one after a failed backup
 			// (IDS_BACKUP_FAILED_PROMPT), the question about files whose
 			// lines end otherwise (IDS_SUGGEST_IGNOREEOL) and the one before
@@ -3456,8 +3460,8 @@ int main(int argc, char *argv[])
 			// question before a patch (IDS_ONLYDIFFITEMS_CONFIRM), the
 			// report dialog's (IDS_REPORT_FILEOVERWRITE) and the patch
 			// dialog's three
-			check(rows.size() == lm::hideableMessages().size() && rows.size() == 13
-				&& same == 1 && !rows.at(same).second && saved
+			check(rows.size() == lm::hideableMessages().size() && rows.size() == 14
+				&& same == 2 && !rows.at(same).second && saved
 				&& !lm::messageHidden(QStringLiteral("FilesSame"))
 				&& !dialog.messageBoxesForTest().at(same).second,
 				"Message Boxes page: hide, save and reset");
@@ -17775,6 +17779,400 @@ int main(int argc, char *argv[])
 			check(strict && tolerated && tooFar && resized,
 				"changed on disk: up to two seconds apart the same with the option, a new size not");
 		}
+		printf("ok: %d\n", ok);
+		return ok ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestFolderRenameMoveOpt))
+	{
+		// WinMerge's rename and move detection: Options > Compare > Folder's
+		// three rows (PropCompareFolder) and its keys' "=" menu
+		// (IDR_POPUP_RENAMEMOVE_MENU), the items it puts in sets
+		// (RenameMoveDetection::Detect), merges (Merge) and how the list
+		// shows them (DirViewColItems), "Compare with Renamed/Moved Items"
+		// and the question about the tree (IDS_SWITCH_FLAT_MODE)
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%s: %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [](const QString &path, const QByteArray &bytes)
+		{
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+		};
+		const auto waitFor = [](FolderCompareView &view)
+		{
+			for (int i = 0; i < 400 && view.isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+		};
+		COptionsMgr *mgr = GetOptionsMgr();
+		if (mgr == nullptr)
+			return 2;
+		lm::setMessageSinkForTest([](const QString &) {});
+		QStringList asked;
+		bool switchAnswer = false;
+		lm::setQuestionSinkForTest([&asked, &switchAnswer](const QString &text, bool *) {
+			asked.append(text);
+			return switchAnswer;
+		});
+
+		check(mgr->GetDefault<int>(OPT_CMP_RENAME_MOVE_DETECTION) == 0
+				&& mgr->GetDefault<String>(OPT_CMP_RENAME_MOVE_KEY).empty()
+				&& mgr->GetDefault<int>(OPT_CMP_RENAME_MOVE_MERGE_MODE) == 0,
+			"the defaults are OptionsInit's: no detection, no keys, nothing merged");
+
+		// --- the page ---
+		{
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::FolderPage);
+			auto *detection = page->findChild<QComboBox *>(QStringLiteral("renameMoveDetection"));
+			auto *key = page->findChild<FileFilterCombo *>(QStringLiteral("renameMoveKey"));
+			auto *keyMenu = page->findChild<QToolButton *>(QStringLiteral("renameMoveKeyMenu"));
+			auto *merge = page->findChild<QComboBox *>(QStringLiteral("renameMoveMergeMode"));
+			if (detection == nullptr || key == nullptr || keyMenu == nullptr || merge == nullptr)
+				return 2;
+			const bool shown = detection->count() == 3 && detection->currentIndex() == 0
+				&& merge->count() == 3 && merge->currentIndex() == 0 && key->currentText().isEmpty()
+				&& key->lineEdit()->placeholderText()
+					== OptionsDialog::tr("e.g. %1").arg(QStringLiteral("BaseName + \"|\" + Size"));
+			const bool off = !key->isEnabled() && !keyMenu->isEnabled() && !merge->isEnabled();
+			detection->setCurrentIndex(1);
+			const bool on = key->isEnabled() && keyMenu->isEnabled() && merge->isEnabled();
+			check(shown && off && on,
+				"the page: three choices each, the keys' example; keys and merging with a detection");
+
+			// the "=" menu, its submenus searched too
+			bool propertiesGrayed = false;
+			const auto pick = [&](const QString &text) {
+				OptionsDialog::setConditionMenuAnswerForTest([&propertiesGrayed, text](QMenu *menu) {
+					std::function<QAction *(QMenu *)> find = [&](QMenu *in) -> QAction * {
+						for (QAction *action : in->actions())
+						{
+							if (action->text() == OptionsDialog::tr("Additional &Properties..."))
+								propertiesGrayed = !action->isEnabled();
+							if (action->menu() != nullptr)
+							{
+								if (QAction *inside = find(action->menu()))
+									return inside;
+							}
+							else if (action->text() == text)
+								return action;
+						}
+						return nullptr;
+					};
+					return find(menu);
+				});
+				keyMenu->click();
+				return key->currentText();
+			};
+			const QString name = pick(OptionsDialog::tr("&Name"));
+			const QString sized = pick(OptionsDialog::tr("&Size"));
+			const QString cased = pick(OptionsDialog::tr("Match &case"));
+			const QString lowered = pick(OptionsDialog::tr("&Lowercase"));
+			const QString uncased = pick(OptionsDialog::tr("Match &case"));
+			const QString cleared = pick(OptionsDialog::tr("&Clear Keys"));
+			const QString replaced = pick(OptionsDialog::tr("Insert &replace() Function"));
+			const QString hashed = (pick(OptionsDialog::tr("&Clear Keys")),
+				pick(OptionsDialog::tr("&Hash (MD5)")));
+			OptionsDialog::setConditionMenuAnswerForTest({});
+			printf("  %s\n  %s\n  %s\n", qPrintable(sized), qPrintable(lowered), qPrintable(replaced));
+			check(name == QStringLiteral("Name")
+					&& sized == QStringLiteral("Name + \"|\" + Size")
+					&& cased == QStringLiteral("@cs Name + \"|\" + Size")
+					&& lowered == QStringLiteral("@cs toLower(Name + \"|\" + Size)")
+					&& uncased == QStringLiteral("toLower(Name + \"|\" + Size)")
+					&& cleared.isEmpty()
+					&& replaced == QStringLiteral("replace(Name, \"from\", \"to\")")
+					&& hashed == QStringLiteral("if(IsFolder, Name, prop(\"Hash.MD5\"))")
+					&& propertiesGrayed,
+				"the = menu: keys joined by |, Match case's directive kept in front, functions, cleared");
+			key->setEditText(QStringLiteral("Name +"));
+			key->checkNow();
+			const bool wrong = !key->errors().isEmpty();
+			key->setEditText(QStringLiteral("BaseName"));
+			key->checkNow();
+			check(wrong && key->errors().isEmpty(), "the keys are checked as typed");
+
+			detection->setCurrentIndex(2);
+			merge->setCurrentIndex(1);
+			dialog.saveForTest();
+			check(mgr->GetInt(OPT_CMP_RENAME_MOVE_DETECTION) == 2
+					&& mgr->GetString(OPT_CMP_RENAME_MOVE_KEY) == "BaseName"
+					&& mgr->GetInt(OPT_CMP_RENAME_MOVE_MERGE_MODE) == 1
+					&& QSettings().value(QStringLiteral("Files/RenameMoveKey"))
+						.toStringList().value(0) == QStringLiteral("BaseName"),
+				"saved, the keys in their history");
+		}
+		{
+			OptionsDialog dialog;
+			QWidget *page = dialog.pageForTest(OptionsDialog::FolderPage);
+			auto *detection = page->findChild<QComboBox *>(QStringLiteral("renameMoveDetection"));
+			auto *key = page->findChild<FileFilterCombo *>(QStringLiteral("renameMoveKey"));
+			auto *merge = page->findChild<QComboBox *>(QStringLiteral("renameMoveMergeMode"));
+			const bool read = detection->currentIndex() == 2 && merge->currentIndex() == 1
+				&& key->currentText() == QStringLiteral("BaseName") && key->isEnabled();
+			const QList<OptionsDialog::CategoryInfo> categories = dialog.categoriesForTest();
+			for (int i = 0; i < categories.size(); ++i)
+				if (categories.at(i).page == OptionsDialog::FolderPage)
+					dialog.selectCategoryForTest(i);
+			dialog.restoreDefaultsForTest();
+			check(read && detection->currentIndex() == 0 && merge->currentIndex() == 0
+					&& key->currentText().isEmpty() && !key->isEnabled() && !merge->isEnabled(),
+				"read back as saved; Defaults shows OptionsInit's");
+		}
+
+		// --- what they do to a comparison ---
+		using Item = lm::FolderCompareItem;
+		const QString left = dir.filePath(QStringLiteral("r/left"));
+		const QString right = dir.filePath(QStringLiteral("r/right"));
+		write(left + QStringLiteral("/a.txt"), "alpha\n");
+		write(right + QStringLiteral("/b.txt"), "alpha\n");
+		write(left + QStringLiteral("/same.txt"), "s\n");
+		write(right + QStringLiteral("/same.txt"), "s\n");
+		write(left + QStringLiteral("/lonely.txt"), "lonely\n");
+		write(right + QStringLiteral("/other.txt"), "other\n");
+		write(left + QStringLiteral("/sub1/m.txt"), "moved\n");
+		write(right + QStringLiteral("/sub2/m.txt"), "moved\n");
+		const auto options = [mgr](int detection, int merge,
+			const String &key = String("if(IsFolder, Name, prop(\"Hash.MD5\"))")) {
+			mgr->SaveOption(OPT_CMP_RENAME_MOVE_DETECTION, detection);
+			mgr->SaveOption(OPT_CMP_RENAME_MOVE_KEY, key);
+			mgr->SaveOption(OPT_CMP_RENAME_MOVE_MERGE_MODE, merge);
+		};
+		const auto itemOf = [](const FolderCompareView &view, const QString &name) -> const Item * {
+			for (const Item &item : view.resultForTest().items)
+				if (item.name == name && !item.removed)
+					return &item;
+			return nullptr;
+		};
+		const auto groupOf = [&itemOf](const FolderCompareView &view, const QString &name) {
+			const Item *item = itemOf(view, name);
+			return item != nullptr ? lm::renameMoveGroup(*item) : -2;
+		};
+		const auto viewText = [](const char *text) {
+			return QCoreApplication::translate("FolderCompareView", text);
+		};
+		const QString renamedAB = viewText("%1 (set %2): ")
+			.arg(viewText("Renamed")).arg(1) + QStringLiteral("a.txt | b.txt");
+		QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), false);
+		{
+			// no keys: nothing detected
+			options(1, 0, String());
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			check(groupOf(view, QStringLiteral("a.txt")) == -1
+					&& !view.resultForTest().context->m_pRenameMoveDetection,
+				"a detection without keys finds nothing");
+		}
+		{
+			// renames: the files of the same contents in a folder
+			options(1, 0);
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			printf("  %s\n", qPrintable(view.rowResultForTest(QStringLiteral("a.txt"))));
+			check(view.rowResultForTest(QStringLiteral("a.txt")) == renamedAB
+					&& view.rowResultForTest(QStringLiteral("b.txt")) == renamedAB
+					&& groupOf(view, QStringLiteral("a.txt")) == 0
+					&& groupOf(view, QStringLiteral("lonely.txt")) == -1
+					&& groupOf(view, QStringLiteral("same.txt")) == -1
+					&& groupOf(view, QStringLiteral("m.txt")) == -1,
+				"Detect renames: a.txt and b.txt by their hash, not the moved m.txt");
+		}
+		{
+			// and moves: m.txt from sub1 to sub2
+			options(2, 0);
+			FolderCompareView view;
+			QStringList opened;
+			QObject::connect(&view, &FolderCompareView::openFileComparisonRequested,
+				[&opened](const QString &l, const QString &r) { opened.append(l + QStringLiteral(" | ") + r); });
+			view.start({ left, right });
+			waitFor(view);
+			const QString moved = viewText("%1 (set %2): ").arg(viewText("Moved")).arg(2)
+				+ QStringLiteral("sub1/m.txt | sub2/m.txt");
+			printf("  %s\n", qPrintable(view.rowResultForTest(QStringLiteral("m.txt"))));
+			check(view.rowResultForTest(QStringLiteral("a.txt")) == renamedAB
+					&& view.rowResultForTest(QStringLiteral("m.txt")) == moved
+					&& groupOf(view, QStringLiteral("m.txt")) == 1,
+				"Detect renames and moves: m.txt in another folder too");
+
+			// the Result column goes by the sets first
+			QTreeWidget *tree = view.treeForTest();
+			tree->sortItems(2, Qt::AscendingOrder);
+			QStringList order;
+			for (int i = 0; i < tree->topLevelItemCount(); ++i)
+			{
+				const QString text = tree->topLevelItem(i)->text(2);
+				if (text == renamedAB)
+					order.append(QStringLiteral("1"));
+				else if (text == moved)
+					order.append(QStringLiteral("2"));
+				else
+					order.append(QStringLiteral("0"));
+			}
+			printf("  %s\n", qPrintable(order.join(QString())));
+			QStringList sortedOrder = order;
+			std::sort(sortedOrder.begin(), sortedOrder.end());
+			check(order == sortedOrder && order.count(QStringLiteral("1")) == 2
+					&& order.count(QStringLiteral("2")) == 2,
+				"sorted by Result: the items in no set, then set 1, then set 2");
+
+			// Compare with Renamed/Moved Items: there for the items in a set
+			const auto present = [&view]() {
+				QMenu menu;
+				view.buildContextMenuForTest(&menu);
+				return menu.findChild<QAction *>(QStringLiteral("compareWithRenamedMoved")) != nullptr;
+			};
+			view.selectRowsForTest({ QStringLiteral("same.txt") });
+			const bool notForSame = !present();
+			view.selectRowsForTest({ QStringLiteral("a.txt"), QStringLiteral("same.txt") });
+			const bool notForMixed = !present();
+			view.selectRowsForTest({ QStringLiteral("a.txt") });
+			QMenu menu;
+			view.buildContextMenuForTest(&menu);
+			QAction *withMoved = menu.findChild<QAction *>(QStringLiteral("compareWithRenamedMoved"));
+			if (withMoved != nullptr)
+				withMoved->trigger();
+			view.selectRowsForTest({ QStringLiteral("m.txt") });
+			QMenu menu2;
+			view.buildContextMenuForTest(&menu2);
+			if (QAction *again = menu2.findChild<QAction *>(QStringLiteral("compareWithRenamedMoved")))
+				again->trigger();
+			printf("  %s\n", qPrintable(opened.join(QStringLiteral("; "))));
+			check(notForSame && notForMixed && withMoved != nullptr
+					&& withMoved->text() == FolderCompareView::tr("Compar&e with Renamed/Moved Items")
+					&& opened == QStringList{
+						left + QStringLiteral("/a.txt | ") + right + QStringLiteral("/b.txt"),
+						left + QStringLiteral("/sub1/m.txt | ") + right + QStringLiteral("/sub2/m.txt") },
+				"Compare with Renamed/Moved Items: only for items in a set, each opened with its match");
+
+			// a delete takes the item out of its set; the other is then in none
+			const bool recycle = mgr->GetBool(OPT_USE_RECYCLE_BIN);
+			mgr->Set(OPT_USE_RECYCLE_BIN, false);
+			view.deleteRowForTest(QStringLiteral("b.txt"), { 1 });
+			mgr->Set(OPT_USE_RECYCLE_BIN, recycle);
+			printf("  %s\n", qPrintable(view.rowResultForTest(QStringLiteral("a.txt"))));
+			check(!QFileInfo::exists(right + QStringLiteral("/b.txt"))
+					&& view.rowForTest(QStringLiteral("b.txt")) == nullptr
+					&& groupOf(view, QStringLiteral("a.txt")) == -1
+					&& !view.rowResultForTest(QStringLiteral("a.txt")).startsWith(viewText("Renamed"))
+					&& view.rowResultForTest(QStringLiteral("m.txt")) == moved,
+				"a delete leaves the set: the other item is in none, the other set untouched");
+			write(right + QStringLiteral("/b.txt"), "alpha\n");
+		}
+		{
+			// Merge renames: a.txt and b.txt in one row
+			options(2, 1);
+			asked.clear();
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			QTreeWidgetItem *row = view.rowForTest(QStringLiteral("a.txt"));
+			const Item *item = itemOf(view, QStringLiteral("a.txt"));
+			check(row != nullptr && row->text(0) == QStringLiteral("a.txt|b.txt")
+					&& item != nullptr && item->category == Item::Identical
+					&& lm::renameMoveGroup(*item) == -1
+					&& view.rowForTest(QStringLiteral("b.txt")) == nullptr
+					&& groupOf(view, QStringLiteral("m.txt")) == 0
+					&& !view.resultForTest().mergedMovedItems && asked.isEmpty(),
+				"Merge renames: a.txt|b.txt compared as one, the moved m.txt kept apart");
+		}
+		{
+			// Merge renames and moves: m.txt too, its folders shown
+			options(2, 2);
+			asked.clear();
+			FolderCompareView view;
+			view.start({ left, right });
+			waitFor(view);
+			QTreeWidgetItem *row = view.rowForTest(QStringLiteral("m.txt"));
+			const Item *item = itemOf(view, QStringLiteral("m.txt"));
+			const QString result = view.rowResultForTest(QStringLiteral("m.txt"));
+			printf("  %s | %s\n", row != nullptr ? qPrintable(row->text(1)) : "-", qPrintable(result));
+			check(row != nullptr && row->text(0) == QStringLiteral("m.txt")
+					&& row->text(1) == QStringLiteral("sub1|sub2")
+					&& item != nullptr && item->category == Item::Identical
+					&& lm::itemPathsDiffer(*item)
+					&& result.endsWith(viewText(" (paths differ)"))
+					&& view.resultForTest().mergedMovedItems && asked.isEmpty(),
+				"Merge renames and moves: m.txt as one, sub1|sub2, its paths differ; flat, no question");
+		}
+		{
+			// in the tree, the question; No keeps the tree
+			QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+			const QString question = QCoreApplication::translate("MessageBoxes",
+				"Some moved items have been merged.\n"
+				"In Tree Mode, these items may appear in positions that do not reflect the actual folder structure, which can be confusing.\n"
+				"Switch to Flat Mode?");
+			asked.clear();
+			switchAnswer = false;
+			FolderCompareView kept;
+			kept.start({ left, right });
+			waitFor(kept);
+			QTreeWidgetItem *row = kept.rowForTest(QStringLiteral("m.txt"));
+			const bool tree = kept.treeForTest()->rootIsDecorated() && row != nullptr
+				&& row->parent() != nullptr && row->parent()->text(0) == QStringLiteral("sub1")
+				&& QSettings().value(QStringLiteral("FolderCompare/TreeView")).toBool();
+			const bool askedOnce = asked == QStringList{ question };
+			// Yes goes flat
+			asked.clear();
+			switchAnswer = true;
+			FolderCompareView flat;
+			flat.start({ left, right });
+			waitFor(flat);
+			check(tree && askedOnce && asked == QStringList{ question }
+					&& !flat.treeForTest()->rootIsDecorated()
+					&& !QSettings().value(QStringLiteral("FolderCompare/TreeView")).toBool()
+					&& lm::hideableMessages().size() > 1
+					&& lm::hideableMessages().at(1).key == QStringLiteral("SwitchFlatMode"),
+				"the tree with merged moves asks to go flat: No keeps the tree, Yes goes flat");
+			switchAnswer = false;
+		}
+		{
+			// a renamed folder merged: the scan has dir.new first, so dir.old's
+			// items go in its row; new.txt, of dir.new only, goes in the
+			// merged row too (by the engine's parent, not by its folder)
+			const QString leftDirs = dir.filePath(QStringLiteral("d/left"));
+			const QString rightDirs = dir.filePath(QStringLiteral("d/right"));
+			write(leftDirs + QStringLiteral("/dir.old/keep.txt"), "k\n");
+			write(rightDirs + QStringLiteral("/dir.new/keep.txt"), "k\n");
+			write(rightDirs + QStringLiteral("/dir.new/new.txt"), "n\n");
+			options(1, 1, String("BaseName"));
+			QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+			asked.clear();
+			FolderCompareView view;
+			view.start({ leftDirs, rightDirs });
+			waitFor(view);
+			QTreeWidgetItem *folder = view.rowForTest(QStringLiteral("dir.old"));
+			QTreeWidgetItem *added = view.rowForTest(QStringLiteral("new.txt"));
+			QTreeWidgetItem *kept = view.rowForTest(QStringLiteral("keep.txt"));
+			const Item *keptItem = itemOf(view, QStringLiteral("keep.txt"));
+			printf("  %s | %s\n", folder != nullptr ? qPrintable(folder->text(0)) : "-",
+				qPrintable(view.rowResultForTest(QStringLiteral("new.txt"))));
+			check(folder != nullptr && folder->text(0) == QStringLiteral("dir.old|dir.new")
+					&& added != nullptr && added->parent() == folder
+					&& kept != nullptr && kept->parent() == folder
+					&& keptItem != nullptr && keptItem->category == Item::Identical
+					&& view.rowForTest(QStringLiteral("dir.new")) == nullptr
+					&& kept->text(1) == QStringLiteral("dir.old|dir.new")
+					&& asked.isEmpty(),
+				"a renamed folder merged: one row, its items in it, not in a folder of one side");
+		}
+		options(0, 0, String());
+		QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+		lm::setQuestionSinkForTest({});
+		lm::setMessageSinkForTest({});
 		printf("ok: %d\n", ok);
 		return ok ? 0 : 1;
 	}
