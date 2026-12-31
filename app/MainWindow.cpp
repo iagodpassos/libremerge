@@ -1180,7 +1180,10 @@ MainWindow::MainWindow(QWidget *parent)
 
 	QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
 	m_helpMenu = helpMenu;
-	// The project's pages open in the browser, as in WinMerge.
+	// WinMerge's Release Notes opens the ReleaseNotes.html it installs.
+	// LibreMerge ships no local documentation, so it opens the GitHub
+	// Releases page in the browser. The other links are LibreMerge's own
+	// (WinMerge's Translations opens a page on its site).
 	addMenuAction(helpMenu, tr("LibreMerge on &GitHub"), QKeySequence(),
 		[]() { lm::openProjectPage(lm::projectPage()); })
 		->setObjectName(QStringLiteral("helpProjectPage"));
