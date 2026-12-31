@@ -3880,6 +3880,10 @@ Clique em Permitir para dá-la, ou escolha uma pasta acima dela.</translation>
         <translation>LibreMerge no &amp;GitHub</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>&amp;Notas de Lançamento</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translation>&amp;Relatar um Problema</translation>
     </message>

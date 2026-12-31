@@ -4243,6 +4243,10 @@ Klicken Sie auf Erlauben, um sie zu erteilen, oder wählen Sie einen übergeordn
         <translation>LibreMerge auf &amp;GitHub</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>&amp;Versionshinweise</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>&amp;Problem melden</translation>

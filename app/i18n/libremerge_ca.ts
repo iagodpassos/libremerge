@@ -4547,6 +4547,10 @@ Feu clic a Permet per a donar-lo, o trieu una carpeta que la contingui.</transla
         <translation>El LibreMerge a &amp;GitHub</translation>
     </message>
     <message>
+        <source>R&amp;elease Notes</source>
+        <translation>Notes de la v&amp;ersió</translation>
+    </message>
+    <message>
         <source>&amp;Report a Problem</source>
         <translatorcomment>LibreMerge&apos;s own text: not in WinMerge&apos;s catalog.</translatorcomment>
         <translation>&amp;Informa d&apos;un problema</translation>

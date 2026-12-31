@@ -23,6 +23,11 @@ QUrl projectPage()
 	return QUrl(QStringLiteral("https://github.com/iagodpassos/libremerge"));
 }
 
+QUrl projectReleasesPage()
+{
+	return QUrl(QStringLiteral("https://github.com/iagodpassos/libremerge/releases"));
+}
+
 QUrl projectIssuesPage()
 {
 	return QUrl(QStringLiteral("https://github.com/iagodpassos/libremerge/issues"));

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // LibreMerge: Qt application entry point.
 #include <functional>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ctime>
@@ -1828,18 +1829,23 @@ int main(int argc, char *argv[])
 				if (title->menu() != nullptr)
 					help = title->menu(); // the last of the bar
 			const QList<QAction *> items = help != nullptr ? help->actions() : QList<QAction *>();
-			const char *const names[] = { "helpProjectPage", "helpReportProblem", "helpTranslate" };
-			const QUrl pages[] = { lm::projectPage(), lm::projectIssuesPage(),
-				lm::projectTranslationsPage() };
+			const struct { const char *name; QUrl page; } links[] = {
+				{ "helpProjectPage", lm::projectPage() },
+				{ "helpReleaseNotes", lm::projectReleasesPage() },
+				{ "helpReportProblem", lm::projectIssuesPage() },
+				{ "helpTranslate", lm::projectTranslationsPage() }
+			};
+			constexpr int linkCount = std::size(links);
 			// (and, in the Mac App Store edition, its tips' item under them)
 			const int tips = lm::tipsAvailable() ? 1 : 0;
-			bool fine = items.size() == 5 + tips && items.at(3 + tips)->isSeparator()
-				&& items.at(4 + tips)->menuRole() == QAction::AboutRole
-				&& (tips == 0 || items.at(3)->objectName() == QLatin1String("helpSupport"));
+			const int separator = linkCount + tips;
+			bool fine = items.size() == separator + 2 && items.at(separator)->isSeparator()
+				&& items.at(separator + 1)->menuRole() == QAction::AboutRole
+				&& (tips == 0 || items.at(linkCount)->objectName() == QLatin1String("helpSupport"));
 			QSet<QChar> mnemonics;
-			for (int i = 0; fine && i < 5 + tips; ++i)
+			for (int i = 0; fine && i < items.size(); ++i)
 			{
-				if (i == 3 + tips)
+				if (i == separator)
 					continue;
 				// (one letter each, to pick the item from the keyboard)
 				const QString label = items.at(i)->text();
@@ -1849,19 +1855,20 @@ int main(int argc, char *argv[])
 				if (fine)
 					mnemonics.insert(label.at(mark + 1).toLower());
 			}
-			for (int i = 0; fine && i < 3; ++i)
+			for (int i = 0; fine && i < linkCount; ++i)
 			{
 				QAction *item = items.at(i);
 				item->trigger();
-				fine = item->objectName() == QLatin1String(names[i])
+				fine = item->objectName() == QLatin1String(links[i].name)
 					&& item->menuRole() == QAction::NoRole
-					&& opened.size() == i + 1 && opened.last() == pages[i];
+					&& opened.size() == i + 1 && opened.last() == links[i].page;
 			}
-			check(fine, "Help: the project's page, its issues and the call for translators, above About");
+			check(fine, "Help: project, release notes, issues and translations above About");
 			if (!shots.isEmpty() && help != nullptr)
 				help->grab().save(QStringLiteral("%1/star-%2-help.png").arg(shots, language));
 			const QString home = QStringLiteral("https://github.com/iagodpassos/libremerge");
 			check(lm::projectPage() == QUrl(home)
+				&& lm::projectReleasesPage() == QUrl(home + QStringLiteral("/releases"))
 				&& lm::projectIssuesPage() == QUrl(home + QStringLiteral("/issues"))
 				&& lm::projectTranslationsPage().toString().startsWith(home + QStringLiteral("/issues/"))
 				&& AboutDialog::homepageUrl() == lm::projectPage(),
@@ -1871,8 +1878,8 @@ int main(int argc, char *argv[])
 		// --- the texts, in the catalog of the language in use ---
 		if (language != QStringLiteral("en"))
 		{
-			const char *const menu[] = { "LibreMerge on &GitHub", "&Report a Problem",
-				"Help &Translate" };
+			const char *const menu[] = { "LibreMerge on &GitHub", "R&elease Notes",
+				"&Report a Problem", "Help &Translate" };
 			const char *const strip[] = {
 				"Enjoying LibreMerge? A star on GitHub helps other people find the project.",
 				"Star on GitHub", "Close" };
@@ -12231,6 +12238,10 @@ int main(int argc, char *argv[])
 			lm::appMenuItemsForTest(QStringLiteral("*")).size() > 3;
 		if (installed)
 		{
+			const QString notes = lm::plainLabel(MainWindow::tr("R&elease Notes"));
+			const bool notesInHelp = lm::appMenuItemsForTest(helpTitle).contains(notes + QLatin1String("\t0"));
+			printf("release notes in the Help menu: %d\n", notesInHelp);
+			ok = ok && notesInHelp;
 			// the two menus by their names in the language in use (the
 			// German overlay, "Überlagerung", starts like its "About")
 			const QString imageTitle = lm::plainLabel(MainWindow::tr("&Image"));
@@ -12244,7 +12255,7 @@ int main(int argc, char *argv[])
 			ok = ok && overlayHome;
 		}
 		else
-			printf("window menus not installed (app not frontmost): Image menu check skipped\n");
+			printf("window menus not installed (app not frontmost): Help and Image checks skipped\n");
 		printf("ok: %d\n", ok);
 		return ok ? 0 : 1;
 #else
