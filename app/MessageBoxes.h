@@ -72,6 +72,17 @@ void showError(QWidget *parent, const QString &text);
     tests the question sink answers. */
 bool askWarning(QWidget *parent, const QString &text);
 
+/** CDirDoc::SaveModified's question as a folder comparison window that
+    is still comparing closes (IDS_CONFIRM_CLOSE_WINDOW_COMPARING): close
+    it? A plain Yes/No warning; an unattended run says it on the terminal
+    and closes. */
+bool askCloseComparingWindow(QWidget *parent);
+/** Its question as the window closes after a comparison of 30 seconds
+    or more (IDS_CONFIRM_CLOSE_WINDOW_LONG_COMPARISON). "Don't ask this
+    question again" keeps Yes only: a No, given now or kept by Options >
+    Message Boxes, cancels this close and is forgotten, so the next close
+    asks again. An unattended run says it on the terminal and closes. */
+bool askCloseLongComparisonWindow(QWidget *parent);
 /** CDirView's question as a folder comparison ends in the tree with
     moved items merged (IDS_SWITCH_FLAT_MODE): show the list flat? "Don't
     ask this question again" keeps the answer. */

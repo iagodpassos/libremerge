@@ -15,6 +15,8 @@ namespace
 
 const QString kGroup = QStringLiteral("MessageBoxes/");
 const QString kCreatePairFolder = QStringLiteral("CreatePairFolder"); // IDS_CREATE_PAIR_FOLDER
+const QString kConfirmCloseWindowLongComparison
+	= QStringLiteral("ConfirmCloseWindowLongComparison"); // IDS_CONFIRM_CLOSE_WINDOW_LONG_COMPARISON
 const QString kSwitchFlatMode = QStringLiteral("SwitchFlatMode"); // IDS_SWITCH_FLAT_MODE
 const QString kFilesSame = QStringLiteral("FilesSame");         // IDS_FILESSAME
 const QString kFileToItself = QStringLiteral("FileToItself");   // IDS_FILE_TO_ITSELF
@@ -98,6 +100,17 @@ QString createPairFolderText()
 {
 	return QCoreApplication::translate("MessageBoxes",
 		"Create matching folder:\n%1\non the other side and open?");
+}
+
+QString confirmCloseWindowComparingText()
+{
+	return QCoreApplication::translate("MessageBoxes", "Close the folder comparison window?");
+}
+
+QString confirmCloseWindowLongComparisonText()
+{
+	return QCoreApplication::translate("MessageBoxes",
+		"Close the folder comparison window, which took a long time?");
 }
 
 QString switchFlatModeText()
@@ -254,6 +267,8 @@ QList<HideableMessage> hideableMessages()
 	// WinMerge's order (PropMessageBoxes.cpp)
 	return {
 		{ kCreatePairFolder, createPairFolderText(), { AnswerYes, AnswerNo } },
+		{ kConfirmCloseWindowLongComparison, confirmCloseWindowLongComparisonText(),
+			{ AnswerYes, AnswerNo } },
 		{ kSwitchFlatMode, switchFlatModeText(), { AnswerYes, AnswerNo } },
 		{ kFilesSame, filesSameText(), { AnswerOk } },
 		{ kFileToItself, fileToItselfText(), { AnswerOk } },
@@ -402,6 +417,35 @@ void showError(QWidget *parent, const QString &text)
 bool askWarning(QWidget *parent, const QString &text)
 {
 	return askYesNo(parent, text);
+}
+
+bool askCloseComparingWindow(QWidget *parent)
+{
+	// an unattended run's box answers Cancel, which is not the No that
+	// keeps the window (CMergeApp::DoMessageBox)
+	if (unattended())
+	{
+		reportUnattended(confirmCloseWindowComparingText(), true);
+		return true;
+	}
+	return askYesNo(parent, confirmCloseWindowComparingText());
+}
+
+bool askCloseLongComparisonWindow(QWidget *parent)
+{
+	// as above, before any kept answer is looked at
+	if (unattended())
+	{
+		reportUnattended(confirmCloseWindowLongComparisonText(), true);
+		return true;
+	}
+	if (askYesNo(parent, confirmCloseWindowLongComparisonText(), kConfirmCloseWindowLongComparison))
+		return true;
+	// No cancels this close only: it is never kept, the one "Don't ask
+	// this question again" just stored or the Options page's
+	if (rememberedAnswer(kConfirmCloseWindowLongComparison) == AnswerNo)
+		setRememberedAnswer(kConfirmCloseWindowLongComparison, NoAnswer);
+	return false;
 }
 
 bool askSwitchFlatMode(QWidget *parent)

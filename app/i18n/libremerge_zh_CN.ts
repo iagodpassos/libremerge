@@ -4460,6 +4460,14 @@ Switch to Flat Mode?</source>
 是否要切换到扁平模式？</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>您即将关闭文件夹比较窗口。确定要关闭该窗口吗？</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>关闭文件夹比较窗口，这需要很长时间？</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?

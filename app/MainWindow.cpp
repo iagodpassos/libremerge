@@ -3464,6 +3464,17 @@ void MainWindow::closeEvent(QCloseEvent *event)
 		m_tabs->setCurrentIndex(i);
 		cancelled = !promptAndSaveIfNeeded(page, true);
 	}
+	// then the folder comparisons, as SaveAllModified comes to the folder
+	// documents after the others: one still running or one that took long
+	// asks, its tab in front
+	for (int i = 0; i < m_tabs->count() && !cancelled; ++i)
+	{
+		auto *folder = qobject_cast<FolderCompareView *>(m_tabs->widget(i));
+		if (folder == nullptr || !folder->asksOnClose())
+			continue;
+		m_tabs->setCurrentIndex(i);
+		cancelled = !folder->confirmClose();
+	}
 	m_askingToClose = false;
 	if (cancelled)
 	{
@@ -3558,6 +3569,16 @@ void MainWindow::closeTab(int index)
 	QWidget *page = m_tabs->widget(index);
 	if (!promptAndSaveIfNeeded(page, true))
 		return;
+	// a folder comparison still running, or one that took long, asks
+	// first (CDirDoc::SaveModified)
+	if (auto *folder = qobject_cast<FolderCompareView *>(page))
+	{
+		if (!folder->confirmClose())
+			return;
+		index = m_tabs->indexOf(page); // the question's loop may move it
+		if (index < 0)
+			return;
+	}
 	// MDI activates the window under the closing one in Z order, the
 	// comparison that was current before it, where QTabWidget would pick
 	// a neighbouring tab (issue #16). Switching before the removal spares

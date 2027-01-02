@@ -4781,6 +4781,14 @@ En el mode d&apos;arbre, aquests elements poden aparèixer en posicions que no r
 Voleu canviar al mode pla?</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>Esteu a punt de tancar la finestra que compara els directoris. Esteu segurs de tancar la finestra?</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>Esteu a punt de tancar la finestra de comparació de carpetes que ha trigat molt de temps. Esteu segur que voleu tancar la finestra?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?

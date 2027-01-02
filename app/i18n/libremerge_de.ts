@@ -4470,6 +4470,16 @@ Im Baummodus werden diese Elemente möglicherweise an Positionen angezeigt, die 
 In den Flachmodus wechseln?</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>Sie schließen gerade das Fenster, in dem Ordner verglichen werden. Möchten Sie das Fenster wirklich schließen?</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>Sie sind im Begriff ein Vergleichsfenster zu schließen, das mit einem erheblichen Zeitaufwand erstellt wurde.
+
+Möchten Sie wirklich fortfahren?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?

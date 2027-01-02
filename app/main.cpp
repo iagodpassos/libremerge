@@ -896,6 +896,9 @@ int main(int argc, char *argv[])
 	QCommandLineOption selftestFolderRenameMoveOpt(QStringLiteral("selftest-folder-rename-move"),
 		QStringLiteral("Find renamed and moved items in a folder comparison: Options, the list, the comparisons with them (for testing)"));
 	parser.addOption(selftestFolderRenameMoveOpt);
+	QCommandLineOption selftestFolderCloseOpt(QStringLiteral("selftest-folder-close"),
+		QStringLiteral("Close folder comparisons still running or that took long: the questions, their kept answer (for testing)"));
+	parser.addOption(selftestFolderCloseOpt);
 	QCommandLineOption selftestImageMultipageOpt(QStringLiteral("selftest-image-multipage"),
 		QStringLiteral("Write, compare, edit and save back an animated GIF and a multi-page TIFF (for testing)"));
 	parser.addOption(selftestImageMultipageOpt);
@@ -3458,8 +3461,10 @@ int main(int argc, char *argv[])
 			shown.clear();
 			dialog.resetMessageBoxesForTest();
 			// WinMerge's order: the folder window's question about a folder
-			// on one side (IDS_CREATE_PAIR_FOLDER), its question about the
-			// merged moved items in the tree (IDS_SWITCH_FLAT_MODE), the four answers kept
+			// on one side (IDS_CREATE_PAIR_FOLDER), the one as it closes
+			// after a long comparison (IDS_CONFIRM_CLOSE_WINDOW_LONG_COMPARISON),
+			// its question about the merged moved items in the tree
+			// (IDS_SWITCH_FLAT_MODE), the four answers kept
 			// since 0.9.x, the one after a failed backup
 			// (IDS_BACKUP_FAILED_PROMPT), the question about files whose
 			// lines end otherwise (IDS_SUGGEST_IGNOREEOL) and the one before
@@ -3467,8 +3472,8 @@ int main(int argc, char *argv[])
 			// question before a patch (IDS_ONLYDIFFITEMS_CONFIRM), the
 			// report dialog's (IDS_REPORT_FILEOVERWRITE) and the patch
 			// dialog's three
-			check(rows.size() == lm::hideableMessages().size() && rows.size() == 14
-				&& same == 2 && !rows.at(same).second && saved
+			check(rows.size() == lm::hideableMessages().size() && rows.size() == 15
+				&& same == 3 && !rows.at(same).second && saved
 				&& !lm::messageHidden(QStringLiteral("FilesSame"))
 				&& !dialog.messageBoxesForTest().at(same).second,
 				"Message Boxes page: hide, save and reset");
@@ -18145,8 +18150,8 @@ int main(int argc, char *argv[])
 			check(tree && askedOnce && asked == QStringList{ question }
 					&& !flat.treeForTest()->rootIsDecorated()
 					&& !QSettings().value(QStringLiteral("FolderCompare/TreeView")).toBool()
-					&& lm::hideableMessages().size() > 1
-					&& lm::hideableMessages().at(1).key == QStringLiteral("SwitchFlatMode"),
+					&& lm::hideableMessages().size() > 2
+					&& lm::hideableMessages().at(2).key == QStringLiteral("SwitchFlatMode"),
 				"the tree with merged moves asks to go flat: No keeps the tree, Yes goes flat");
 			switchAnswer = false;
 		}
@@ -18182,6 +18187,225 @@ int main(int argc, char *argv[])
 		}
 		options(0, 0, String());
 		QSettings().setValue(QStringLiteral("FolderCompare/TreeView"), true);
+		lm::setQuestionSinkForTest({});
+		lm::setMessageSinkForTest({});
+		printf("ok: %d\n", ok);
+		return ok ? 0 : 1;
+	}
+
+	if (parser.isSet(selftestFolderCloseOpt))
+	{
+		// CDirDoc::SaveModified's questions as a folder comparison's window
+		// closes: while it still compares (IDS_CONFIRM_CLOSE_WINDOW_COMPARING)
+		// and after a comparison of 30 seconds or more
+		// (IDS_CONFIRM_CLOSE_WINDOW_LONG_COMPARISON), whose "Don't ask this
+		// question again" keeps Yes only; the window's close asks them
+		// after the files' (SaveAllModified)
+		QTemporaryDir dir;
+		if (!dir.isValid())
+			return 2;
+		bool ok = true;
+		const auto check = [&ok](bool condition, const char *what)
+		{
+			printf("%s: %s\n", what, condition ? "ok" : "FAILED");
+			ok = ok && condition;
+		};
+		const auto write = [](const QString &path, const QByteArray &bytes)
+		{
+			QDir().mkpath(QFileInfo(path).path());
+			QFile f(path);
+			if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+				std::exit(2);
+			f.write(bytes);
+		};
+		const QStringList firstPair{ dir.filePath(QStringLiteral("left")), dir.filePath(QStringLiteral("right")) };
+		const QStringList secondPair{ dir.filePath(QStringLiteral("left2")), dir.filePath(QStringLiteral("right2")) };
+		for (const QStringList &pair : { firstPair, secondPair })
+		{
+			write(pair.at(0) + QStringLiteral("/a.txt"), "a\n");
+			write(pair.at(1) + QStringLiteral("/a.txt"), "b\n");
+		}
+		const QString comparing = QCoreApplication::translate("MessageBoxes",
+			"Close the folder comparison window?");
+		const QString tookLong = QCoreApplication::translate("MessageBoxes",
+			"Close the folder comparison window, which took a long time?");
+		const QString key = QStringLiteral("ConfirmCloseWindowLongComparison");
+		lm::resetHiddenMessages();
+		lm::setMessageSinkForTest([](const QString &) {});
+		QStringList asked;
+		QList<std::pair<bool, bool>> answers; // Yes, and "Don't ask this question again"
+		lm::setQuestionSinkForTest([&asked, &answers](const QString &text, bool *dontAsk) {
+			asked.append(text);
+			const std::pair<bool, bool> answer = answers.isEmpty()
+				? std::pair<bool, bool>{ false, false } : answers.takeFirst();
+			if (dontAsk != nullptr)
+				*dontAsk = answer.second;
+			return answer.first;
+		});
+		const auto waitFor = [](const QPointer<FolderCompareView> &view)
+		{
+			for (int i = 0; i < 400 && view && view->isComparingForTest(); ++i)
+			{
+				QThread::msleep(25);
+				QCoreApplication::processEvents();
+			}
+		};
+
+		MainWindow window;
+		window.show();
+		auto *tabs = window.findChild<QTabWidget *>();
+		if (tabs == nullptr)
+			return 2;
+		const auto open = [&window, tabs](const QStringList &pair) -> QPointer<FolderCompareView> {
+			window.openFolderComparison(pair.at(0), pair.at(1));
+			QCoreApplication::processEvents();
+			return qobject_cast<FolderCompareView *>(tabs->currentWidget());
+		};
+		const auto closeTab = [tabs](const QPointer<FolderCompareView> &view) {
+			emit tabs->tabCloseRequested(tabs->indexOf(view));
+			QCoreApplication::processEvents();
+		};
+		const auto opened = [&](const QStringList &pair, qint64 elapsed) {
+			QPointer<FolderCompareView> view = open(pair);
+			waitFor(view);
+			if (view)
+				view->setElapsedForTest(elapsed);
+			asked.clear();
+			answers.clear();
+			return view;
+		};
+
+		{
+			QPointer<FolderCompareView> view = open(firstPair);
+			waitFor(view);
+			asked.clear();
+			closeTab(view);
+			check(view.isNull() && asked.isEmpty() && tabs->count() == 0,
+				"a quick comparison closes without a question");
+			view = opened(firstPair, 29999);
+			closeTab(view);
+			check(view.isNull() && asked.isEmpty(), "29.999 seconds: no question yet");
+		}
+
+		// --- 30 seconds or more ---
+		{
+			QPointer<FolderCompareView> view = opened(firstPair, 30000);
+			answers = { { false, false } };
+			closeTab(view);
+			check(!view.isNull() && asked == QStringList{ tookLong } && tabs->count() == 1
+					&& lm::rememberedAnswer(key) == lm::NoAnswer,
+				"30 seconds: the question, No keeps the window");
+			asked.clear();
+			answers = { { false, true } };
+			closeTab(view);
+			check(!view.isNull() && asked == QStringList{ tookLong }
+					&& lm::rememberedAnswer(key) == lm::NoAnswer,
+				"No with \"Don't ask this question again\": kept open, the No not kept");
+			asked.clear();
+			answers = { { true, true } };
+			closeTab(view);
+			check(view.isNull() && asked == QStringList{ tookLong }
+					&& lm::rememberedAnswer(key) == lm::AnswerYes,
+				"Yes with \"Don't ask this question again\": closed, the Yes kept");
+			view = opened(firstPair, 90000);
+			closeTab(view);
+			check(view.isNull() && asked.isEmpty(), "the kept Yes closes without asking");
+
+			// a No kept by Options > Message Boxes cancels one close and is
+			// forgotten
+			lm::setRememberedAnswer(key, lm::AnswerNo);
+			view = opened(firstPair, 30000);
+			closeTab(view);
+			const bool keptOpen = !view.isNull() && asked.isEmpty()
+				&& lm::rememberedAnswer(key) == lm::NoAnswer;
+			answers = { { true, false } };
+			closeTab(view);
+			check(keptOpen && view.isNull() && asked == QStringList{ tookLong },
+				"a No kept by the Options page: one close cancelled, then the question again");
+		}
+
+		// --- still comparing ---
+		{
+			FolderCompareView::holdComparisonsForTest(true);
+			QPointer<FolderCompareView> view = open(firstPair);
+			asked.clear();
+			answers = { { false, false } };
+			closeTab(view);
+			check(!view.isNull() && view->isComparingForTest() && asked == QStringList{ comparing },
+				"still comparing: the question, No keeps it comparing");
+			asked.clear();
+			answers = { { true, false } };
+			closeTab(view);
+			check(view.isNull() && asked == QStringList{ comparing },
+				"Yes stops the comparison and closes");
+
+			// the stopped comparison's own time counts, not the one before
+			view = open(firstPair);
+			if (view)
+				view->setElapsedForTest(60000);
+			asked.clear();
+			answers = { { true, false } };
+			closeTab(view);
+			check(view.isNull() && asked == QStringList{ comparing },
+				"a stopped comparison's time is its own: no question about a long one");
+			FolderCompareView::holdComparisonsForTest(false);
+		}
+
+		// --- the window's close: the tabs in order, each in front as it asks ---
+		{
+			lm::setRememberedAnswer(key, lm::NoAnswer);
+			QPointer<FolderCompareView> first = opened(firstPair, 30000);
+			FolderCompareView::holdComparisonsForTest(true);
+			QPointer<FolderCompareView> second = open(secondPair);
+			asked.clear();
+			answers = { { false, false } };
+			const bool closedFirst = window.close();
+			check(!closedFirst && window.isVisible() && asked == QStringList{ tookLong }
+					&& tabs->currentWidget() == first,
+				"closing the window: the long one asks in front, No keeps the window");
+			asked.clear();
+			answers = { { true, false }, { false, false } };
+			const bool closedSecond = window.close();
+			check(!closedSecond && window.isVisible() && asked == QStringList{ tookLong, comparing }
+					&& tabs->currentWidget() == second && second && second->isComparingForTest(),
+				"then the running one asks, No keeps the window and its comparison");
+			asked.clear();
+			answers = { { true, false }, { true, false } };
+			check(window.close() && !window.isVisible() && asked == QStringList{ tookLong, comparing },
+				"two Yes close the window");
+			FolderCompareView::holdComparisonsForTest(false);
+			waitFor(second);
+		}
+
+		// an unattended run: the question goes to the terminal, answered
+		// Cancel, and the window closes
+		{
+			MainWindow quiet;
+			quiet.show();
+			auto *quietTabs = quiet.findChild<QTabWidget *>();
+			if (quietTabs == nullptr)
+				return 2;
+			quiet.openFolderComparison(firstPair.at(0), firstPair.at(1));
+			QCoreApplication::processEvents();
+			QPointer<FolderCompareView> view = qobject_cast<FolderCompareView *>(quietTabs->currentWidget());
+			waitFor(view);
+			if (view)
+				view->setElapsedForTest(30000);
+			lm::setUnattended(true);
+			emit quietTabs->tabCloseRequested(quietTabs->indexOf(view));
+			QCoreApplication::processEvents();
+			lm::setUnattended(false);
+			check(view.isNull() && lm::rememberedAnswer(key) == lm::NoAnswer,
+				"an unattended run closes, the question on the terminal");
+		}
+
+		const QList<lm::HideableMessage> listed = lm::hideableMessages();
+		check(listed.size() > 2 && listed.at(1).key == key && listed.at(1).text == tookLong
+				&& listed.at(1).answers == QList<lm::MessageAnswer>{ lm::AnswerYes, lm::AnswerNo }
+				&& listed.at(0).key == QStringLiteral("CreatePairFolder")
+				&& listed.at(2).key == QStringLiteral("SwitchFlatMode"),
+			"Options > Message Boxes lists it in WinMerge's place, Yes or No");
+		lm::resetHiddenMessages();
 		lm::setQuestionSinkForTest({});
 		lm::setMessageSinkForTest({});
 		printf("ok: %d\n", ok);

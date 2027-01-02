@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <vector>
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QHash>
 #include <QSet>
@@ -67,6 +68,18 @@ public:
 	bool isComparingForTest() const { return isComparing(); }
 	/** A comparison is running. */
 	bool isComparing() const { return m_job != nullptr; }
+	/** CDirDoc::SaveModified, as the window closes: a comparison still
+	    running asks to close and stops on Yes, then a last comparison of
+	    30 seconds or more asks too. false keeps the window open. */
+	bool confirmClose();
+	/** Whether closing may ask one of those questions. */
+	bool asksOnClose() const;
+	/** The last comparison's time, in milliseconds, as if it had taken
+	    that long (for tests). */
+	void setElapsedForTest(qint64 ms) { m_elapsedMs = ms; }
+	/** Keep every comparison started from then on waiting before it
+	    scans, until released or stopped (for tests). */
+	static void holdComparisonsForTest(bool hold);
 	/** Activate a row by file name, like a double click (for tests). */
 	void activateRowForTest(const QString &name);
 	/** The list itself, for keys sent to it, and the row with the
@@ -440,4 +453,9 @@ private:
 	QAction *m_actDeleteBoth;
 	std::shared_ptr<lm::FolderCompareJob> m_job;
 	QFutureWatcher<lm::FolderCompareResult> m_watcher;
+	/** From the comparison's start (CDirDoc::m_compareStart), and what
+	    the last one took, stopped ones too (m_elapsed): a running one
+	    leaves the previous time until it ends. */
+	QElapsedTimer m_compareClock;
+	qint64 m_elapsedMs = 0;
 };

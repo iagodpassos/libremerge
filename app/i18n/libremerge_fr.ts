@@ -4472,6 +4472,14 @@ En mode Arborescence, ces éléments peuvent apparaître à des emplacements ne 
 Passer en mode plat ?</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>Fermer la fenêtre de comparaison des dossiers ?</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>Fermer la fenêtre de comparaison de dossiers, qui a pris beaucoup de temps ?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?

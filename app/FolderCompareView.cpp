@@ -43,6 +43,7 @@
 #include <QPushButton>
 #include <QSettings>
 #include <QStyle>
+#include <QThread>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -50,6 +51,7 @@
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrent>
+#include <atomic>
 #include <functional>
 #include <iterator>
 
@@ -352,6 +354,16 @@ QString sizeText(qint64 size)
 QString dateText(const QDateTime &dt)
 {
 	return dt.isValid() ? QLocale().toString(dt, QLocale::ShortFormat) : QString();
+}
+
+/** COMPARISON_TIME_THRESHOLD_SECONDS: from then on a comparison took a
+    long time, and closing its window asks first. */
+constexpr qint64 kLongComparisonMs = 30 * 1000;
+
+std::atomic<bool> &comparisonsHeld()
+{
+	static std::atomic<bool> held{ false };
+	return held;
 }
 
 } // namespace
@@ -681,6 +693,35 @@ void FolderCompareView::applyTheme()
 	rebuildRows();
 }
 
+bool FolderCompareView::confirmClose()
+{
+	// no closing while the comparison runs, unless the answer is Yes: it
+	// stops then, and the window waits for it
+	if (isComparing())
+	{
+		if (!lm::askCloseComparingWindow(this))
+			return false;
+		m_job->requestAbort();
+		m_watcher.waitForFinished();
+		// the stopped comparison's time, as its end sets it; the results
+		// come when the window stays
+		m_elapsedMs = m_compareClock.elapsed();
+	}
+	if (m_elapsedMs >= kLongComparisonMs && !lm::askCloseLongComparisonWindow(this))
+		return false;
+	return true;
+}
+
+bool FolderCompareView::asksOnClose() const
+{
+	return isComparing() || m_elapsedMs >= kLongComparisonMs;
+}
+
+void FolderCompareView::holdComparisonsForTest(bool hold)
+{
+	comparisonsHeld().store(hold);
+}
+
 FolderCompareView::~FolderCompareView()
 {
 	if (m_job)
@@ -756,6 +797,7 @@ void FolderCompareView::start(const QStringList &dirs)
 	m_actTreeMode->setEnabled(m_recursive);
 
 	m_job = std::make_shared<lm::FolderCompareJob>(m_sides);
+	m_compareClock.start();
 	m_status->setText(tr("Scanning\xE2\x80\xA6"));
 	m_progress->setRange(0, 0); // busy until totals are known
 	m_progress->setVisible(true);
@@ -767,6 +809,8 @@ void FolderCompareView::start(const QStringList &dirs)
 	const int method = m_compareMethod;
 	const bool recursive = m_recursive;
 	m_watcher.setFuture(QtConcurrent::run([dirs, recursive, job, filter, method]() {
+		while (comparisonsHeld().load() && !job->abortRequested())
+			QThread::msleep(5);
 		return lm::compareFolders(dirs, recursive, job, filter, method);
 	}));
 }
@@ -934,6 +978,8 @@ void FolderCompareView::updateProgress()
 
 void FolderCompareView::compareFinished()
 {
+	// (DiffThreadCallback, as the comparison ends)
+	m_elapsedMs = m_compareClock.elapsed();
 	m_progressTimer->stop();
 	m_progress->setVisible(false);
 	m_cancelButton->setVisible(false);

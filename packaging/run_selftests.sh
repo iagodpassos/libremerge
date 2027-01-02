@@ -89,6 +89,7 @@ run_one selftest-subfolders
 run_one selftest-folder-enter
 run_one selftest-folder-options
 run_one selftest-folder-rename-move
+run_one selftest-folder-close
 run_one selftest-folder-hide-items
 run_one selftest-selector-arrows
 run_one selftest-project

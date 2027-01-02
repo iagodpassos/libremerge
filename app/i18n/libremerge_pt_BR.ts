@@ -4140,6 +4140,14 @@ No Modo Árvore, esses itens podem aparecer em posições que não refletem a es
 Alternar para o Modo Nivelado?</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>Fechar a janela de comparação de pastas?</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>Fechar a janela de comparação de pastas, que demandou um longo tempo?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?

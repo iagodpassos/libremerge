@@ -4478,6 +4478,14 @@ En el modo árbol, estos elementos pueden aparecer en posiciones que no reflejan
 ¿Quiere cambiar al modo sencillo?</translation>
     </message>
     <message>
+        <source>Close the folder comparison window?</source>
+        <translation>Va a cerrar la ventana que está comparando carpetas. ¿Seguro que quiere cerrarla?</translation>
+    </message>
+    <message>
+        <source>Close the folder comparison window, which took a long time?</source>
+        <translation>Va a cerrar la ventana de comparación de carpetas que necesitó de una gran cantidad de tiempo. ¿Seguro que quiere cerrarla?</translation>
+    </message>
+    <message>
         <source>Files use different EOL.
 
 Treat all EOL as equivalent?
