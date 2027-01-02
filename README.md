@@ -32,6 +32,15 @@
     src="https://img.shields.io/badge/Get%20it-Linux-1f1f22?style=for-the-badge&logo=linux&logoColor=white"></a>
   <a href="#macos"><img alt="Install with Homebrew"
     src="https://img.shields.io/badge/brew%20install-libremerge-1f1f22?style=for-the-badge&logo=homebrew&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/iagodpassos"><img alt="Buy me a coffee"
+    src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+</p>
+
+<p align="center">
+  <sub>LibreMerge is free and made by one person. If it saves you time,
+  <a href="https://buymeacoffee.com/iagodpassos">a coffee</a> or a
+  <a href="https://github.com/iagodpassos/libremerge/stargazers">star</a>
+  keeps it going (<a href="#support">crypto</a> works too).</sub>
 </p>
 
 ![A file comparison in LibreMerge, over a folder comparison](docs/images/readme-hero.png)
